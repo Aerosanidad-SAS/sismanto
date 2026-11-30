@@ -74,6 +74,7 @@ const logSchema = z.object({
   plan_item_id: z.number().int().positive(),
   fecha_realizado: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   km_realizado: z.number().int().nonnegative().nullable().optional(),
+  km_proximo: z.number().int().positive().nullable().optional(),
   maintenance_record_id: z.number().int().positive().nullable().optional(),
   notas: z.string().max(500).nullable().optional(),
 });
@@ -97,7 +98,7 @@ export async function registrarCumplimiento(input: LogPlanItemInput) {
     .eq("id", parsed.data.plan_item_id)
     .maybeSingle();
   if (!item) return { error: "No encontramos ese ítem del plan." };
-  const sinKm = errorKmCumplimiento(item.intervalo_km, parsed.data.km_realizado);
+  const sinKm = errorKmCumplimiento(item.intervalo_km, parsed.data.km_realizado, parsed.data.km_proximo);
   if (sinKm) return { error: sinKm };
 
   const { error } = await supabase.from("vehicle_maintenance_log").insert({

@@ -902,6 +902,7 @@ export type Database = {
           plan_item_id: number
           fecha_realizado: string
           km_realizado: number | null
+          km_proximo: number | null
           maintenance_record_id: number | null
           registrado_por: string | null
           notas: string | null
@@ -913,6 +914,7 @@ export type Database = {
           plan_item_id: number
           fecha_realizado: string
           km_realizado?: number | null
+          km_proximo?: number | null
           maintenance_record_id?: number | null
           registrado_por?: string | null
           notas?: string | null
@@ -924,6 +926,7 @@ export type Database = {
           plan_item_id?: number
           fecha_realizado?: string
           km_realizado?: number | null
+          km_proximo?: number | null
           maintenance_record_id?: number | null
           registrado_por?: string | null
           notas?: string | null
@@ -1589,6 +1592,7 @@ export type Database = {
           km_restantes: number | null
           dias_restantes: number | null
           nivel_alerta: 'ROJA' | 'NARANJA' | 'OK'
+          km_proximo: number | null
         }
       }
     }
