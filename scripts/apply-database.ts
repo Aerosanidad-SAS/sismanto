@@ -169,6 +169,7 @@ const MIGRATIONS: { name: string; file: string }[] = [
   { name: "142_preoperacional_orden_frio_caliente.sql", file: "scripts/migrations/142_preoperacional_orden_frio_caliente.sql" },
   { name: "143_servicios_notas_ubicacion.sql", file: "scripts/migrations/143_servicios_notas_ubicacion.sql" },
   { name: "144_captacion_procedimientos.sql", file: "scripts/migrations/144_captacion_procedimientos.sql" },
+  { name: "146_proximo_cambio_km.sql", file: "scripts/migrations/146_proximo_cambio_km.sql" },
 ];
 
 // ─── Env loading ──────────────────────────────────────────────────────────────

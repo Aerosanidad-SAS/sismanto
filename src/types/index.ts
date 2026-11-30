@@ -361,6 +361,7 @@ export interface VehicleMaintenanceLog {
   plan_item_id: number;
   fecha_realizado: string;
   km_realizado: number | null;
+  km_proximo: number | null;
   maintenance_record_id: number | null;
   registrado_por: string | null;
   notas: string | null;
@@ -384,4 +385,6 @@ export interface MaintenanceAlert {
   km_restantes: number | null;
   dias_restantes: number | null;
   nivel_alerta: AlertLevel;
+  /** Km al que toca el siguiente: el declarado al registrar o, si no, último + intervalo (migración 146). */
+  km_proximo: number | null;
 }

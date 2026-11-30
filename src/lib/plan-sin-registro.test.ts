@@ -26,3 +26,8 @@ test("un ítem por kilómetros no se registra sin kilometraje; uno por días sí
   assert.equal(errorKmCumplimiento(5000, 0), null);
   assert.equal(errorKmCumplimiento(0, null), null);
 });
+
+test("el próximo cambio declarado va después del km realizado", () => {
+  assert.match(errorKmCumplimiento(10000, 66667, 66667)!, /mayor/);
+  assert.equal(errorKmCumplimiento(10000, 66667, 71667), null);
+});
