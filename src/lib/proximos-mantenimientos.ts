@@ -43,6 +43,9 @@ export interface VehiculoConProximos extends VehiculoBase {
   proximos: number;
 }
 
+/** «1 vencido», «3 vencidos». */
+export const contar = (n: number, singular: string) => `${n} ${singular}${n === 1 ? "" : "s"}`;
+
 /** Un renglón por vehículo (también los que no tienen plan), el más urgente primero. */
 export function agruparPorVehiculo(vehiculos: VehiculoBase[], alertas: MaintenanceAlert[]): VehiculoConProximos[] {
   return vehiculos

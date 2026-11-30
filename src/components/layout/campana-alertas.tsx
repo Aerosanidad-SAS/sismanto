@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { getAlertasDocumentosVehiculos } from "@/app/api/actions/alertas-vehiculos";
 import { getProximosMantenimientos } from "@/app/api/actions/proximos-mantenimientos";
-import type { VehiculoConProximos } from "@/lib/proximos-mantenimientos";
+import { contar, type VehiculoConProximos } from "@/lib/proximos-mantenimientos";
 import { type AlertaVehiculo, type NivelAlerta } from "@/lib/alertas-vehiculos";
 
 const REFRESCO_MS = 10 * 60_000;
@@ -113,9 +113,9 @@ export function CampanaAlertas({ colapsado, onNavegar }: { colapsado: boolean; o
               {manto.map((v) => (
                 <li key={v.id} className="flex flex-wrap items-center gap-1">
                   <span className="mr-1 text-sm font-semibold uppercase">{v.placa}</span>
-                  {v.vencidos > 0 && <Badge variant="destructive">{v.vencidos} vencidos</Badge>}
-                  {v.urgentes > 0 && <Badge variant="destructive">{v.urgentes} urgentes</Badge>}
-                  {v.proximos > 0 && <Badge variant="warning">{v.proximos} próximos</Badge>}
+                  {v.vencidos > 0 && <Badge variant="destructive">{contar(v.vencidos, "vencido")}</Badge>}
+                  {v.urgentes > 0 && <Badge variant="destructive">{contar(v.urgentes, "urgente")}</Badge>}
+                  {v.proximos > 0 && <Badge variant="warning">{contar(v.proximos, "próximo")}</Badge>}
                 </li>
               ))}
             </ul>

@@ -160,7 +160,7 @@ export const NAV_GROUPS: { label: string | null; items: NavItem[] }[] = [
         hint: "Inventario y fichas de ambulancias; kilometraje y datos técnicos.",
       },
       {
-        name: "Próximos mantenimientos",
+        name: "Plan preventivo",
         href: "/proximos-mantenimientos",
         icon: CalendarClock,
         roles: ["ADMIN", "MANTENIMIENTO", "REGULACION"],

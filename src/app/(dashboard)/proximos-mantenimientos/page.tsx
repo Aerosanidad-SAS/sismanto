@@ -4,7 +4,7 @@ import { getProximosMantenimientos } from "@/app/api/actions/proximos-mantenimie
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { rolesDeRuta } from "@/lib/navegacion";
-import { restante, urgencia, type Urgencia } from "@/lib/proximos-mantenimientos";
+import { contar, restante, urgencia, type Urgencia } from "@/lib/proximos-mantenimientos";
 import type { MaintenanceAlert } from "@/types";
 
 export const metadata = { title: "Próximos mantenimientos" };
@@ -32,8 +32,8 @@ function Fila({ a }: { a: MaintenanceAlert }) {
   return (
     <li className="flex flex-wrap items-center gap-2 py-2 text-sm">
       <Badge variant={e.variante}>{e.texto}</Badge>
-      <span className="min-w-0 flex-1">{a.descripcion}</span>
-      <span className="tabular-nums text-muted-foreground">
+      <span className="order-last basis-full sm:order-none sm:min-w-0 sm:flex-1 sm:basis-0">{a.descripcion}</span>
+      <span className="ml-auto tabular-nums text-muted-foreground">
         {textoRestante(a)}
         {a.intervalo_km > 0 && a.km_proximo != null ? ` · a los ${a.km_proximo.toLocaleString("es-CO")} km` : ""}
       </span>
@@ -66,9 +66,9 @@ export default async function ProximosMantenimientosPage() {
                   <span className="text-sm font-normal text-muted-foreground">
                     {v.km_actual != null ? `${v.km_actual.toLocaleString("es-CO")} km` : "Sin lectura de km: no avisa por kilómetros"}
                   </span>
-                  {v.vencidos > 0 && <Badge variant="destructive">{v.vencidos} vencidos</Badge>}
-                  {v.urgentes > 0 && <Badge variant="destructive">{v.urgentes} urgentes</Badge>}
-                  {v.proximos > 0 && <Badge variant="warning">{v.proximos} próximos</Badge>}
+                  {v.vencidos > 0 && <Badge variant="destructive">{contar(v.vencidos, "vencido")}</Badge>}
+                  {v.urgentes > 0 && <Badge variant="destructive">{contar(v.urgentes, "urgente")}</Badge>}
+                  {v.proximos > 0 && <Badge variant="warning">{contar(v.proximos, "próximo")}</Badge>}
                 </CardTitle>
               </CardHeader>
               <CardContent>
