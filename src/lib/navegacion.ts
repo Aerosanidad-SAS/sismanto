@@ -35,6 +35,7 @@ import {
   Trash2,
   Headset,
   LifeBuoy,
+  CalendarClock,
 } from "lucide-react";
 import type { UserRole } from "@/lib/auth-utils";
 
@@ -157,6 +158,13 @@ export const NAV_GROUPS: { label: string | null; items: NavItem[] }[] = [
         icon: Truck,
         roles: ["ADMIN", "REGULACION", "MANTENIMIENTO", "ANALISTA"],
         hint: "Inventario y fichas de ambulancias; kilometraje y datos técnicos.",
+      },
+      {
+        name: "Próximos mantenimientos",
+        href: "/proximos-mantenimientos",
+        icon: CalendarClock,
+        roles: ["ADMIN", "MANTENIMIENTO", "REGULACION"],
+        hint: "Qué mantenimiento sigue en cada vehículo y cuánto falta.",
       },
       {
         name: "Mantenimientos",

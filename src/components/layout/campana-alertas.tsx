@@ -7,7 +7,9 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { getAlertasDocumentosVehiculos } from "@/app/api/actions/alertas-vehiculos";
-import { contarQuePidenAtencion, type AlertaVehiculo, type NivelAlerta } from "@/lib/alertas-vehiculos";
+import { getProximosMantenimientos } from "@/app/api/actions/proximos-mantenimientos";
+import type { VehiculoConProximos } from "@/lib/proximos-mantenimientos";
+import { type AlertaVehiculo, type NivelAlerta } from "@/lib/alertas-vehiculos";
 
 const REFRESCO_MS = 10 * 60_000;
 
@@ -31,11 +33,22 @@ export function CampanaAlertas({ colapsado, onNavegar }: { colapsado: boolean; o
   const [visible, setVisible] = useState(false);
   const [verVehiculos, setVerVehiculos] = useState(false);
   const [alertas, setAlertas] = useState<AlertaVehiculo[]>([]);
+  /** Vehículos con algún mantenimiento vencido, urgente o próximo. */
+  const [manto, setManto] = useState<VehiculoConProximos[]>([]);
 
   useEffect(() => {
     let vivo = true;
-    const cargar = () =>
-      getAlertasDocumentosVehiculos()
+    const cargarMantenimientos = () =>
+      getProximosMantenimientos()
+        .then((r) => {
+          if (vivo && !r.error) setManto(r.vehiculos.filter((v) => v.vencidos + v.urgentes + v.proximos > 0));
+        })
+        .catch(() => {
+          /* igual que abajo: se deja lo último que se vio */
+        });
+    const cargar = () => {
+      void cargarMantenimientos();
+      return getAlertasDocumentosVehiculos()
         .then((r) => {
           if (!vivo || r.error) return;
           setVisible(r.visible);
@@ -45,6 +58,7 @@ export function CampanaAlertas({ colapsado, onNavegar }: { colapsado: boolean; o
         .catch(() => {
           /* sin red o sesión vencida: se deja lo último que se vio */
         });
+    };
     cargar();
     const t = setInterval(cargar, REFRESCO_MS);
     return () => {
@@ -55,15 +69,19 @@ export function CampanaAlertas({ colapsado, onNavegar }: { colapsado: boolean; o
 
   if (!visible) return null;
 
-  const pendientes = contarQuePidenAtencion(alertas);
-  const hayRojo = alertas.some((a) => a.nivel === "ROJO");
+  // Un vehículo con documentos y mantenimiento pendientes cuenta una sola vez.
+  const pendientes = new Set([
+    ...alertas.filter((a) => a.nivel !== "VERDE").map((a) => a.placa),
+    ...manto.map((v) => v.placa),
+  ]).size;
+  const hayRojo = alertas.some((a) => a.nivel === "ROJO") || manto.some((v) => v.vencidos + v.urgentes > 0);
 
   return (
     <Popover>
       <PopoverTrigger asChild>
         <button
           type="button"
-          title={colapsado ? `Alertas de documentos de vehículos: ${pendientes}` : "Documentos de los vehículos por vencer"}
+          title={colapsado ? `Alertas de vehículos: ${pendientes}` : "Documentos y mantenimientos de los vehículos"}
           className={cn(
             "flex w-full items-center rounded-lg text-sm font-medium text-foreground transition-colors hover:bg-muted active:bg-muted min-h-[44px] lg:min-h-auto touch-manipulation",
             colapsado ? "lg:justify-center lg:px-2 lg:py-3" : "px-4 py-3.5 lg:py-2"
@@ -82,12 +100,30 @@ export function CampanaAlertas({ colapsado, onNavegar }: { colapsado: boolean; o
           {pendientes > 0 && (
             <Badge variant={hayRojo ? "destructive" : "warning"} className={cn("ml-auto", colapsado && "lg:sr-only")}>
               {pendientes}
-              <span className="sr-only"> vehículos con documentos por vencer</span>
+              <span className="sr-only"> vehículos con alertas</span>
             </Badge>
           )}
         </button>
       </PopoverTrigger>
       <PopoverContent side="right" align="end" className="max-h-[70vh] w-80 overflow-y-auto p-0">
+        {manto.length > 0 && (
+          <div className="space-y-2 border-b p-3">
+            <p className="text-sm font-semibold">Mantenimientos</p>
+            <ul className="space-y-1">
+              {manto.map((v) => (
+                <li key={v.id} className="flex flex-wrap items-center gap-1">
+                  <span className="mr-1 text-sm font-semibold uppercase">{v.placa}</span>
+                  {v.vencidos > 0 && <Badge variant="destructive">{v.vencidos} vencidos</Badge>}
+                  {v.urgentes > 0 && <Badge variant="destructive">{v.urgentes} urgentes</Badge>}
+                  {v.proximos > 0 && <Badge variant="warning">{v.proximos} próximos</Badge>}
+                </li>
+              ))}
+            </ul>
+            <Link href="/proximos-mantenimientos" className="block text-sm underline" onClick={onNavegar}>
+              Ver próximos mantenimientos
+            </Link>
+          </div>
+        )}
         <div className="space-y-1 border-b p-3">
           <p className="text-sm font-semibold">Documentos de los vehículos</p>
           <p className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
