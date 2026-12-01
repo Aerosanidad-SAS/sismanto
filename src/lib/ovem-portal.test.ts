@@ -5,6 +5,7 @@ import {
   borradoresVencidos,
   claveBorrador,
   evaluarKilometraje,
+  faltaConfirmarSalto,
   idsNuevos,
   leerBorrador,
   parseKilometraje,
@@ -36,6 +37,14 @@ test("evaluarKilometraje marca «menor» (bloquea) y avisa si salta más de 1.00
   assert.equal(evaluarKilometraje(126430, 125430).nivel, "ok");
   assert.equal(evaluarKilometraje(126431, 125430).nivel, "salto");
   assert.ok((evaluarKilometraje(100, 125430).mensaje ?? "").includes("km"));
+});
+
+test("un salto grande exige confirmar ese número exacto", () => {
+  assert.ok(faltaConfirmarSalto(1423764, 422265));
+  assert.ok(faltaConfirmarSalto(1423764, 422265, 423764));
+  assert.equal(faltaConfirmarSalto(1423764, 422265, 1423764), null);
+  assert.equal(faltaConfirmarSalto(423000, 422265), null);
+  assert.equal(faltaConfirmarSalto(5000, null), null);
 });
 
 test("evaluarKilometraje no avisa sin dato previo o sin lectura", () => {

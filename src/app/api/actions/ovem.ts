@@ -15,7 +15,8 @@ import {
 import type { RoadAccidentFormData } from "@/lib/validations";
 import { catalogoSinSeveridad, itemsEvaluados, validarPreoperacional, type ItemCatalogo } from "@/lib/preoperacional";
 import { mensajeErrorGuardado } from "@/lib/errores-guardado";
-import { validarKmContraHistorial } from "@/lib/kilometraje-servidor";
+import { validarKmContraHistorial, ultimoKmHastaFecha } from "@/lib/kilometraje-servidor";
+import { faltaConfirmarSalto } from "@/lib/ovem-portal";
 import { resumenSiFallaElMotor } from "@/lib/preoperacional-alertas";
 import { registrarHallazgosPreoperacional } from "@/lib/preoperacional-hallazgos";
 import { abogadoDeclarado, MIN_FOTOS_DOCUMENTOS, normalizarCedula, normalizarPlaca } from "@/lib/siniestro-datos";
@@ -109,6 +110,7 @@ export async function submitDailyCheck(data: {
   fecha: string;
   kilometrajeInicial: number;
   kilometrajeFinal?: number;
+  saltoKmConfirmado?: number;
   observaciones?: string;
   items?: Array<{
     checklistItemId: number;
@@ -148,6 +150,17 @@ export async function submitDailyCheck(data: {
   // de lo que este mismo OVEM ya registró hoy (el odómetro solo avanza; corregirlo es cosa del Administrador).
   const errorKm = await validarKmContraHistorial(row.vehicleId, fecha, row.kilometrajeInicial, { mismoDiaCuenta: false });
   if (errorKm) return { error: `Kilometraje: ${errorKm}` };
+
+  // Un salto grande suele ser un dígito de más, y como el km solo avanza dejaría el vehículo bloqueado: se confirma.
+  let ultimoKm: number | null;
+  try {
+    ultimoKm = await ultimoKmHastaFecha(row.vehicleId, fecha);
+  } catch (e) {
+    console.error("[preoperacional] no se pudo leer el último km:", e instanceof Error ? e.message : e);
+    return { error: "No se pudo verificar el kilometraje contra el historial del vehículo. Inténtalo de nuevo en un momento." };
+  }
+  const salto = faltaConfirmarSalto(row.kilometrajeInicial, ultimoKm, row.saltoKmConfirmado);
+  if (salto) return { error: `Kilometraje: ${salto}`, saltoKm: salto };
 
   const supabase = createClient();
   const { data: propioHoy } = await (supabase as any)
