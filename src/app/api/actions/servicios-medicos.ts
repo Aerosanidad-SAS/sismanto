@@ -1,5 +1,6 @@
 "use server";
 
+import { esPaginaFueraDeRango, mensajeErrorLista } from "@/lib/errores-lista";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import type { MedicalServiceFormData } from "@/lib/validations";
@@ -359,7 +360,8 @@ export async function buscarServicios(filtros: FiltrosServicios, pagina: number)
     .range(desde, desde + SERVICIOS_POR_PAGINA - 1);
 
   const { data, count, error } = await aplicarFiltrosServicios(query, filtros, centroVisible(profile));
-  if (error) return { servicios: [], total: 0, error: error.message as string };
+  if (esPaginaFueraDeRango(pagina, data?.length ?? 0, error)) return { servicios: [], total: count ?? 0, fueraDeRango: true };
+  if (error) return { servicios: [], total: 0, error: mensajeErrorLista(error) };
   return { servicios: await conPacienteYMovil(supabase, (data ?? []) as Record<string, unknown>[]), total: count ?? 0 };
 }
 
