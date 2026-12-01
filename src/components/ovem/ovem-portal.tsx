@@ -755,7 +755,7 @@ export function OvemPortal({
       {flow === "servicios" && (
         <>
           {barraActualizacion}
-          <MisServicios servicios={servicios as any} modoAdmin={viewerRole !== "OVEM"} />
+          <MisServicios servicios={servicios as any} modoAdmin={viewerRole !== "OVEM"} portalOvem />
         </>
       )}
 
