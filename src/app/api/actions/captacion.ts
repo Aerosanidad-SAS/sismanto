@@ -22,6 +22,7 @@ import {
   filaSispro,
   puedeAdministrarCaptacion,
   puedeUsarCaptacion,
+  validarProcedimientos,
   type CaptacionParaSispro,
   type CatalogosSispro,
 } from "@/lib/captacion";
@@ -223,6 +224,10 @@ async function validarContraCatalogos(d: z.output<typeof captacionSchema>): Prom
   return null;
 }
 
+function mensajeProcedimientos(rechazados: string[]): string {
+  return `Procedimiento fuera del catálogo: ${rechazados.join(", ")}. Elige los de la lista del formulario.`;
+}
+
 function aFila(d: z.output<typeof captacionSchema>) {
   const mayus = (v: string | undefined) => (v ? v.replace(/\s+/g, " ").trim().toUpperCase() : null);
   return {
@@ -289,8 +294,10 @@ export async function crearCaptacion(datos: z.input<typeof captacionSchema>) {
   if (faltantes.length > 0) return { error: `Campo(s) obligatorio(s) sin llenar: ${faltantes.join(", ")}` };
   const errorCatalogo = await validarContraCatalogos(parsed.data);
   if (errorCatalogo) return { error: errorCatalogo };
+  const procedimientos = validarProcedimientos(parsed.data.procedimientos);
+  if (procedimientos.rechazados.length > 0) return { error: mensajeProcedimientos(procedimientos.rechazados) };
 
-  const fila = aFila(parsed.data);
+  const fila = aFila({ ...parsed.data, procedimientos: procedimientos.valores });
   if (new Date(fila.fecha_atencion).getTime() > Date.now() + 5 * 60_000) return { error: "La fecha de la atención no puede ser futura" };
 
   const supabase = createClient();
@@ -335,10 +342,21 @@ export async function actualizarCaptacion(id: number, datos: z.input<typeof capt
   if (faltantes.length > 0) return { error: `Campo(s) obligatorio(s) sin llenar: ${faltantes.join(", ")}` };
   const errorCatalogo = await validarContraCatalogos(parsed.data);
   if (errorCatalogo) return { error: errorCatalogo };
+  const { data: guardada, error: errorGuardada } = await createClient()
+    .from("captaciones_aeroportuarias")
+    .select("procedimientos")
+    .eq("id", idOk.data)
+    .maybeSingle();
+  if (errorGuardada) return { error: errorGuardada.message };
+  const procedimientos = validarProcedimientos(
+    parsed.data.procedimientos,
+    (guardada as unknown as { procedimientos: string[] | null } | null)?.procedimientos ?? []
+  );
+  if (procedimientos.rechazados.length > 0) return { error: mensajeProcedimientos(procedimientos.rechazados) };
 
   const { data, error } = await createClient()
     .from("captaciones_aeroportuarias")
-    .update({ ...aFila(parsed.data), updated_at: new Date().toISOString() } as never)
+    .update({ ...aFila({ ...parsed.data, procedimientos: procedimientos.valores }), updated_at: new Date().toISOString() } as never)
     .eq("id", idOk.data)
     .select("id");
   if (error) return { error: error.message };
