@@ -1,5 +1,5 @@
 ---
-type: feature
+type: feat
 area: mantenimiento
 roles: ADMIN, MANTENIMIENTO, REGULACION
 migration: 147
