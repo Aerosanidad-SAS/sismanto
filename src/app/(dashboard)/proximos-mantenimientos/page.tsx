@@ -21,7 +21,7 @@ const MINIMO_VISIBLE = 3;
 
 function textoRestante(a: MaintenanceAlert): string {
   const falta = restante(a);
-  if (falta == null) return "Sin lectura de km";
+  if (falta == null) return a.km_proximo == null ? "Último registro sin km" : "Sin lectura de km";
   const unidad = a.intervalo_km > 0 ? "km" : "días";
   const n = Math.abs(falta).toLocaleString("es-CO");
   return falta < 0 ? `Pasado por ${n} ${unidad}` : `Faltan ${n} ${unidad}`;
@@ -50,7 +50,7 @@ export default async function ProximosMantenimientosPage() {
       <div>
         <h1 className="text-3xl">Próximos mantenimientos</h1>
         <p className="mt-2 text-muted-foreground">
-          Lo que sigue en cada vehículo, lo más urgente primero. Avisa faltando 500 y 200 km, o 30 y 15 días.
+          Lo que sigue en cada vehículo, lo más urgente primero. Avisa faltando 500 y 200 km, o 30 y 15 días en los de intervalo mayor a un mes.
         </p>
       </div>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

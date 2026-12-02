@@ -5,7 +5,7 @@
 -- avisaban faltando 500 y 200 km. Se excluyen los de intervalo de 30 días o menos: con 30 días de anticipación
 -- quedarían siempre en alerta.
 --
--- Idempotente. Rollback: UPDATE maintenance_plan_items SET alerta_roja_dias = 7 WHERE intervalo_km = 0 AND intervalo_dias > 30;
+-- Idempotente. Rollback: UPDATE maintenance_plan_items SET alerta_roja_dias = 7 WHERE COALESCE(intervalo_km, 0) = 0 AND intervalo_dias > 30;
 -- ============================================================
 
 UPDATE maintenance_plan_items
