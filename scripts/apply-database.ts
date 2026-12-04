@@ -171,6 +171,7 @@ const MIGRATIONS: { name: string; file: string }[] = [
   { name: "144_captacion_procedimientos.sql", file: "scripts/migrations/144_captacion_procedimientos.sql" },
   { name: "146_proximo_cambio_km.sql", file: "scripts/migrations/146_proximo_cambio_km.sql" },
   { name: "147_avisos_mantenimiento_por_tiempo.sql", file: "scripts/migrations/147_avisos_mantenimiento_por_tiempo.sql" },
+  { name: "155_mantenimientos_pendientes_factura.sql", file: "scripts/migrations/155_mantenimientos_pendientes_factura.sql" },
 ];
 
 // ─── Env loading ──────────────────────────────────────────────────────────────
