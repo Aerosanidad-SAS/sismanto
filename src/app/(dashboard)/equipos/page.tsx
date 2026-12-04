@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   getChecklistsBiomedicos,
   getEquiposBiomedicos,
-  getMantenimientosBiomedicos,
 } from "@/app/api/actions/inventario-biomedico";
 import { getProfile, requireRole } from "@/app/api/actions/auth";
 import { EquiposTabla } from "@/components/equipos/equipos-tabla";
@@ -16,10 +15,9 @@ const ROLES_EDICION = ["ADMIN", "MANTENIMIENTO", "ANALISTA"];
 
 export default async function EquiposPage() {
   await requireRole(["ADMIN", "MANTENIMIENTO", "COORDINACION", "ANALISTA", "VISTA"]);
-  const [profile, equipos, mantenimientos, checklists] = await Promise.all([
+  const [profile, equipos, checklists] = await Promise.all([
     getProfile(),
     getEquiposBiomedicos(),
-    getMantenimientosBiomedicos(),
     getChecklistsBiomedicos(),
   ]);
   const puedeEditar = ROLES_EDICION.includes(profile?.role_codigo ?? "");
@@ -83,7 +81,6 @@ export default async function EquiposPage() {
         <CardContent>
           <EquiposTabla
             equipos={equipos}
-            mantenimientos={mantenimientos}
             puedeEditar={puedeEditar}
             checklists={checklists}
           />

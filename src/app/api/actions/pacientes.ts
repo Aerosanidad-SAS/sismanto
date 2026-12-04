@@ -18,6 +18,7 @@ import {
   condicionOrPalabra,
   palabrasBusquedaPacientes,
 } from "@/lib/pacientes-lista";
+import { esPaginaFueraDeRango, mensajeErrorLista } from "@/lib/errores-lista";
 
 /**
  * Una página de pacientes activos (100) con búsqueda en el servidor. Antes se
@@ -39,7 +40,8 @@ export async function buscarPacientes(q: string, pagina: number) {
     query = query.or(condicionOrPalabra(COLUMNAS_BUSQUEDA_PACIENTES, palabra));
   }
   const { data, count, error } = await query;
-  if (error) return { pacientes: [], total: 0, error: error.message as string };
+  if (esPaginaFueraDeRango(pagina, data?.length ?? 0, error)) return { pacientes: [], total: count ?? 0, fueraDeRango: true };
+  if (error) return { pacientes: [], total: 0, error: mensajeErrorLista(error) };
   return { pacientes: data ?? [], total: count ?? 0 };
 }
 
