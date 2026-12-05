@@ -170,6 +170,7 @@ const MIGRATIONS: { name: string; file: string }[] = [
   { name: "143_servicios_notas_ubicacion.sql", file: "scripts/migrations/143_servicios_notas_ubicacion.sql" },
   { name: "144_captacion_procedimientos.sql", file: "scripts/migrations/144_captacion_procedimientos.sql" },
   { name: "146_proximo_cambio_km.sql", file: "scripts/migrations/146_proximo_cambio_km.sql" },
+  { name: "147_avisos_mantenimiento_por_tiempo.sql", file: "scripts/migrations/147_avisos_mantenimiento_por_tiempo.sql" },
   { name: "149_ticket_historial_sisres_id.sql", file: "scripts/migrations/149_ticket_historial_sisres_id.sql" },
   { name: "150_user_profile_extra_registro.sql", file: "scripts/migrations/150_user_profile_extra_registro.sql" },
   { name: "151_biomedical_maintenance_evidencia.sql", file: "scripts/migrations/151_biomedical_maintenance_evidencia.sql" },

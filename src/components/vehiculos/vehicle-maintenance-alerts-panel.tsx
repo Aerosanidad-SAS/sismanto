@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { DateField } from "@/components/forms/date-field";
 import { CheckCircle2, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
+import { urgencia } from "@/lib/proximos-mantenimientos";
 import type { MaintenanceAlert, MaintenancePlanItem, AlertLevel } from "@/types";
 
 interface Props {
@@ -120,7 +121,7 @@ function AlertRow({
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={sinRegistro ? "outline" : nivelBadgeVariant(alert.nivel_alerta)} className="text-xs">
-              {sinRegistro ? "Sin registro" : nivelLabel(alert.nivel_alerta)}
+              {sinRegistro ? "Sin registro" : urgencia(alert) === "URGENTE" ? "Urgente" : nivelLabel(alert.nivel_alerta)}
             </Badge>
             <Badge variant="outline" className="text-xs">{alert.categoria}</Badge>
             <span className="text-sm font-medium truncate">{alert.descripcion}</span>
