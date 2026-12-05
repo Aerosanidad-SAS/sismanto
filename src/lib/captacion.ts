@@ -93,6 +93,23 @@ export const PROCEDIMIENTOS = [
   "ADMINISTRACIÓN DE MEDICAMENTOS IV  Y/O  IM", "ADMINISTRACIÓN DE MEDICAMENTOS VO", "SUTURAS, CURACIONES Y LAVADOS",
   "TERAPIAS RESPIRATORIAS Y NEBULIZACIONES", "TOMAS Y CONTROLES DE TENSION ARTERIAL", "NINGUNO", "NO APLICA",
 ] as const;
+
+/**
+ * Valida contra el catálogo los procedimientos que se van a GUARDAR (includes/catalogoCaptacion.php de SISRES): el
+ * formulario no es de fiar. Recorta, descarta vacíos y duplicados. `conservados` son los que el registro ya tenía: un
+ * histórico con nombres fuera del catálogo se puede seguir editando sin perderlos, pero no se agregan nuevos.
+ */
+export function validarProcedimientos(
+  entrada: readonly string[],
+  conservados: readonly string[] = []
+): { valores: string[]; rechazados: string[] } {
+  // `conservados` sale de una columna JSON sin restricción de forma: se toma solo lo que sea texto.
+  const previos = Array.isArray(conservados) ? conservados.filter((p): p is string => typeof p === "string") : [];
+  const permitidos = new Set<string>([...PROCEDIMIENTOS, ...previos.map((p) => p.trim())]);
+  const unicos = [...new Set(entrada.map((p) => p.trim()).filter(Boolean))];
+  return { valores: unicos.filter((p) => permitidos.has(p)), rechazados: unicos.filter((p) => !permitidos.has(p)) };
+}
+
 export const EMERGENCIAS_TIPO = ["EMERGENCIA SALUD PUBLICA", "ACCIDENTES AEREOS", "ALISTAMIENTOS", "CONTINGENCIAS"] as const;
 
 // ─── Reporte SISPRO ─────────────────────────────────────────────────────────
