@@ -6,6 +6,7 @@ import { rolesDeRuta } from "@/lib/navegacion";
 import { DirectorioTabla } from "@/components/directorio/directorio-tabla";
 import { ClientesTab, type ClienteRow } from "@/components/configuracion/clientes-tab";
 import { puedeDesactivarCliente, puedeEscribirClientes } from "@/lib/clientes-reglas";
+import { puedeExportar } from "@/lib/exportar-listado";
 
 export const metadata = { title: "Clientes" };
 
@@ -26,7 +27,11 @@ export default async function ClientesPage() {
       <Card>
         <CardContent className="pt-6">
           {puedeEscribir ? (
-            <ClientesTab clientes={clientes as ClienteRow[]} puedeEliminar={puedeDesactivarCliente(profile?.role_codigo)} />
+            <ClientesTab
+              clientes={clientes as ClienteRow[]}
+              puedeEliminar={puedeDesactivarCliente(profile?.role_codigo)}
+              puedeExportar={puedeExportar(profile?.role_codigo, "clientes")}
+            />
           ) : (
             <DirectorioTabla
               filas={clientes as Record<string, string | number | null>[]}
