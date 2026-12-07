@@ -64,13 +64,4 @@ jobs:
           echo "La app no respondió en 120 s"; tail -50 next-start.log; exit 1
       - run: npm run e2e:smoke
         if: steps.secretos.outputs.hay == 'true'
-      - name: Subir reporte y trazas
-        if: always() && steps.secretos.outputs.hay == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: e2e-smoke-report
-          path: |
-            playwright-report/
-            test-results/
-            next-start.log
-          retention-days: 7
+      # Sin subir reporte ni trazas: la base tiene datos de pacientes y el repositorio es público.
