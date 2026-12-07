@@ -4,6 +4,7 @@ import { rolesDeRuta } from "@/lib/navegacion";
 import { getDirectorioProveedores } from "@/app/api/actions/directorios";
 import { PrestadoresDirectorio } from "@/components/proveedores/prestadores-directorio";
 import { puedeEditarPrestadores } from "@/lib/prestadores";
+import { puedeExportar } from "@/lib/exportar-listado";
 
 export const metadata = { title: "Proveedores" };
 
@@ -18,7 +19,11 @@ export default async function ProveedoresPage() {
       </div>
       <Card>
         <CardContent className="pt-6">
-          <PrestadoresDirectorio filas={proveedores} puedeEditar={puedeEditarPrestadores(profile?.role_codigo)} />
+          <PrestadoresDirectorio
+            filas={proveedores}
+            puedeEditar={puedeEditarPrestadores(profile?.role_codigo)}
+            puedeExportar={puedeExportar(profile?.role_codigo, "proveedores")}
+          />
         </CardContent>
       </Card>
     </div>

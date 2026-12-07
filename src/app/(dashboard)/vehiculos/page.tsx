@@ -6,6 +6,7 @@ import { rolesDeRuta } from "@/lib/navegacion";
 import { centroVisible, puedeCambiarEstadoOperativoVehiculo } from "@/lib/auth-utils";
 import { AlertasHojaDeVida } from "@/components/vehiculos/alertas-hoja-de-vida";
 import { hoyBogota } from "@/lib/fechas";
+import { puedeExportar } from "@/lib/exportar-listado";
 
 export const metadata = { title: "Vehículos" };
 
@@ -61,7 +62,11 @@ export default async function VehiculosPage() {
               ? " Si su rol lo permite, pulse el estado (OPERATIVO / FDS) para alternarlo."
               : ""}
           </p>
-          <VehiculosTablaExpandible vehicles={vehicles} puedeEditarEstado={puedeEditarEstado} />
+          <VehiculosTablaExpandible
+            vehicles={vehicles}
+            puedeEditarEstado={puedeEditarEstado}
+            puedeExportar={puedeExportar(profile?.role_codigo, "vehiculos")}
+          />
         </CardContent>
       </Card>
     </div>
