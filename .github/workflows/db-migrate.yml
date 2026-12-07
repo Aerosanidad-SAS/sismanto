@@ -56,3 +56,7 @@ jobs:
 
       - name: Apply pending migrations
         run: npm run db:apply
+
+      # Después de migrar: falla si algún rol quedó con más acceso del permitido (no deja cambios).
+      - name: Check role isolation
+        run: npm run check:aislamiento
