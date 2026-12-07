@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { hoyBogota } from "@/lib/fechas";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent } from "@/components/ui/card";
@@ -22,7 +23,7 @@ import { MisServicios } from "@/components/servicios/mis-servicios";
 import { ResumenOperativo } from "@/components/gerencial/resumen-operativo";
 import { centroVisible } from "@/lib/auth-utils";
 import { ciudadDeCentro } from "@/lib/servicios-centro";
-import { ciudadRegistroDePerfil, leerFiltros, UNIDADES_SIN_GESTIONAR } from "@/lib/servicios-lista";
+import { ciudadRegistroDePerfil, filtrosAQuery, leerFiltros, UNIDADES_SIN_GESTIONAR } from "@/lib/servicios-lista";
 import { ServiciosFiltros } from "@/components/servicios/servicios-filtros";
 import { ServiciosPaginacion } from "@/components/servicios/servicios-paginacion";
 import { ExportarServicios } from "@/components/servicios/exportar-servicios";
@@ -68,7 +69,7 @@ export default async function ServiciosPage(
   const mostrarMisServicios = ROLES_MIS_SERVICIOS.includes(profile?.role_codigo ?? "");
   const puedeArmarTripulacion = ["ADMIN", "ANALISTA", "REGULACION"].includes(profile?.role_codigo ?? "");
   const [
-    { servicios, total, error: errorLista },
+    { servicios, total, error: errorLista, fueraDeRango },
     opciones,
     misServicios,
     vehiculos,
@@ -107,6 +108,7 @@ export default async function ServiciosPage(
       getMovilesEnServicio().catch(() => [] as string[]),
       contarVistasServicios(filtros.ciudad).catch(() => ({ hoy: 0, estancados: 0 })),
     ]);
+  if (fueraDeRango) redirect(`/servicios${filtrosAQuery(filtros)}`);
   const puedeEditar = ROLES_EDICION.includes(profile?.role_codigo ?? "");
   const etapasVisibles = Object.fromEntries((servicios as { id: number; etapa: string }[]).map((s) => [s.id, s.etapa]));
 

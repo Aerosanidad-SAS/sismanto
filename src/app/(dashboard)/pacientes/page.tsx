@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { buscarPacientes, getEpsCatalog, getResumenPacientes } from "@/app/api/actions/pacientes";
 import { formatNumber } from "@/lib/utils";
@@ -9,7 +10,7 @@ import { getCamposObligatoriosModulo } from "@/app/api/actions/campos-obligatori
 import { ExportarPacientes } from "@/components/pacientes/exportar-pacientes";
 import { PacientesPaginacion } from "@/components/pacientes/pacientes-paginacion";
 import { ROLES_EXPORTAR_PACIENTES } from "@/lib/pacientes-export";
-import { leerBusquedaPacientes } from "@/lib/pacientes-lista";
+import { leerBusquedaPacientes, pacientesAQuery } from "@/lib/pacientes-lista";
 import { ciudadRegistroDePerfil, ubicacionPacientePorCiudadRegistro } from "@/lib/servicios-lista";
 import { puedeDesactivarPaciente } from "@/lib/pacientes-reglas";
 
@@ -26,12 +27,13 @@ export default async function PacientesPage(
   const profile = await requireRole(rolesDeRuta("/pacientes"));
   const searchParams = await props.searchParams;
   const { q, pagina } = leerBusquedaPacientes(searchParams);
-  const [{ pacientes, total, error: errorLista }, resumen, epsOptions, obligatorios] = await Promise.all([
+  const [{ pacientes, total, error: errorLista, fueraDeRango }, resumen, epsOptions, obligatorios] = await Promise.all([
     buscarPacientes(q, pagina),
     getResumenPacientes(),
     getEpsCatalog(),
     getCamposObligatoriosModulo("pacientes"),
   ]);
+  if (fueraDeRango) redirect(`/pacientes${pacientesAQuery(q)}`);
   const puedeEditar = ROLES_EDICION.includes(profile?.role_codigo ?? "");
   const puedeExportar = (ROLES_EXPORTAR_PACIENTES as readonly string[]).includes(profile?.role_codigo ?? "");
 

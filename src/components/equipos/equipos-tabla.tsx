@@ -39,6 +39,7 @@ import {
   actualizarEquipoBiomedico,
   crearMantenimientoBiomedico,
   generarHojaVidaPdf,
+  getHojaDeVida,
 } from "@/app/api/actions/inventario-biomedico";
 import { getPlantillasBiomedicas } from "@/app/api/actions/biomedico-plantillas";
 import { plantillasDelCampo, type PlantillaTexto } from "@/lib/biomedico-plantillas";
@@ -121,13 +122,12 @@ const CAMPOS_EQUIPO: { name: keyof BiomedicalEquipmentFormData; label: string; t
 
 interface EquiposTablaProps {
   equipos: EquipoRow[];
-  mantenimientos: MantenimientoBioRow[];
   puedeEditar: boolean;
   /** Listas de chequeo por tipo de equipo (migración 097); vacío = el mantenimiento se registra sin checklist. */
   checklists?: CatalogoChecklists;
 }
 
-export function EquiposTabla({ equipos, mantenimientos, puedeEditar, checklists = {} }: EquiposTablaProps) {
+export function EquiposTabla({ equipos, puedeEditar, checklists = {} }: EquiposTablaProps) {
   const router = useRouter();
   const [filtros, setFiltros] = useState<FiltrosEquipos>(SIN_FILTROS);
   const [dialogEquipo, setDialogEquipo] = useState(false);
@@ -166,10 +166,30 @@ export function EquiposTabla({ equipos, mantenimientos, puedeEditar, checklists 
   const aeropuertos = useMemo(() => valoresDistintos(equipos, (e) => e.aeropuerto), [equipos]);
   const cambiar = (parcial: Partial<FiltrosEquipos>) => setFiltros((f) => ({ ...f, ...parcial }));
 
-  const historialEquipo = useMemo(() => {
-    if (!hojaDeVida) return [];
-    return mantenimientos.filter((m) => m.equipment_id === hojaDeVida.id);
-  }, [mantenimientos, hojaDeVida]);
+  // El historial se pide por equipo al abrir su hoja de vida: con una lista global recortada, los equipos con
+  // mantenimientos antiguos salían en cero. `equipos` cambia tras guardar (router.refresh), así que se vuelve a pedir.
+  const [historial, setHistorial] = useState<{ id: number; filas: MantenimientoBioRow[] | null } | null>(null);
+  useEffect(() => {
+    if (!hojaDeVida) {
+      setHistorial(null);
+      return;
+    }
+    const id = hojaDeVida.id;
+    let vigente = true;
+    const guardar = (filas: MantenimientoBioRow[] | null) => {
+      if (vigente) setHistorial({ id, filas });
+    };
+    getHojaDeVida(id).then(
+      (hoja) => guardar(hoja ? (hoja.mantenimientos as MantenimientoBioRow[]) : null),
+      () => guardar(null),
+    );
+    return () => {
+      vigente = false;
+    };
+  }, [hojaDeVida, equipos]);
+  const cargandoHistorial = Boolean(hojaDeVida) && historial?.id !== hojaDeVida?.id;
+  const falloHistorial = !cargandoHistorial && historial?.filas === null;
+  const historialEquipo = cargandoHistorial ? [] : (historial?.filas ?? []);
 
   const abrirNuevoEquipo = () => {
     setEditando(null);
@@ -403,7 +423,7 @@ export function EquiposTabla({ equipos, mantenimientos, puedeEditar, checklists 
               <TabsList>
                 <TabsTrigger value="ficha">Ficha técnica</TabsTrigger>
                 <TabsTrigger value="historial">
-                  Mantenimientos ({historialEquipo.length})
+                  Mantenimientos ({cargandoHistorial ? "…" : falloHistorial ? "?" : historialEquipo.length})
                 </TabsTrigger>
                 <TabsTrigger value="documentos">Documentos</TabsTrigger>
               </TabsList>
@@ -459,7 +479,15 @@ export function EquiposTabla({ equipos, mantenimientos, puedeEditar, checklists 
                 )}
               </TabsContent>
               <TabsContent value="historial">
-                {historialEquipo.length === 0 ? (
+                {cargandoHistorial ? (
+                  <p className="py-4 text-center text-sm text-muted-foreground" role="status">
+                    Cargando mantenimientos…
+                  </p>
+                ) : falloHistorial ? (
+                  <p className="py-4 text-center text-sm text-destructive" role="alert">
+                    No se pudieron cargar los mantenimientos. Cierra la hoja de vida y vuelve a abrirla.
+                  </p>
+                ) : historialEquipo.length === 0 ? (
                   <p className="py-4 text-center text-sm text-muted-foreground">
                     Sin mantenimientos registrados para este equipo
                   </p>

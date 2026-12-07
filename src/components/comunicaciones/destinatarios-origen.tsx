@@ -111,7 +111,7 @@ export function DestinatariosOrigen({ onChange }: { onChange: (o: OrigenDestinat
       setErrorVista(res.error);
       return;
     }
-    if ("total" in res) {
+    if ("total" in res && res.muestra) {
       setVista(
         `${res.total} destinatarios con celular válido (de ${res.registros} registros). ${res.resumen ?? ""} Muestra: ${res.muestra
           .map((m) => `${m.telefono}${m.nombre ? ` · ${m.nombre}` : ""}`)

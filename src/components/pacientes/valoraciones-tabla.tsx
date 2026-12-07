@@ -33,6 +33,7 @@ import {
 } from "@/lib/valoraciones-lista";
 import { crearValoracion, actualizarValoracion, eliminarValoracion, enviarCertificadoValoracion, generarCertificadoValoracionPdf } from "@/app/api/actions/valoraciones";
 import { buscarPacientePorCedula } from "@/app/api/actions/pacientes";
+import { enviarWhatsappAlPaciente } from "@/app/api/actions/whatsapp-aeroportuaria";
 import { CatalogCombobox } from "@/components/forms/catalog-combobox";
 import { AeropuertoCombobox } from "@/components/aeropuertos/aeropuerto-combobox";
 
@@ -95,6 +96,7 @@ export function ValoracionesTabla({ valoraciones, puedeEditar, puedeEliminar, ae
   const [descargandoId, setDescargandoId] = useState<number | null>(null);
   const [enviandoId, setEnviandoId] = useState<number | null>(null);
   const [avisoEnvio, setAvisoEnvio] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
+  const [whatsappId, setWhatsappId] = useState<number | null>(null);
 
   const { register, handleSubmit, reset, setValue, watch, getValues, formState } = useForm<AssessmentFormData>({
     resolver: zodResolver(assessmentSchema),
@@ -142,6 +144,20 @@ export function ValoracionesTabla({ valoraciones, puedeEditar, puedeEliminar, ae
     else {
       setAvisoEnvio({ tipo: "ok", texto: `Certificado enviado a ${"destino" in res ? res.destino : v.correo}.` });
       router.refresh();
+    }
+  };
+
+  const enviarWhatsapp = async (v: ValoracionRow) => {
+    if (!confirm(`¿Enviar el mensaje de WhatsApp al paciente de la valoración #${v.id}?`)) return;
+    setWhatsappId(v.id);
+    setAvisoEnvio(null);
+    try {
+      const res = await enviarWhatsappAlPaciente("valoracion", v.id);
+      setAvisoEnvio({ tipo: res.ok ? "ok" : "error", texto: `Valoración #${v.id}: ${res.mensaje}` });
+    } catch {
+      setAvisoEnvio({ tipo: "error", texto: `Valoración #${v.id}: no se pudo enviar el WhatsApp. Intenta de nuevo.` });
+    } finally {
+      setWhatsappId(null);
     }
   };
 
@@ -340,6 +356,11 @@ export function ValoracionesTabla({ valoraciones, puedeEditar, puedeEliminar, ae
                         title={v.certificado_enviado_at ? `Enviado a ${v.certificado_enviado_a} el ${formatDateShort(v.certificado_enviado_at)}` : `Enviar el certificado a ${v.correo}`}
                       >
                         {enviandoId === v.id ? "Enviando…" : v.certificado_enviado_at ? "Reenviar" : "Enviar"}
+                      </Button>
+                    )}
+                    {puedeEditar && (
+                      <Button variant="outline" size="sm" disabled={whatsappId !== null} onClick={() => enviarWhatsapp(v)}>
+                        {whatsappId === v.id ? "Enviando…" : "WhatsApp"}
                       </Button>
                     )}
                     {puedeEditar && (

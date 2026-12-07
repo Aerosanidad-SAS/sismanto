@@ -35,6 +35,17 @@ export const GRUPOS_INTEGRACION: { grupo: string; titulo: string; descripcion: s
     ],
   },
   {
+    grupo: "whatsapp_aeroportuaria",
+    titulo: "WhatsApp al paciente desde Valoraciones y Captación",
+    descripcion:
+      "Plantillas aprobadas en Meta, sin variables ni botones, que se envían con el botón «WhatsApp» de cada registro. Mientras un nombre esté vacío, ese botón no envía nada.",
+    campos: [
+      { clave: "wa_plantilla_valoracion", etiqueta: "Plantilla de valoraciones", ayuda: "Nombre tal como está aprobada en Meta.", secreto: false, env: "WHATSAPP_PLANTILLA_VALORACION" },
+      { clave: "wa_plantilla_captacion", etiqueta: "Plantilla de captación", ayuda: "Nombre tal como está aprobada en Meta.", secreto: false, env: "WHATSAPP_PLANTILLA_CAPTACION" },
+      { clave: "wa_idioma_aeroportuaria", etiqueta: "Idioma de las dos plantillas", ayuda: "Código de idioma de las plantillas en Meta (en SISRES: es_CO).", secreto: false, env: "WHATSAPP_IDIOMA_AEROPORTUARIA", porDefecto: "es_CO" },
+    ],
+  },
+  {
     grupo: "google_maps",
     titulo: "Google Maps — cotización de rutas",
     descripcion: "Mapa, autocompletado de direcciones, trazo de la ruta y mapa estático del PDF de la cotización.",

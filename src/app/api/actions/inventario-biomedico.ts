@@ -3,6 +3,7 @@
 import { randomUUID } from "crypto";
 import { diasEntre, hoyBogota, normalizarDia } from "@/lib/fechas";
 import { createClient } from "@/lib/supabase/server";
+import { leerTodo } from "@/lib/leer-todo";
 import { revalidatePath } from "next/cache";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { createElement } from "react";
@@ -58,14 +59,19 @@ export interface AlertaBiomedico {
 
 export async function getAlertasBiomedicos() {
   const supabase = createClient();
-  const { data } = await supabase
-    .from("biomedical_equipment")
-    .select(
-      "id, placa_equipo, equipo, ciudad, proximo_mantenimiento, proxima_calibracion, vencimiento_parche_adulto, vencimiento_parche_pediatrico"
-    )
-    .eq("activo", true)
-    // El inventario de Sistemas (area = 'SISTEMAS') comparte la tabla; no son alertas biomédicas.
-    .or("area.is.null,area.neq.SISTEMAS");
+  // Por páginas: sin esto PostgREST corta en 1000 equipos sin avisar y las alertas salían incompletas.
+  const data = await leerTodo((d, h) =>
+    supabase
+      .from("biomedical_equipment")
+      .select(
+        "id, placa_equipo, equipo, ciudad, proximo_mantenimiento, proxima_calibracion, vencimiento_parche_adulto, vencimiento_parche_pediatrico"
+      )
+      .eq("activo", true)
+      // El inventario de Sistemas (area = 'SISTEMAS') comparte la tabla; no son alertas biomédicas.
+      .or("area.is.null,area.neq.SISTEMAS")
+      .order("id")
+      .range(d, h),
+  );
 
   const hoy = hoyBogota();
   const diasHasta = (fecha: string) => diasEntre(hoy, normalizarDia(fecha));
@@ -76,7 +82,7 @@ export async function getAlertasBiomedicos() {
   };
 
   const alertas: AlertaBiomedico[] = [];
-  for (const eq of data || []) {
+  for (const eq of data) {
     if (eq.proximo_mantenimiento) {
       const dias = diasHasta(eq.proximo_mantenimiento);
       const nivel = nivelDe(dias);
@@ -113,7 +119,7 @@ export async function getAlertasBiomedicos() {
   alertas.sort((a, b) => a.dias_restantes - b.dias_restantes);
 
   return {
-    totalActivos: (data || []).length,
+    totalActivos: data.length,
     alertas,
     totalRojas: alertas.filter((a) => a.nivel === "ROJA").length,
     totalNaranjas: alertas.filter((a) => a.nivel === "NARANJA").length,
@@ -122,12 +128,9 @@ export async function getAlertasBiomedicos() {
 
 export async function getEquiposBiomedicos() {
   const supabase = createClient();
-  const { data } = await supabase
-    .from("biomedical_equipment")
-    .select("*")
-    .eq("activo", true)
-    .order("equipo");
-  return data || [];
+  return leerTodo((d, h) =>
+    supabase.from("biomedical_equipment").select("*").eq("activo", true).order("equipo").order("id").range(d, h),
+  );
 }
 
 export async function crearEquipoBiomedico(formData: BiomedicalEquipmentFormData) {
@@ -248,18 +251,6 @@ export async function eliminarEquipoBiomedico(id: number) {
 }
 
 // ── Mantenimientos biomédicos ────────────────────────────────
-
-export async function getMantenimientosBiomedicos(equipmentId?: number) {
-  const supabase = createClient();
-  let query = supabase
-    .from("biomedical_maintenance")
-    .select("*, biomedical_equipment(placa_equipo, equipo, marca, modelo, serie)")
-    .order("fecha_mantenimiento", { ascending: false })
-    .limit(500);
-  if (equipmentId) query = query.eq("equipment_id", equipmentId);
-  const { data } = await query;
-  return data || [];
-}
 
 const checklistEnviadoSchema = z
   .object({
@@ -385,7 +376,7 @@ export async function getHojaDeVida(equipmentId: number) {
   if (!idParsed.success) return null;
 
   const supabase = createClient();
-  const [{ data: equipo }, { data: mantenimientos }] = await Promise.all([
+  const [{ data: equipo }, { data: mantenimientos, error }] = await Promise.all([
     supabase.from("biomedical_equipment").select("*").eq("id", idParsed.data).single(),
     supabase
       .from("biomedical_maintenance")
@@ -393,7 +384,8 @@ export async function getHojaDeVida(equipmentId: number) {
       .eq("equipment_id", idParsed.data)
       .order("fecha_mantenimiento", { ascending: false }),
   ]);
-  if (!equipo) return null;
+  // Un fallo no es un historial vacío: se devuelve null para que la pantalla y el PDF lo digan.
+  if (!equipo || error) return null;
   return { equipo, mantenimientos: mantenimientos || [] };
 }
 
@@ -405,7 +397,7 @@ export async function getHojaDeVida(equipmentId: number) {
  */
 export async function generarHojaVidaPdf(equipmentId: number) {
   const hoja = await getHojaDeVida(equipmentId);
-  if (!hoja) return { error: "Equipo no encontrado" };
+  if (!hoja) return { error: "No se pudo leer la hoja de vida del equipo. Vuelve a intentarlo." };
 
   const profile = await getProfile();
 

@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { eliminarCaptacion, generarCaptacionPdf, type CaptacionRow } from "@/app/api/actions/captacion";
+import { enviarWhatsappAlPaciente } from "@/app/api/actions/whatsapp-aeroportuaria";
 import { MOTIVOS_CONSULTA } from "@/lib/captacion";
 
 interface Props {
@@ -38,6 +39,8 @@ export function ListaCaptaciones({ captaciones, aeropuertos, filtros, esAdmin }:
   const [error, setError] = useState<string | null>(null);
   const [eliminando, setEliminando] = useState<number | null>(null);
   const [generando, setGenerando] = useState<number | null>(null);
+  const [whatsappId, setWhatsappId] = useState<number | null>(null);
+  const [avisoWhatsapp, setAvisoWhatsapp] = useState<string | null>(null);
 
   function aplicar() {
     const p = new URLSearchParams();
@@ -64,6 +67,22 @@ export function ListaCaptaciones({ captaciones, aeropuertos, filtros, esAdmin }:
     a.download = r.filename;
     a.click();
     URL.revokeObjectURL(url);
+  }
+
+  async function enviarWhatsapp(c: CaptacionRow) {
+    if (!window.confirm(`¿Enviar el mensaje de WhatsApp al paciente de la captación #${c.id}?`)) return;
+    setWhatsappId(c.id);
+    setError(null);
+    setAvisoWhatsapp(null);
+    try {
+      const r = await enviarWhatsappAlPaciente("captacion", c.id);
+      if (r.ok) setAvisoWhatsapp(`Captación #${c.id}: ${r.mensaje}`);
+      else setError(`Captación #${c.id}: ${r.mensaje}`);
+    } catch {
+      setError(`Captación #${c.id}: no se pudo enviar el WhatsApp. Intenta de nuevo.`);
+    } finally {
+      setWhatsappId(null);
+    }
   }
 
   async function borrar(c: CaptacionRow) {
@@ -161,6 +180,12 @@ export function ListaCaptaciones({ captaciones, aeropuertos, filtros, esAdmin }:
         </Alert>
       )}
 
+      {avisoWhatsapp && (
+        <p role="status" className="text-sm text-success">
+          {avisoWhatsapp}
+        </p>
+      )}
+
       <div className="overflow-x-auto rounded-md border">
         <Table>
           <TableHeader>
@@ -203,6 +228,9 @@ export function ListaCaptaciones({ captaciones, aeropuertos, filtros, esAdmin }:
                       </Button>
                       <Button size="sm" variant="outline" disabled={generando === c.id} onClick={() => void descargarPdf(c)}>
                         {generando === c.id ? "Generando…" : "PDF"}
+                      </Button>
+                      <Button size="sm" variant="outline" disabled={whatsappId !== null} onClick={() => void enviarWhatsapp(c)}>
+                        {whatsappId === c.id ? "Enviando…" : "WhatsApp"}
                       </Button>
                       {esAdmin && (
                         <Button size="sm" variant="outline" disabled={eliminando === c.id} onClick={() => void borrar(c)}>
