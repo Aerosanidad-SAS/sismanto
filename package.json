@@ -14,6 +14,7 @@
     "check:nombres": "node scripts/check-nombres-sin-definir.mjs",
     "check:scripts": "node scripts/check-scripts-sintaxis.mjs",
     "check:aislamiento": "node scripts/check-aislamiento.mjs",
+    "probar": "node scripts/probar.mjs",
     "test": "node scripts/run-tests.mjs",
     "db:apply": "tsx scripts/apply-database.ts",
     "db:seed-role-users": "tsx scripts/seed-role-test-users.ts",
