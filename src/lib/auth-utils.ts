@@ -94,8 +94,8 @@ export function getDefaultRoute(role: UserRole): string {
     case "MANTENIMIENTO":  return "/vehiculos";
     case "COORDINACION":   return "/";
     case "ANALISTA":       return "/";
-    case "MEDICO":         return "/pacientes";
-    case "AUXILIAR_ENFERMERIA": return "/pacientes";
+    case "MEDICO":         return "/servicios";
+    case "AUXILIAR_ENFERMERIA": return "/servicios";
     case "VISTA":          return "/servicios";
     case "TECNICO":        return "/soporte";
     case "AEROPUERTO":     return "/soporte";
