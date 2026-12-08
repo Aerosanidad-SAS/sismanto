@@ -162,3 +162,40 @@ JOIN maintenance_plan_items mpi ON mpi.id = vpi.plan_item_id
 JOIN latest_log ll
   ON  ll.vehicle_id   = v.id
   AND ll.plan_item_id = mpi.id;
+
+-- ─── Línea base de los eléctricos en operación (2026-12-08) ────────────────
+-- Evita arrastrar como vencido lo que no tiene historial. El primer servicio de cada uno es completo: todas las
+-- tareas del cronograma eléctrico vencen a la misma meta de km. Después rigen los intervalos normales.
+
+-- Lecturas reportadas por los conductores. Si ya hay una igual o posterior, no se inserta.
+INSERT INTO mileage_logs (vehicle_id, fecha, lectura_kilometraje)
+SELECT v.id, n.fecha::date, n.km
+FROM (VALUES ('JQS366', '2026-12-07', 89563), ('JQS528', '2026-12-08', 61071), ('JRN202', '2026-12-08', 75231))
+  AS n(placa, fecha, km)
+JOIN vehicles v ON v.placa = n.placa
+WHERE NOT EXISTS (SELECT 1 FROM mileage_logs m
+  WHERE m.vehicle_id = v.id AND (m.fecha >= n.fecha::date OR m.lectura_kilometraje >= n.km));
+
+-- Esto sí se hizo: líquido de frenos de JQS528 en la revisión de 50.000 km.
+INSERT INTO vehicle_maintenance_log (vehicle_id, plan_item_id, fecha_realizado, km_realizado, notas)
+SELECT v.id, p.id, DATE '2025-10-07', 50000, 'Revisión de 50.000 km en Talleres Autorizados (líquido DOT3)'
+FROM vehicles v
+JOIN maintenance_plan_items p ON p.descripcion = 'Cambio de líquido de frenos DOT 4'
+WHERE v.placa = 'JQS528'
+  AND NOT EXISTS (SELECT 1 FROM vehicle_maintenance_log x WHERE x.vehicle_id = v.id AND x.plan_item_id = p.id);
+
+INSERT INTO vehicle_maintenance_log (vehicle_id, plan_item_id, fecha_realizado, km_realizado, km_proximo, notas)
+SELECT v.id, p.id, DATE '2026-12-08', n.km,
+       CASE WHEN p.requiere = 'ELECTRICO' THEN n.meta END,
+       'Línea base 2026-12-08: no es un mantenimiento realizado'
+FROM (VALUES ('JQS366', 89563, 90000), ('JQS528', 61071, 62500), ('JRN202', 75231, 80000)) AS n(placa, km, meta)
+JOIN vehicles v ON v.placa = n.placa
+JOIN vehicle_plan_items x ON x.vehicle_id = v.id
+JOIN maintenance_plan_items p ON p.id = x.plan_item_id AND p.intervalo_km > 0
+WHERE NOT EXISTS (
+  SELECT 1 FROM vehicle_maintenance_log l
+  WHERE l.vehicle_id = v.id AND l.plan_item_id = p.id
+    -- En el cronograma eléctrico la meta reemplaza lo copiado; en las demás tareas, un registro real se respeta.
+    AND (p.requiere IS DISTINCT FROM 'ELECTRICO' OR l.fecha_realizado >= DATE '2026-12-08'
+         OR (v.placa = 'JQS528' AND p.descripcion = 'Cambio de líquido de frenos DOT 4'))
+);
