@@ -28,21 +28,55 @@ UPDATE maintenance_plan_items SET requiere = 'COMBUSTION' WHERE aplica_a = 'TODO
   'Kit Distribución + Bomba de Agua + Termostato',
   'Revisión de compresión y estado interno de motor',
   'Cambio Kit de Embrague (Clutch completo)',
-  'Cambio Aceite de Caja, Diferencial y Transfer' -- en los eléctricos lo reemplaza el aceite del reductor
+  -- Estas las reemplaza el cronograma propio de los eléctricos (más abajo).
+  'Cambio Aceite de Caja, Diferencial y Transfer',
+  'Limpieza de bornes de batería y revisión de carga',
+  'Alineación, balanceo y rotación de llantas',
+  'Cambio de pastillas de frenos y ajuste de bandas',
+  'Sustitución Líquido de Frenos y Refrigerante',
+  'Revisión de soportes de motor y caja',
+  'Limpieza y sondeo de Radiador e Intercooler'
 );
 
--- Tareas propias de los eléctricos. Intervalos PROVISIONALES: ajustarlos con el programa del fabricante.
+-- Cronograma de los eléctricos (Changan), por kilómetros o por tiempo: lo que llegue primero.
 INSERT INTO maintenance_plan_items
   (descripcion, categoria, intervalo_km, intervalo_dias, aplica_a, requiere,
    alerta_naranja_km, alerta_roja_km, alerta_naranja_dias, alerta_roja_dias)
-SELECT n.descripcion, n.categoria, n.km, 0, 'TODOS', 'ELECTRICO', n.naranja, n.roja, 0, 0
+SELECT n.descripcion, n.categoria, n.km, n.dias, 'TODOS', 'ELECTRICO', 500, 200, 30, 15
 FROM (VALUES
-  ('Inspección de batería de alta tensión y su cableado',     'Eléctrico',     10000,  500,  200),
-  ('Inspección de puerto y cable de carga',                   'Eléctrico',     10000,  500,  200),
-  ('Inspección de refrigeración de batería y motor eléctrico', 'Refrigeración', 20000,  500,  200),
-  ('Cambio de aceite del reductor',                           'Transmisión',   40000,  500,  200)
-) AS n(descripcion, categoria, km, naranja, roja)
+  ('Revisión rápida: llantas, niveles, luces, limpiaparabrisas y bocina',      'Chasis',         5000,    0),
+  ('Rotación, alineación y balanceo de llantas (eléctrico)',                   'Llantas',       10000,  180),
+  ('Inspección de frenos: espesor de pastillas y discos',                      'Frenos',        10000,  180),
+  ('Escáner de batería de alta tensión, inversor y motor (códigos, SOH, celdas)', 'Eléctrico',  10000,  180),
+  ('Inspección de alto voltaje: arneses, conectores, aislamiento y puerto de carga', 'Eléctrico', 10000, 180),
+  ('Batería de 12V: prueba de voltaje y limpieza de bornes',                   'Eléctrico',     10000,  180),
+  ('Inspección de suspensión, rótulas, guardapolvos y dirección',              'Suspensión',    10000,  180),
+  ('Cambio de filtro de cabina (aire acondicionado)',                          'Cabina',        20000,  365),
+  ('Lubricación de bisagras y cerraduras, y sellos de puertas',                'Chasis',        20000,  365),
+  ('Limpieza y engrase de mordazas, guías y pasadores de freno',               'Frenos',        20000,  365),
+  ('Cambio de líquido de frenos DOT 4',                                        'Fluidos',       40000,  730),
+  ('Inspección de soportes del motor eléctrico y reductor',                    'Motor',         40000,  730),
+  ('Cambio de aceite del reductor',                                            'Transmisión',   40000,  730),
+  ('Cambio de refrigerante de batería e inversor (específico para eléctricos)', 'Refrigeración', 60000, 1095)
+) AS n(descripcion, categoria, km, dias)
 WHERE NOT EXISTS (SELECT 1 FROM maintenance_plan_items p WHERE p.descripcion = n.descripcion);
+
+-- Lo ya registrado a los eléctricos en las tareas generales se copia a su equivalente (el original no se toca).
+INSERT INTO vehicle_maintenance_log
+  (vehicle_id, plan_item_id, fecha_realizado, km_realizado, maintenance_record_id, notas)
+SELECT l.vehicle_id, nuevo.id, l.fecha_realizado, l.km_realizado, l.maintenance_record_id,
+       'Copiado de «' || viejo.descripcion || '» (migración 156)'
+FROM vehicle_maintenance_log l
+JOIN vehicles v ON v.id = l.vehicle_id
+ AND lower(COALESCE(NULLIF(v.tipo_combustible, ''), v.combustible, '')) ~ '^el[eé]ctric'
+JOIN maintenance_plan_items viejo ON viejo.id = l.plan_item_id
+JOIN (VALUES
+  ('Alineación, balanceo y rotación de llantas',       'Rotación, alineación y balanceo de llantas (eléctrico)'),
+  ('Cambio de pastillas de frenos y ajuste de bandas', 'Inspección de frenos: espesor de pastillas y discos')
+) AS m(antes, ahora) ON m.antes = viejo.descripcion
+JOIN maintenance_plan_items nuevo ON nuevo.descripcion = m.ahora
+WHERE NOT EXISTS (SELECT 1 FROM vehicle_maintenance_log x
+  WHERE x.vehicle_id = l.vehicle_id AND x.plan_item_id = nuevo.id AND x.fecha_realizado = l.fecha_realizado);
 
 UPDATE vehicles SET tipo_plan = 'TIEMPO' WHERE centro_operativo::text = 'AIRPLAN' OR placa = 'KIF071';
 UPDATE vehicles SET tipo_plan = 'SIN_SEGUIMIENTO' WHERE placa IN ('JZO514', 'LSN367');
@@ -109,23 +143,12 @@ SELECT
            - CURRENT_DATE )::INTEGER
     ELSE NULL
   END                                                     AS dias_restantes,
+  -- Gana lo más urgente entre km y tiempo. Una comparación con NULL es falsa: no cambia los ítems de una sola unidad.
   CASE
-    WHEN mpi.intervalo_km > 0 AND lk.lectura_kilometraje IS NOT NULL THEN
-      CASE
-        WHEN COALESCE(ll.km_proximo, ll.km_realizado + mpi.intervalo_km) - lk.lectura_kilometraje
-             < mpi.alerta_roja_km    THEN 'ROJA'
-        WHEN COALESCE(ll.km_proximo, ll.km_realizado + mpi.intervalo_km) - lk.lectura_kilometraje
-             < mpi.alerta_naranja_km THEN 'NARANJA'
-        ELSE 'OK'
-      END
-    WHEN mpi.intervalo_dias > 0 THEN
-      CASE
-        WHEN ( (ll.fecha_realizado + (mpi.intervalo_dias || ' days')::INTERVAL)::DATE
-               - CURRENT_DATE )::INTEGER < mpi.alerta_roja_dias    THEN 'ROJA'
-        WHEN ( (ll.fecha_realizado + (mpi.intervalo_dias || ' days')::INTERVAL)::DATE
-               - CURRENT_DATE )::INTEGER < mpi.alerta_naranja_dias THEN 'NARANJA'
-        ELSE 'OK'
-      END
+    WHEN (CASE WHEN mpi.intervalo_km > 0 THEN COALESCE(ll.km_proximo, ll.km_realizado + mpi.intervalo_km) - lk.lectura_kilometraje END) < mpi.alerta_roja_km
+      OR (CASE WHEN mpi.intervalo_dias > 0 THEN ll.fecha_realizado + mpi.intervalo_dias - CURRENT_DATE END) < mpi.alerta_roja_dias    THEN 'ROJA'
+    WHEN (CASE WHEN mpi.intervalo_km > 0 THEN COALESCE(ll.km_proximo, ll.km_realizado + mpi.intervalo_km) - lk.lectura_kilometraje END) < mpi.alerta_naranja_km
+      OR (CASE WHEN mpi.intervalo_dias > 0 THEN ll.fecha_realizado + mpi.intervalo_dias - CURRENT_DATE END) < mpi.alerta_naranja_dias THEN 'NARANJA'
     ELSE 'OK'
   END                                                     AS nivel_alerta,
   -- Columna nueva al final: CREATE OR REPLACE VIEW no permite reordenar las existentes.
