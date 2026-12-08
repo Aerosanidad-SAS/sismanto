@@ -866,6 +866,7 @@ export type Database = {
           alerta_naranja_dias: number
           alerta_roja_dias: number
           activo: boolean
+          requiere: 'COMBUSTION' | 'DIESEL' | 'ELECTRICO' | null
           created_at: string
         }
         Insert: {
@@ -880,6 +881,7 @@ export type Database = {
           alerta_naranja_dias?: number
           alerta_roja_dias?: number
           activo?: boolean
+          requiere?: 'COMBUSTION' | 'DIESEL' | 'ELECTRICO' | null
           created_at?: string
         }
         Update: {
@@ -894,6 +896,7 @@ export type Database = {
           alerta_naranja_dias?: number
           alerta_roja_dias?: number
           activo?: boolean
+          requiere?: 'COMBUSTION' | 'DIESEL' | 'ELECTRICO' | null
           created_at?: string
         }
         Relationships: []
