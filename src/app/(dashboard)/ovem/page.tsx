@@ -16,6 +16,7 @@ import { getServiciosMedicos } from "@/app/api/actions/servicios-medicos";
 import { fechaBogota } from "@/lib/vencimientos";
 
 import { createAdminClient } from "@/lib/supabase/admin";
+import { soloEnCirculacion } from "@/lib/vehiculos-circulacion";
 
 export const metadata = { title: "Portal OVEM" };
 
@@ -32,12 +33,14 @@ export default async function OvemPage() {
 
   const profile = await requirePermiso("menu.ovem");
 
-  let vehiclesQuery = supabase
-    .from("vehicles")
-    .select(
-      "id, placa, marca, modelo, estado_actual, centro_operativo, tipo_vehiculo, vencimiento_soat, vencimiento_rtm, vencimiento_tecnicomecanica, fecha_pase_aeroportuario"
-    )
-    .order("placa");
+  // FDC (159): un vendido no aparece en el portal (ni preoperacional ni autoasignación).
+  let vehiclesQuery = soloEnCirculacion(
+    supabase
+      .from("vehicles")
+      .select(
+        "id, placa, marca, modelo, estado_actual, centro_operativo, tipo_vehiculo, vencimiento_soat, vencimiento_rtm, vencimiento_tecnicomecanica, fecha_pase_aeroportuario"
+      )
+  ).order("placa");
   const centro = centroVisible(profile);
   if (centro) vehiclesQuery = vehiclesQuery.eq("centro_operativo", centro.codigo);
   const { data: vehicles = [] } = await vehiclesQuery;

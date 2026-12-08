@@ -196,6 +196,8 @@ const MIGRATIONS: { name: string; file: string }[] = [
   { name: "172_permisos_servidor_y_menu.sql",       file: "scripts/migrations/172_permisos_servidor_y_menu.sql" },
   { name: "174_categorias_proveedores.sql",         file: "scripts/migrations/174_categorias_proveedores.sql" },
   { name: "175_registro_cumple_plan.sql",           file: "scripts/migrations/175_registro_cumple_plan.sql" },
+  // 159 va después de la 175 a propósito: usa tiene_permiso (170) y los permisos que siembra la 172.
+  { name: "159_vehiculos_fuera_de_circulacion.sql", file: "scripts/migrations/159_vehiculos_fuera_de_circulacion.sql" },
 ];
 
 // ─── Env loading ──────────────────────────────────────────────────────────────
