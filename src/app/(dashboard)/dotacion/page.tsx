@@ -4,6 +4,7 @@ import { requireRole } from "@/app/api/actions/auth";
 import { getChecklistItemsActivos } from "@/app/api/actions/ovem";
 import { centroVisible } from "@/lib/auth-utils";
 import { DotacionPanel } from "@/components/dotacion/dotacion-panel";
+import { soloEnCirculacion } from "@/lib/vehiculos-circulacion";
 
 export const metadata = { title: "Dotación" };
 
@@ -16,7 +17,7 @@ export default async function DotacionPage() {
   const supabase = createClient();
   const hoy = hoyBogota();
 
-  let vehiclesQuery = supabase.from("vehicles").select("id, placa, marca").order("placa");
+  let vehiclesQuery = soloEnCirculacion(supabase.from("vehicles").select("id, placa, marca")).order("placa");
   const centro = centroVisible(profile);
   if (centro) vehiclesQuery = vehiclesQuery.eq("centro_operativo", centro.codigo);
 

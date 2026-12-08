@@ -7,6 +7,7 @@ import { leerTodo } from "@/lib/leer-todo";
 import { rolesDeRuta } from "@/lib/navegacion";
 import { agruparPorVehiculo, type VehiculoBase, type VehiculoConProximos } from "@/lib/proximos-mantenimientos";
 import type { MaintenanceAlert } from "@/types";
+import { soloEnCirculacion } from "@/lib/vehiculos-circulacion";
 
 /**
  * Próximos mantenimientos por vehículo. Los reciben los roles del menú (Administrador y Mantenimiento: toda la flota;
@@ -22,7 +23,8 @@ export async function getProximosMantenimientos(): Promise<{
 
   const centro = centroVisible(profile);
   const supabase = createClient() as any;
-  let flota = supabase.from("vehicles").select("id, placa, km_actual, centro_operativo");
+  // Fuera de circulación (159): un vendido no tiene plan preventivo; sus filas de la vista quedan sin vehículo y se descartan.
+  let flota = soloEnCirculacion(supabase.from("vehicles").select("id, placa, km_actual, centro_operativo"));
   if (centro) flota = flota.eq("centro_operativo", centro.codigo);
   // Paginado: un tope silencioso escondería vencidos. `leerTodo` ignora errores, así que se capturan aquí.
   let falla: { message: string } | null = null;

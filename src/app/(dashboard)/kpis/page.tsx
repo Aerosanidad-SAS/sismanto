@@ -3,12 +3,12 @@ import { createClient } from "@/lib/supabase/server";
 import { KPIDashboard } from "@/components/charts/kpi-dashboard";
 import { KpiMantenimiento } from "@/components/charts/kpi-mantenimiento";
 import { getKpisMantenimiento } from "@/app/api/actions/kpis-mantenimiento";
-import { isReferenceSparkCombustionPlaca } from "@/lib/fleet-reference-plates";
 import { getMetricasConsumo } from "@/app/api/actions/consumo";
 import { requireRole } from "@/app/api/actions/auth";
 import { costosPorVehiculo } from "@/lib/costos-vehiculo";
-import { diasDelRango, esDia, hoyBogota, limitesInstante } from "@/lib/fechas";
+import { diaEnBogota, esDia, hoyBogota, limitesInstante } from "@/lib/fechas";
 import { KpisSkeleton } from "@/components/layout/skeletons";
+import { diasEnCirculacionEnRango, enCirculacionEl, enCirculacionElDia } from "@/lib/vehiculos-circulacion";
 
 export const metadata = { title: "KPIs y métricas" };
 
@@ -55,11 +55,12 @@ async function getKPIData(
     const supabase = createClient();
 
     // KPI 1: Tasa de Disponibilidad (Uptime)
-    const { data: vehicles } = await supabase
-      .from("vehicles")
-      .select("id, placa, centro_operativo, centro_operativo_id");
+    // Flota del periodo (159): un vendido cuenta hasta el día anterior a su salida, no después.
+    const { data: vehicles } = await enCirculacionElDia(
+      supabase.from("vehicles").select("id, placa, centro_operativo, centro_operativo_id, fuera_circulacion_desde"),
+      fechaInicio
+    );
 
-    const horasTotales = diasDelRango(fechaInicio, fechaFin) * 24;
     // Las columnas de novedades son timestamptz: el último día del rango tiene que entrar completo (hora de Colombia).
     const lim = limitesInstante(fechaInicio, fechaFin);
 
@@ -70,9 +71,7 @@ async function getKPIData(
     .gte("fecha_reporte", lim.desde)
     .lt("fecha_reporte", lim.hastaExclusivo);
 
-    let vehiclesFiltrados = (vehicles || []).filter(
-      (v: any) => !isReferenceSparkCombustionPlaca(v.placa)
-    );
+    let vehiclesFiltrados = vehicles || [];
     if (dispCentroId != null) {
       vehiclesFiltrados = vehiclesFiltrados.filter(
         (v: any) => Number(v.centro_operativo_id) === dispCentroId
@@ -82,7 +81,7 @@ async function getKPIData(
     const uptimeData =
     vehiclesFiltrados.map((v: any) => {
       const incidentesVehiculo = incidents?.filter(
-        (i) => i.vehicle_id === v.id
+        (i) => i.vehicle_id === v.id && enCirculacionEl(v, diaEnBogota((i as { fecha_reporte: string }).fecha_reporte))
       ) || [];
       const horasFuera = incidentesVehiculo.reduce((sum, inc) => {
         const inicio = new Date(inc.fecha_reporte).getTime();
@@ -91,7 +90,8 @@ async function getKPIData(
           : new Date().getTime();
         return sum + (fin - inicio) / (1000 * 60 * 60);
       }, 0);
-      const porcentaje = ((horasTotales - horasFuera) / horasTotales) * 100;
+      const horasTotales = diasEnCirculacionEnRango(v.fuera_circulacion_desde, fechaInicio, fechaFin) * 24;
+      const porcentaje = horasTotales > 0 ? ((horasTotales - horasFuera) / horasTotales) * 100 : 100;
 
       return {
         vehicleId: v.id,
@@ -239,13 +239,13 @@ export default async function KPIsPage(
   const supabase = createClient();
   const [{ data: centrosKpi }, { data: vehiclesKpi }] = await Promise.all([
     supabase.from("operational_centers").select("id, nombre").eq("activo", true).order("nombre"),
-    supabase.from("vehicles").select("placa").order("placa"),
+    enCirculacionElDia(supabase.from("vehicles").select("placa"), fechaInicio).order("placa"),
   ]);
   const placasKpi = Array.from(
     new Set(
       (vehiclesKpi || [])
         .map((v: { placa: string }) => String(v.placa || "").trim())
-        .filter((placa) => placa && !isReferenceSparkCombustionPlaca(placa))
+        .filter((placa) => placa)
     )
   );
 

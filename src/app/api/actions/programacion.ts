@@ -23,6 +23,7 @@ import {
 } from "@/lib/cambio-vehiculo";
 import { getProfile, requireRole } from "./auth";
 import { getUsuariosPorRol } from "./regulacion";
+import { enCirculacionElDia } from "@/lib/vehiculos-circulacion";
 
 // Tipado laxo a propósito: el cliente de Supabase colapsa a `never` en este repo (ver CLAUDE.md).
 type Fila = Record<string, any>;
@@ -64,7 +65,8 @@ export async function getProgramacionDelDia(fecha: string): Promise<Programacion
   }
 
   const centro = centroVisible(await getProfile());
-  let vq = supabase.from("vehicles").select("id, placa, estado_actual, centro_operativo").order("placa");
+  // FDC (159): un vendido sale de la programación desde el día de su salida; los días anteriores lo conservan.
+  let vq = enCirculacionElDia(supabase.from("vehicles").select("id, placa, estado_actual, centro_operativo"), dia).order("placa");
   if (centro) vq = vq.eq("centro_operativo", centro.codigo);
   const { data: vehiculos } = await vq;
   const lista = (vehiculos ?? []) as Fila[];

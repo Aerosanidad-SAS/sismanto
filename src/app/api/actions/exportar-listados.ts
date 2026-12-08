@@ -15,6 +15,7 @@ import {
   tipoAeropuertoLegible,
 } from "@/lib/aeropuertos";
 import { coincideVehiculo, type VehiculoBuscable } from "@/lib/vehiculos-busqueda";
+import { soloEnCirculacion } from "@/lib/vehiculos-circulacion";
 
 // Exportar a Excel los listados de catálogos. Cada acción comprueba el rol (ROLES_EXPORTAR), lee con la sesión de quien
 // pide (RLS), elige las columnas a mano (nunca `select *`) y deja la fila EXPORTAR en la bitácora.
@@ -150,11 +151,14 @@ export async function exportarVehiculos(filtros: { q: string }): Promise<Resulta
     const centro = centroVisible(perfil);
     const supabase = createClient();
     const { filas, truncado } = await leerPorLotes<Fila & VehiculoBuscable>((desde, hasta) => {
-      let query = supabase
-        .from("vehicles")
-        .select(
-          "placa, tipo_vehiculo, marca, modelo, linea, color, propietario, centro_operativo, estado_actual, km_actual, fecha_km_actual, fecha_matricula, vencimiento_soat, vencimiento_tecnicomecanica, vencimiento_rtm"
-        )
+      // Igual que la lista de /vehiculos: la flota en circulación (159).
+      let query = soloEnCirculacion(
+        supabase
+          .from("vehicles")
+          .select(
+            "placa, tipo_vehiculo, marca, modelo, linea, color, propietario, centro_operativo, estado_actual, km_actual, fecha_km_actual, fecha_matricula, vencimiento_soat, vencimiento_tecnicomecanica, vencimiento_rtm"
+          )
+      )
         .order("placa")
         .range(desde, hasta);
       if (centro) query = query.eq("centro_operativo", centro.codigo);

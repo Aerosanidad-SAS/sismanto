@@ -3,9 +3,10 @@
 import { createClient } from "@/lib/supabase/server";
 import { dateRangeSchema, tipoFiltroMantenimientoSchema } from "@/lib/validations";
 import type { CostoPorVehiculoKPI, DisponibilidadVehiculo } from "@/types";
-import { isReferenceSparkCombustionPlaca, normalizePlaca } from "@/lib/fleet-reference-plates";
+import { normalizePlaca } from "@/lib/fleet-reference-plates";
 import { costosPorVehiculo } from "@/lib/costos-vehiculo";
-import { limitesInstante } from "@/lib/fechas";
+import { diaEnBogota, limitesInstante } from "@/lib/fechas";
+import { enCirculacionEl, enCirculacionElDia, ultimoDiaEnCirculacion } from "@/lib/vehiculos-circulacion";
 
 type TipoFiltro = "AMBOS" | "PREVENTIVO" | "CORRECTIVO";
 
@@ -67,24 +68,24 @@ export async function getDisponibilidadPorVehiculo(
     const supabase = createClient();
     const META_DISPONIBILIDAD = 95;
 
-    let vehQuery = supabase
-      .from("vehicles")
-      .select("id, placa, marca, estado_actual")
-      .order("placa");
+    // Flota del periodo (159): un vendido cuenta hasta el día anterior a su salida, no después.
+    let vehQuery = enCirculacionElDia(
+      supabase.from("vehicles").select("id, placa, marca, estado_actual, fuera_circulacion_desde"),
+      fi
+    ).order("placa");
     if (centroOperativoId != null && Number.isFinite(centroOperativoId)) {
       vehQuery = vehQuery.eq("centro_operativo_id", centroOperativoId);
     }
     const { data: vehicles } = await vehQuery;
     if (!vehicles) return [];
-    const vehiclesOperativos = vehicles.filter((v) => !isReferenceSparkCombustionPlaca(v.placa));
+    const vehiclesOperativos = vehicles;
     if (vehiclesOperativos.length === 0) return [];
 
     // Período en ms — incluye el último día completo (hasta las 23:59:59)
     // Límites del periodo en hora de Colombia (las fechas de cambio son timestamptz), no en UTC.
     const lim = limitesInstante(fi, ff);
     const periodStartMs = Date.parse(lim.desde);
-    const periodEndMs = Date.parse(lim.hastaExclusivo) - 1;
-    const horasTotales = (periodEndMs - periodStartMs + 1) / (1000 * 60 * 60);
+    const periodEndGlobalMs = Date.parse(lim.hastaExclusivo) - 1;
 
     // Historial de cambios de estado: fuente de verdad para TFDS
     const { data: statusHistory } = await supabase
@@ -95,6 +96,10 @@ export async function getDisponibilidadPorVehiculo(
     const history = statusHistory ?? [];
 
     return vehiclesOperativos.map((v) => {
+      // Un vendido (159) solo se mide hasta el final del día anterior a su salida.
+      const ultimoDia = ultimoDiaEnCirculacion((v as { fuera_circulacion_desde?: string | null }).fuera_circulacion_desde, fi, ff) ?? fi;
+      const periodEndMs = Math.min(periodEndGlobalMs, Date.parse(limitesInstante(fi, ultimoDia).hastaExclusivo) - 1);
+      const horasTotales = (periodEndMs - periodStartMs + 1) / (1000 * 60 * 60);
       // Entradas de este vehículo ordenadas cronológicamente
       const vHistory = history.filter((h) => h.vehicle_id === v.id);
 
@@ -168,20 +173,20 @@ export async function getResolucionNovedades(
 
     const supabase = createClient();
 
-    const { data } = await supabase
+    const { data: crudo } = await supabase
       .from("incidents")
       .select(
         `id, fecha_reporte, descripcion, severidad, reportado_por, estado, fecha_cierre, tiempo_resolucion_horas, afecta_operatividad,
-         vehicles!inner(placa, marca)`
+         vehicles!inner(placa, marca, fuera_circulacion_desde)`
       )
       .gte("fecha_reporte", limitesInstante(fi, ff).desde)
       .lt("fecha_reporte", limitesInstante(fi, ff).hastaExclusivo)
       .order("fecha_reporte", { ascending: false });
 
-    if (!data) return { novedades: [], resumen: null };
-    const dataOperativa = data.filter(
-      (n: any) => !isReferenceSparkCombustionPlaca(n.vehicles?.placa)
-    );
+    if (!crudo) return { novedades: [], resumen: null };
+    // Novedades de la flota (159): las de un vendido cuentan si se reportaron antes de su salida.
+    const data = crudo.filter((n: any) => enCirculacionEl(n.vehicles, diaEnBogota(n.fecha_reporte)));
+    const dataOperativa = data;
 
     const cerradas = dataOperativa.filter((n: any) => n.estado === "CERRADO");
     const abiertas = dataOperativa.filter((n: any) => n.estado !== "CERRADO");
