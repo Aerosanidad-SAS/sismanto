@@ -56,9 +56,9 @@ test("el km escrito en el Excel manda sobre el imputado, venga antes o después"
 });
 
 test("solo se enlaza la tarea del plan que le aplica al vehículo", () => {
-  const plan = [{ id: 1, descripcion: "Cambio de llantas", aplica_a: "AIRPLAN" }];
-  assert.equal(itemDelPlan(plan, "Cambio de llantas", { placa: "AAA000", centro_operativo: "AIRPLAN" })?.id, 1);
-  assert.equal(itemDelPlan(plan, "Cambio de llantas", { placa: "AAA000", centro_operativo: "OTRO" }), undefined);
+  const plan = [{ id: 1, descripcion: "Cambio de llantas" }];
+  assert.equal(itemDelPlan(plan, "Cambio de llantas", new Set([1]))?.id, 1);
+  assert.equal(itemDelPlan(plan, "Cambio de llantas", new Set()), undefined);
 });
 
 test("una tarea por kilómetros sin km no se enlaza; una por días sí", () => {

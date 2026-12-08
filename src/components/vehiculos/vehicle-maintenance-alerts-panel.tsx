@@ -17,7 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { DateField } from "@/components/forms/date-field";
 import { CheckCircle2, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
-import { urgencia } from "@/lib/proximos-mantenimientos";
+import { urgencia, porDias } from "@/lib/proximos-mantenimientos";
 import type { MaintenanceAlert, MaintenancePlanItem, AlertLevel } from "@/types";
 
 interface Props {
@@ -99,13 +99,14 @@ function AlertRow({
     });
   };
 
-  const proximo = alert.intervalo_km > 0
+  const enDias = porDias(alert);
+  const proximo = !enDias
     ? `Próximo a ${alert.km_proximo != null ? alert.km_proximo.toLocaleString() : "—"} km`
     : `Próximo el ${alert.ultimo_mantenimiento
         ? formatoDia(sumarDias(normalizarDia(alert.ultimo_mantenimiento), alert.intervalo_dias))
         : "—"}`;
 
-  const restante = alert.intervalo_km > 0
+  const restante = !enDias
     ? alert.km_restantes != null
       ? `${alert.km_restantes.toLocaleString()} km restantes`
       : "—"

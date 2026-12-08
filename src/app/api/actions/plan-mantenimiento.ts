@@ -50,19 +50,22 @@ export async function getAllAlerts(filters?: {
   return (data ?? []) as MaintenanceAlert[];
 }
 
-export async function getPlanItems(aplica_a?: string): Promise<MaintenancePlanItem[]> {
+/** Tareas del plan que le tocan a un vehículo. La regla vive en la vista vehicle_plan_items (migración 156). */
+export async function getPlanItems(vehicleId: string): Promise<MaintenancePlanItem[]> {
   const supabase = createClient();
-  let query = supabase
+  const { data: aplican } = await supabase
+    .from("vehicle_plan_items")
+    .select("plan_item_id")
+    .eq("vehicle_id", vehicleId);
+
+  const { data, error } = await supabase
     .from("maintenance_plan_items")
     .select("*")
-    .eq("activo", true)
+    .in("id", ((aplican ?? []) as { plan_item_id: number }[]).map((a) => a.plan_item_id))
     .order("intervalo_km")
     .order("intervalo_dias")
     .order("descripcion");
 
-  if (aplica_a) query = query.in("aplica_a", ["TODOS", aplica_a]);
-
-  const { data, error } = await query;
   if (error) return [];
   return (data ?? []) as MaintenancePlanItem[];
 }
