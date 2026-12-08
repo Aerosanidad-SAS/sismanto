@@ -172,6 +172,7 @@ const MIGRATIONS: { name: string; file: string }[] = [
   { name: "146_proximo_cambio_km.sql", file: "scripts/migrations/146_proximo_cambio_km.sql" },
   { name: "147_avisos_mantenimiento_por_tiempo.sql", file: "scripts/migrations/147_avisos_mantenimiento_por_tiempo.sql" },
   { name: "148_servicios_indice_lista.sql", file: "scripts/migrations/148_servicios_indice_lista.sql" },
+  { name: "156_tipo_de_plan_por_vehiculo.sql", file: "scripts/migrations/156_tipo_de_plan_por_vehiculo.sql" },
 ];
 
 // ─── Env loading ──────────────────────────────────────────────────────────────

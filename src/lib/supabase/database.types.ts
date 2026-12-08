@@ -186,6 +186,7 @@ export type Database = {
           tipo_llantas: string | null
           combustible: string | null
           tipo_combustible: string | null
+          tipo_plan: 'KM' | 'TIEMPO' | 'SIN_SEGUIMIENTO'
           tipo_bombillos: string | null
           bombilleria_farolas: string | null
           bombilleria_stops: string | null
@@ -232,6 +233,7 @@ export type Database = {
           tipo_llantas?: string | null
           combustible?: string | null
           tipo_combustible?: string | null
+          tipo_plan?: 'KM' | 'TIEMPO' | 'SIN_SEGUIMIENTO'
           tipo_bombillos?: string | null
           bombilleria_farolas?: string | null
           bombilleria_stops?: string | null
@@ -277,6 +279,7 @@ export type Database = {
           tipo_llantas?: string | null
           combustible?: string | null
           tipo_combustible?: string | null
+          tipo_plan?: 'KM' | 'TIEMPO' | 'SIN_SEGUIMIENTO'
           tipo_bombillos?: string | null
           bombilleria_farolas?: string | null
           bombilleria_stops?: string | null
@@ -1576,6 +1579,13 @@ export type Database = {
       }
     }
     Views: {
+      vehicle_plan_items: {
+        Row: {
+          vehicle_id: string
+          plan_item_id: number
+        }
+        Relationships: []
+      }
       vehicle_maintenance_alerts: {
         Row: {
           vehicle_id: string

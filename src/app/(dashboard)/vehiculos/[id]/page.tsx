@@ -17,7 +17,6 @@ import { VehicleEstadoBadge } from "@/components/vehiculos/vehicle-estado-badge"
 import { centroVisible, puedeCambiarEstadoOperativoVehiculo } from "@/lib/auth-utils";
 import { VehicleMaintenanceAlertsPanel } from "@/components/vehiculos/vehicle-maintenance-alerts-panel";
 import { getAlertsForVehicle, getPlanItems } from "@/app/api/actions/plan-mantenimiento";
-import { itemsSinPrimerRegistro } from "@/lib/plan-sin-registro";
 import { VehicleSpecsEditor } from "@/components/vehiculos/vehicle-specs-editor";
 import { VehicleGeneralEditor } from "@/components/vehiculos/vehicle-general-editor";
 import { VehicleCostosAnuales } from "@/components/vehiculos/vehicle-costos-anuales";
@@ -132,7 +131,7 @@ export default async function VehicleDetailPage(
       getProfile(),
       getAlertsForVehicle(params.id),
       getCentrosOperativos(),
-      getPlanItems(),
+      getPlanItems(params.id),
     ]);
 
   // Regulación y Coordinación solo ven la ficha de vehículos de su centro.
@@ -376,11 +375,8 @@ export default async function VehicleDetailPage(
         vehicleId={vehicle.id}
         placa={vehicle.placa}
         alerts={maintenanceAlerts}
-        sinRegistro={itemsSinPrimerRegistro(
-          itemsDelPlan,
-          vehicle as { placa: string; centro_operativo: string | null },
-          maintenanceAlerts.map((a) => a.plan_item_id)
-        )}
+        // Sin primer registro no hay fila en las alertas: se listan aparte para poder anotarlo.
+        sinRegistro={itemsDelPlan.filter((item) => !maintenanceAlerts.some((a) => a.plan_item_id === item.id))}
         canLog={canLogMaintenance}
       />
 
