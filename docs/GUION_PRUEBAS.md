@@ -122,3 +122,4 @@ Cubre: humo y login (A), 11 roles del selector con su «debe ver / no debe ver»
 Sin verificar: resultado real en pantalla de casi todo (el guion solo contrasta el código), cierre de sesión, RLS por API (D8), cambiar el centro de un usuario de prueba, recaudo (#384), exportar por rol (D11) y los límites reales de ANALISTA, MEDICO y AUXILIAR para crear servicios (D9, D10).
 
 Conflictos a decidir: Regulación editando finalizados (C15, R-28), si los usuarios de prueba viven en producción, el menú de COORDINACION frente al libro (usuarios y campañas), y el prefijo de limpieza (`PRUEBA-` aquí, `TEST-` en COBERTURA).
+
