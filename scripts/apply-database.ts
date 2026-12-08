@@ -174,6 +174,7 @@ const MIGRATIONS: { name: string; file: string }[] = [
   { name: "148_servicios_indice_lista.sql", file: "scripts/migrations/148_servicios_indice_lista.sql" },
   { name: "156_tipo_de_plan_por_vehiculo.sql", file: "scripts/migrations/156_tipo_de_plan_por_vehiculo.sql" },
   { name: "157_bitacora_conductores.sql", file: "scripts/migrations/157_bitacora_conductores.sql" },
+  { name: "158_regulacion_entregas_turno.sql", file: "scripts/migrations/158_regulacion_entregas_turno.sql" },
 ];
 
 // ─── Env loading ──────────────────────────────────────────────────────────────
