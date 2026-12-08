@@ -175,11 +175,9 @@ export function kmDelServicio(actual, kmExcel, kmBase) {
   return !actual.kmReal && kmBase > actual.km ? { km: kmBase, kmReal: false } : actual;
 }
 
-/** Ítem del plan con esa descripción que le aplica al vehículo (misma regla de la vista: TODOS, su centro o su placa). */
-export function itemDelPlan(plan, descripcion, vehiculo) {
-  return plan.find(
-    (p) => p.descripcion === descripcion && (p.aplica_a === "TODOS" || p.aplica_a === vehiculo.centro_operativo || p.aplica_a === vehiculo.placa)
-  );
+/** Ítem del plan con esa descripción que le aplica al vehículo (`ids` sale de la vista vehicle_plan_items). */
+export function itemDelPlan(plan, descripcion, ids) {
+  return plan.find((p) => p.descripcion === descripcion && ids.has(p.id));
 }
 
 /** En un ítem por kilómetros, un vínculo sin km dejaría la tarea «al día» para siempre en la vista: no se crea. */

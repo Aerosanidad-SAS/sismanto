@@ -48,16 +48,21 @@ const supabase = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE
 async function selectAll(table, columns, key) {
   const rows = [];
   for (let desde = 0; ; desde += 1000) {
-    const { data, error } = await supabase.from(table).select(columns).order(key).range(desde, desde + 999);
+    const { data, error } = await [key].flat()
+      .reduce((q, k) => q.order(k), supabase.from(table).select(columns))
+      .range(desde, desde + 999);
     if (error) throw error;
     rows.push(...data);
     if (data.length < 1000) return rows;
   }
 }
 
-const vehiculos = await selectAll("vehicles", "id, placa, centro_operativo", "id");
+const vehiculos = await selectAll("vehicles", "id, placa, tipo_plan", "id");
 const porPlaca = new Map(vehiculos.map((v) => [placaNorm(v.placa), v]));
-const plan = await selectAll("maintenance_plan_items", "id, descripcion, aplica_a, intervalo_km", "id");
+const plan = await selectAll("maintenance_plan_items", "id, descripcion, intervalo_km", "id");
+const idsPorVehiculo = new Map();
+for (const a of await selectAll("vehicle_plan_items", "vehicle_id, plan_item_id", ["vehicle_id", "plan_item_id"]))
+  idsPorVehiculo.set(a.vehicle_id, (idsPorVehiculo.get(a.vehicle_id) ?? new Set()).add(a.plan_item_id));
 
 const registros = await selectAll("maintenance_records", "id_manto, vehicle_id, fecha, kilometraje_actual, descripcion_trabajo, valor, numero_factura", "id_manto");
 const idPorLinea = new Map();
@@ -86,7 +91,7 @@ for (const r of filas) {
 // Último servicio por (vehículo, tarea).
 const ultimo = new Map();
 for (const s of servicios.values()) {
-  const esAirplan = String(s.vehicle.centro_operativo ?? "").toUpperCase() === "AIRPLAN";
+  const esAirplan = s.vehicle.tipo_plan === "TIEMPO";
   for (const tarea of tareasDelServicio(s.lineas, esAirplan)) {
     const k = `${s.vehicle.id}|${tarea}`;
     const previo = ultimo.get(k);
@@ -102,7 +107,7 @@ const nuevos = [];
 let noAplican = 0;
 const sinKm = [];
 for (const u of ultimo.values()) {
-  const item = itemDelPlan(plan, u.tarea, u.vehicle);
+  const item = itemDelPlan(plan, u.tarea, idsPorVehiculo.get(u.vehicle.id) ?? new Set());
   if (!item) { noAplican++; continue; }
   if (faltaKm(item, u.km)) { sinKm.push(`${u.vehicle.placa} · ${u.tarea} (${u.fecha})`); continue; }
   const id = item.id;

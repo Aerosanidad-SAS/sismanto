@@ -173,6 +173,8 @@ const MIGRATIONS: { name: string; file: string }[] = [
   { name: "147_avisos_mantenimiento_por_tiempo.sql", file: "scripts/migrations/147_avisos_mantenimiento_por_tiempo.sql" },
   { name: "148_servicios_indice_lista.sql", file: "scripts/migrations/148_servicios_indice_lista.sql" },
   { name: "155_mantenimientos_pendientes_factura.sql", file: "scripts/migrations/155_mantenimientos_pendientes_factura.sql" },
+  { name: "156_tipo_de_plan_por_vehiculo.sql", file: "scripts/migrations/156_tipo_de_plan_por_vehiculo.sql" },
+  { name: "157_bitacora_conductores.sql", file: "scripts/migrations/157_bitacora_conductores.sql" },
 ];
 
 // ─── Env loading ──────────────────────────────────────────────────────────────

@@ -4,7 +4,7 @@ import { getProximosMantenimientos } from "@/app/api/actions/proximos-mantenimie
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { rolesDeRuta } from "@/lib/navegacion";
-import { contar, restante, urgencia, type Urgencia } from "@/lib/proximos-mantenimientos";
+import { contar, restante, urgencia, type Urgencia, porDias } from "@/lib/proximos-mantenimientos";
 import type { MaintenanceAlert } from "@/types";
 
 export const metadata = { title: "Próximos mantenimientos" };
@@ -22,7 +22,7 @@ const MINIMO_VISIBLE = 3;
 function textoRestante(a: MaintenanceAlert): string {
   const falta = restante(a);
   if (falta == null) return a.km_proximo == null ? "Último registro sin km" : "Sin lectura de km";
-  const unidad = a.intervalo_km > 0 ? "km" : "días";
+  const unidad = porDias(a) ? "días" : "km";
   const n = Math.abs(falta).toLocaleString("es-CO");
   return falta < 0 ? `Pasado por ${n} ${unidad}` : `Faltan ${n} ${unidad}`;
 }
