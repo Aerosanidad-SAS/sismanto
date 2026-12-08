@@ -30,6 +30,7 @@ import { ExportarServicios } from "@/components/servicios/exportar-servicios";
 import { AvisosServicios } from "@/components/servicios/avisos-servicios";
 import { VistasServicios, vistaActiva } from "@/components/servicios/vistas-servicios";
 import { VENTANA_ABIERTOS_DIAS } from "@/lib/servicios-abiertos";
+import { soloEnCirculacion } from "@/lib/vehiculos-circulacion";
 
 export const metadata = { title: "Servicios" };
 
@@ -40,9 +41,7 @@ const ROLES_MIS_SERVICIOS = ["MEDICO", "AUXILIAR_ENFERMERIA", "ADMIN"];
 async function getVehiculosActivos() {
   try {
     const supabase = createClient();
-    let query = supabase
-      .from("vehicles")
-      .select("id, placa, centro_operativo")
+    let query = soloEnCirculacion(supabase.from("vehicles").select("id, placa, centro_operativo"))
       .eq("estado_actual", "OPERATIVO")
       .order("placa");
     const centro = centroVisible(await getProfile());

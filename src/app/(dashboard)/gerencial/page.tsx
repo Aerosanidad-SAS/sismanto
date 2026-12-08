@@ -5,7 +5,6 @@ import { getProfile } from "@/app/api/actions/auth";
 import { getEstadisticasServiciosPorCiudad, getResumenOperativoDiario } from "@/app/api/actions/estadisticas-servicios";
 import { getAlertasBiomedicos } from "@/app/api/actions/inventario-biomedico";
 import { getCostosPorVehiculo } from "@/app/api/actions/dashboard-metrics";
-import { isReferenceSparkCombustionPlaca } from "@/lib/fleet-reference-plates";
 import { formatCurrency } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { KpiCard, KpiCaption, KpiValue } from "@/components/ui/kpi-card";
@@ -19,6 +18,7 @@ import { FiltroCiudadUrl } from "@/components/servicios/filtro-ciudad";
 import { prefijoCiudad } from "@/lib/servicios-lista";
 import { puedeVerPestanaDashboard } from "@/lib/dashboard-tabs";
 import { Activity, Ambulance, DollarSign, Truck } from "lucide-react";
+import { soloEnCirculacion } from "@/lib/vehiculos-circulacion";
 
 export const metadata = { title: "Gerencial" };
 
@@ -42,7 +42,10 @@ async function getDatosGerenciales() {
   const hoyIso = hoyBogota();
 
   const [{ data: vehiclesRaw }, estadisticasCiudad, resumenHoy, biomedicos, { data: revenueRaw }, { data: centrosRaw }] = await Promise.all([
-    supabase.from("vehicles").select("placa, estado_actual, centro_operativo, vencimiento_soat, vencimiento_rtm, vencimiento_tecnicomecanica, fecha_pase_aeroportuario"),
+    // Flota = vehículos en circulación (159). Los vendidos (antes la lista fija de Sparks) no cuentan.
+    soloEnCirculacion(
+      supabase.from("vehicles").select("placa, estado_actual, centro_operativo, vencimiento_soat, vencimiento_rtm, vencimiento_tecnicomecanica, fecha_pase_aeroportuario")
+    ),
     getEstadisticasServiciosPorCiudad(),
     getResumenOperativoDiario({ desde: hoyIso, hasta: hoyIso }),
     getAlertasBiomedicos(),
@@ -53,7 +56,7 @@ async function getDatosGerenciales() {
     supabase.from("operational_centers").select("id, nombre").eq("activo", true).order("nombre"),
   ]);
 
-  const vehicles = (vehiclesRaw ?? []).filter((v) => !isReferenceSparkCombustionPlaca(v.placa));
+  const vehicles = vehiclesRaw ?? [];
 
   const hoy = hoyIso;
   const limite = sumarDias(hoy, 30);

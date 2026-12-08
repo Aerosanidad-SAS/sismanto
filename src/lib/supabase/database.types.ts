@@ -216,6 +216,8 @@ export type Database = {
           centro_operativo_id: number | null
           /** Inicio operativo fuera de servicio (negocio); ver migración 009. */
           fds_desde: string | null
+          fuera_circulacion_desde: string | null
+          fuera_circulacion_motivo: string | null
           onedrive_folder_id: string | null
           foto_frente: string | null
           foto_lateral_derecho: string | null
@@ -262,6 +264,8 @@ export type Database = {
           centro_operativo: string
           centro_operativo_id?: number | null
           fds_desde?: string | null
+          fuera_circulacion_desde?: string | null
+          fuera_circulacion_motivo?: string | null
           onedrive_folder_id?: string | null
           foto_frente?: string | null
           foto_lateral_derecho?: string | null
@@ -308,6 +312,8 @@ export type Database = {
           centro_operativo?: string
           centro_operativo_id?: number | null
           fds_desde?: string | null
+          fuera_circulacion_desde?: string | null
+          fuera_circulacion_motivo?: string | null
           onedrive_folder_id?: string | null
           foto_frente?: string | null
           foto_lateral_derecho?: string | null
@@ -325,6 +331,36 @@ export type Database = {
             referencedColumns: ["id"]
           }
         ]
+      }
+      vehicle_circulacion_historial: {
+        Row: {
+          id: number
+          vehicle_id: string
+          accion: 'RETIRO' | 'REINTEGRO'
+          fecha: string
+          motivo: string
+          registrado_por: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: number
+          vehicle_id: string
+          accion: 'RETIRO' | 'REINTEGRO'
+          fecha: string
+          motivo: string
+          registrado_por?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: number
+          vehicle_id?: string
+          accion?: 'RETIRO' | 'REINTEGRO'
+          fecha?: string
+          motivo?: string
+          registrado_por?: string | null
+          created_at?: string
+        }
+        Relationships: []
       }
       vehicle_solicitudes_asignacion: {
         Row: {
@@ -1610,6 +1646,14 @@ export type Database = {
       }
     }
     Functions: {
+      marcar_fuera_de_circulacion: {
+        Args: { p_vehicle_id: string; p_fecha: string; p_motivo: string }
+        Returns: Json
+      }
+      reintegrar_a_circulacion: {
+        Args: { p_vehicle_id: string; p_motivo: string }
+        Returns: undefined
+      }
       get_user_role: {
         Args: Record<PropertyKey, never>
         Returns: string

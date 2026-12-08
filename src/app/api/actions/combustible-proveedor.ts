@@ -15,6 +15,7 @@ import {
   type VentaAnalizada,
 } from "@/lib/combustible-proveedor";
 import { createClient } from "@/lib/supabase/server";
+import { enCirculacion } from "@/lib/vehiculos-circulacion";
 
 const MAX_FILAS = 20_000;
 const LOTE = 500;
@@ -84,10 +85,16 @@ export async function cargarCombustibleProveedor(
 
   const placas = Array.from(new Set(ventas.map((v) => v.placa)));
   const vehiculos = new Map<string, VehiculoCombustible>();
+  // FDC (159): los tanqueos de un vendido no se importan; salen como placa no cargada, marcada «fuera de circulación».
+  const placasFdc = new Set<string>();
   for (const lote of trozos(placas, LOTE)) {
-    const { data, error } = await supabase.from("vehicles").select("id, placa, combustible, tipo_combustible, km_actual").in("placa", lote);
+    const { data, error } = await supabase.from("vehicles").select("id, placa, combustible, tipo_combustible, km_actual, fuera_circulacion_desde").in("placa", lote);
     if (error) return { error: error.message };
     for (const v of (data ?? []) as Fila[]) {
+      if (!enCirculacion(v)) {
+        placasFdc.add(v.placa);
+        continue;
+      }
       vehiculos.set(v.placa, { id: v.id, combustible: v.combustible ?? v.tipo_combustible ?? null, kmActual: v.km_actual ?? null });
     }
   }
@@ -106,7 +113,7 @@ export async function cargarCombustibleProveedor(
     nuevas: analisis.nuevas.length,
     duplicadas: analisis.duplicadas,
     errores: analisis.errores,
-    placasDesconocidas: analisis.placasDesconocidas,
+    placasDesconocidas: analisis.placasDesconocidas.map((p) => (placasFdc.has(p.placa) ? { ...p, placa: `${p.placa} (fuera de circulación)` } : p)),
     advertencias: analisis.advertencias,
     kmSospechosos: analisis.nuevas.filter((v) => v.kmSospechoso).length,
     lecturasKm: analisis.lecturasValidas.length,

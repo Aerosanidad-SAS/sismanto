@@ -5,6 +5,7 @@ import { hoyBogota, sumarDias } from "@/lib/fechas";
 import { armarTablero, type ContadoresTablero, type EntradaVehiculo, type FilaTablero, type ServicioDelVehiculo } from "@/lib/aptitud-vehiculo";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile, requireRole } from "./auth";
+import { soloEnCirculacion } from "@/lib/vehiculos-circulacion";
 
 // Tipado laxo a propósito: el cliente de Supabase colapsa a `never` en este repo (ver CLAUDE.md).
 type Fila = Record<string, any>;
@@ -33,9 +34,7 @@ export async function getTableroVehiculos(): Promise<TableroVehiculos> {
   if (programados.length === 0) return vacio;
 
   const centro = centroVisible(await getProfile());
-  let vq = supabase
-    .from("vehicles")
-    .select("id, placa, estado_actual")
+  let vq = soloEnCirculacion(supabase.from("vehicles").select("id, placa, estado_actual"))
     .in("id", Array.from(new Set(programados.map((o) => o.vehicle_id as string))))
     .order("placa");
   if (centro) vq = vq.eq("centro_operativo", centro.codigo);
