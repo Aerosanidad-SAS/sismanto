@@ -1,5 +1,6 @@
 "use server";
 
+import { esPaginaFueraDeRango, mensajeErrorLista } from "@/lib/errores-lista";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import type { MedicalServiceFormData } from "@/lib/validations";
@@ -359,7 +360,8 @@ export async function buscarServicios(filtros: FiltrosServicios, pagina: number)
     .range(desde, desde + SERVICIOS_POR_PAGINA - 1);
 
   const { data, count, error } = await aplicarFiltrosServicios(query, filtros, centroVisible(profile));
-  if (error) return { servicios: [], total: 0, error: error.message as string };
+  if (esPaginaFueraDeRango(pagina, data?.length ?? 0, error)) return { servicios: [], total: count ?? 0, fueraDeRango: true };
+  if (error) return { servicios: [], total: 0, error: mensajeErrorLista(error) };
   return { servicios: await conPacienteYMovil(supabase, (data ?? []) as Record<string, unknown>[]), total: count ?? 0 };
 }
 
@@ -829,6 +831,11 @@ export async function marcarPasoServicio(
   if (!actual) return { error: "Etapa inválida" };
   const nueva = etapaNueva ? ETAPAS_SERVICIO.find((e) => e === etapaNueva) : undefined;
   if (etapaNueva && !nueva) return { error: "Etapa inválida" };
+  // Un paso solo abre el curso o finaliza (`estado-servicio`); las demás etapas van por `cambiarEtapaServicio`.
+  if (nueva && nueva !== "CURSO" && nueva !== "FINALIZADO") return { error: "Etapa inválida" };
+  const rol = (await getProfile())?.role_codigo;
+  const errorEtapa = nueva && nueva !== actual ? errorDeCambioEtapa(actual, nueva, rol, undefined) : null;
+  if (errorEtapa) return { error: errorEtapa };
 
   const supabase = createClient();
   const ahora = new Date().toISOString();
@@ -847,7 +854,6 @@ export async function marcarPasoServicio(
   }
   if (nueva) await notificarEtapaServicio(supabase, data[0].id, nueva, data[0].tipo_servicio, data[0].patient_id);
   // Si lo marca el ADMIN (no la tripulación), el detalle lo dice: el actor de la bitácora ya es él.
-  const rol = (await getProfile())?.role_codigo;
   await auditar(
     "MODIFICAR",
     "servicios",

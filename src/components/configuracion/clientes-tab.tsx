@@ -21,6 +21,9 @@ import { clientSchema, type ClientFormData } from "@/lib/validations";
 import { crearCliente, actualizarCliente, eliminarCliente } from "@/app/api/actions/clientes";
 import { getCamposObligatoriosModulo } from "@/app/api/actions/campos-obligatorios";
 import { conAsterisco } from "@/lib/campos-obligatorios";
+import { filtrarClientes } from "@/lib/directorio-filtro";
+import { BotonExportarExcel } from "@/components/comun/boton-exportar-excel";
+import { exportarClientes } from "@/app/api/actions/exportar-listados";
 
 export interface ClienteRow {
   id: number;
@@ -55,9 +58,11 @@ interface ClientesTabProps {
   clientes: ClienteRow[];
   /** Desactivar clientes es solo de ADMIN (en SISRES el Regulador no puede; ver clientes-reglas.ts). */
   puedeEliminar: boolean;
+  /** Muestra «Exportar Excel» (ROLES_EXPORTAR; la acción lo vuelve a comprobar). */
+  puedeExportar?: boolean;
 }
 
-export function ClientesTab({ clientes, puedeEliminar }: ClientesTabProps) {
+export function ClientesTab({ clientes, puedeEliminar, puedeExportar = false }: ClientesTabProps) {
   const router = useRouter();
   const [busqueda, setBusqueda] = useState("");
   const [ciudad, setCiudad] = useState(TODAS);
@@ -82,14 +87,8 @@ export function ClientesTab({ clientes, puedeEliminar }: ClientesTabProps) {
     [clientes]
   );
 
-  const filtrados = useMemo(() => {
-    const q = busqueda.trim().toLowerCase();
-    return clientes.filter(
-      (c) =>
-        (ciudad === TODAS || c.ciudad === ciudad) &&
-        (!q || c.nombre.toLowerCase().includes(q) || c.numero.toLowerCase().includes(q))
-    );
-  }, [clientes, busqueda, ciudad]);
+  const ciudadElegida = ciudad === TODAS ? "" : ciudad;
+  const filtrados = useMemo(() => filtrarClientes(clientes, busqueda, ciudadElegida), [clientes, busqueda, ciudadElegida]);
 
   const abrirNuevo = () => {
     setEditando(null);
@@ -165,7 +164,10 @@ export function ClientesTab({ clientes, puedeEliminar }: ClientesTabProps) {
             </Select>
           )}
         </div>
-        <Button onClick={abrirNuevo}>Nuevo cliente</Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {puedeExportar && <BotonExportarExcel exportar={() => exportarClientes({ q: busqueda, ciudad: ciudadElegida })} />}
+          <Button onClick={abrirNuevo}>Nuevo cliente</Button>
+        </div>
       </div>
 
       <div className="overflow-x-auto">

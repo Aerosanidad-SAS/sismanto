@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatNumber } from "@/lib/utils";
 import { paginarLista } from "@/lib/paginacion-lista";
+import { filtrarDirectorio } from "@/lib/directorio-filtro";
 
 type Fila = Record<string, string | number | boolean | null>;
 const TODOS = "__todos__";
@@ -19,6 +20,7 @@ export function DirectorioTabla({
   vacio,
   accion,
   seleccionInicial,
+  herramientas,
 }: {
   filas: Fila[];
   columnas: { campo: string; titulo: string }[];
@@ -28,6 +30,8 @@ export function DirectorioTabla({
   accion?: (fila: Fila) => ReactNode;
   /** Valor con el que arrancan los filtros (p. ej. `{ estado: "ACTIVO" }`). El usuario puede cambiarlo o quitarlo. */
   seleccionInicial?: Record<string, string>;
+  /** Controles junto al conteo que necesitan los filtros vigentes (p. ej. «Exportar Excel»). */
+  herramientas?: (estado: { q: string; seleccion: Record<string, string> }) => ReactNode;
 }) {
   const [q, setQ] = useState("");
   const [sel, setSel] = useState<Record<string, string>>(seleccionInicial ?? {});
@@ -44,14 +48,10 @@ export function DirectorioTabla({
     [filas, filtros]
   );
 
-  const visibles = useMemo(() => {
-    const texto = q.trim().toLowerCase();
-    return filas.filter(
-      (r) =>
-        Object.entries(sel).every(([campo, v]) => !v || String(r[campo] ?? "") === v) &&
-        (!texto || columnas.some((c) => String(r[c.campo] ?? "").toLowerCase().includes(texto)))
-    );
-  }, [filas, columnas, q, sel]);
+  const visibles = useMemo(
+    () => filtrarDirectorio(filas, columnas.map((c) => c.campo), q, sel),
+    [filas, columnas, q, sel]
+  );
 
   const vista = paginarLista(visibles, pagina);
 
@@ -115,9 +115,12 @@ export function DirectorioTabla({
         ))}
       </div>
 
-      <p className="text-sm text-muted-foreground">
-        {formatNumber(visibles.length)} de {formatNumber(filas.length)} registros
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">
+          {formatNumber(visibles.length)} de {formatNumber(filas.length)} registros
+        </p>
+        {herramientas?.({ q, seleccion: sel })}
+      </div>
 
       {paginador}
 
