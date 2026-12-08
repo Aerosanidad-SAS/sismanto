@@ -27,8 +27,22 @@ UPDATE maintenance_plan_items SET requiere = 'COMBUSTION' WHERE aplica_a = 'TODO
   'Análisis de muestra de aceite (Opcional/Control)',
   'Kit Distribución + Bomba de Agua + Termostato',
   'Revisión de compresión y estado interno de motor',
-  'Cambio Kit de Embrague (Clutch completo)'
+  'Cambio Kit de Embrague (Clutch completo)',
+  'Cambio Aceite de Caja, Diferencial y Transfer' -- en los eléctricos lo reemplaza el aceite del reductor
 );
+
+-- Tareas propias de los eléctricos. Intervalos PROVISIONALES: ajustarlos con el programa del fabricante.
+INSERT INTO maintenance_plan_items
+  (descripcion, categoria, intervalo_km, intervalo_dias, aplica_a, requiere,
+   alerta_naranja_km, alerta_roja_km, alerta_naranja_dias, alerta_roja_dias)
+SELECT n.descripcion, n.categoria, n.km, 0, 'TODOS', 'ELECTRICO', n.naranja, n.roja, 0, 0
+FROM (VALUES
+  ('Inspección de batería de alta tensión y su cableado',     'Eléctrico',     10000,  500,  200),
+  ('Inspección de puerto y cable de carga',                   'Eléctrico',     10000,  500,  200),
+  ('Inspección de refrigeración de batería y motor eléctrico', 'Refrigeración', 20000,  500,  200),
+  ('Cambio de aceite del reductor',                           'Transmisión',   40000,  500,  200)
+) AS n(descripcion, categoria, km, naranja, roja)
+WHERE NOT EXISTS (SELECT 1 FROM maintenance_plan_items p WHERE p.descripcion = n.descripcion);
 
 UPDATE vehicles SET tipo_plan = 'TIEMPO' WHERE centro_operativo::text = 'AIRPLAN' OR placa = 'KIF071';
 UPDATE vehicles SET tipo_plan = 'SIN_SEGUIMIENTO' WHERE placa IN ('JZO514', 'LSN367');
