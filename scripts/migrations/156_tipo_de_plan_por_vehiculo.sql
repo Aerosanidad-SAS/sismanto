@@ -140,15 +140,15 @@ SELECT
   END                                                     AS km_restantes,
   CASE WHEN mpi.intervalo_dias > 0
     THEN ( (ll.fecha_realizado + (mpi.intervalo_dias || ' days')::INTERVAL)::DATE
-           - CURRENT_DATE )::INTEGER
+           - (now() AT TIME ZONE 'America/Bogota')::date )::INTEGER
     ELSE NULL
   END                                                     AS dias_restantes,
   -- Gana lo más urgente entre km y tiempo. Una comparación con NULL es falsa: no cambia los ítems de una sola unidad.
   CASE
     WHEN (CASE WHEN mpi.intervalo_km > 0 THEN COALESCE(ll.km_proximo, ll.km_realizado + mpi.intervalo_km) - lk.lectura_kilometraje END) < mpi.alerta_roja_km
-      OR (CASE WHEN mpi.intervalo_dias > 0 THEN ll.fecha_realizado + mpi.intervalo_dias - CURRENT_DATE END) < mpi.alerta_roja_dias    THEN 'ROJA'
+      OR (CASE WHEN mpi.intervalo_dias > 0 THEN ll.fecha_realizado + mpi.intervalo_dias - (now() AT TIME ZONE 'America/Bogota')::date END) < mpi.alerta_roja_dias    THEN 'ROJA'
     WHEN (CASE WHEN mpi.intervalo_km > 0 THEN COALESCE(ll.km_proximo, ll.km_realizado + mpi.intervalo_km) - lk.lectura_kilometraje END) < mpi.alerta_naranja_km
-      OR (CASE WHEN mpi.intervalo_dias > 0 THEN ll.fecha_realizado + mpi.intervalo_dias - CURRENT_DATE END) < mpi.alerta_naranja_dias THEN 'NARANJA'
+      OR (CASE WHEN mpi.intervalo_dias > 0 THEN ll.fecha_realizado + mpi.intervalo_dias - (now() AT TIME ZONE 'America/Bogota')::date END) < mpi.alerta_naranja_dias THEN 'NARANJA'
     ELSE 'OK'
   END                                                     AS nivel_alerta,
   -- Columna nueva al final: CREATE OR REPLACE VIEW no permite reordenar las existentes.

@@ -354,6 +354,7 @@ export interface MaintenancePlanItem {
   alerta_naranja_dias: number;
   alerta_roja_dias: number;
   activo: boolean;
+  requiere: 'COMBUSTION' | 'DIESEL' | 'ELECTRICO' | null;
 }
 
 export interface VehicleMaintenanceLog {
