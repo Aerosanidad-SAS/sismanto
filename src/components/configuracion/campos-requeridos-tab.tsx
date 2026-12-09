@@ -8,6 +8,10 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getCamposRequeridosServicios, guardarCamposRequeridosServicio } from "@/app/api/actions/campos-obligatorios";
 import { CAMPOS_SERVICIO, TIPOS_SERVICIO, camposDeTipo } from "@/lib/servicio-campos-requeridos";
+import { CAMPOS_CLINICOS_MEDICO_AUX } from "@/lib/servicios-actualizacion";
+
+// Lo que el médico y la auxiliar pueden llenar ellos mismos; el resto lo completa Regulación.
+const LLENA_TRIPULACION = new Set<string>(CAMPOS_CLINICOS_MEDICO_AUX);
 
 type Config = Record<string, string[]>;
 const igual = (a: string[] = [], b: string[] = []) => [...a].sort().join() === [...b].sort().join();
@@ -57,7 +61,8 @@ export function CamposRequeridosTab() {
         <CardDescription>
           Marca qué debe estar lleno para dar un servicio por terminado. Mientras falte algo, el servicio sigue abierto y en
           «Mis servicios asignados» del médico y la auxiliar. «—» = ese tipo de servicio no tiene el campo. Las horas de
-          llegada y salida de cada tramo se exigen siempre.
+          llegada y salida de cada tramo se exigen siempre. Los campos sin «(médico o auxiliar)» los completa Regulación: si
+          los marcas, el servicio queda esperando a Regulación aunque la tripulación ya haya hecho su parte.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -85,7 +90,10 @@ export function CamposRequeridosTab() {
                   </TableRow>,
                   ...CAMPOS_SERVICIO.filter((c) => c.grupo === g).map((c) => (
                     <TableRow key={c.campo}>
-                      <TableCell className="text-sm">{c.etiqueta}</TableCell>
+                      <TableCell className="text-sm">
+                        {c.etiqueta}
+                        {LLENA_TRIPULACION.has(c.campo) && <span className="ml-2 text-xs text-muted-foreground">(médico o auxiliar)</span>}
+                      </TableCell>
                       {TIPOS_SERVICIO.map((t) => (
                         <TableCell key={t} className="text-center">
                           {aplica[t].has(c.campo) ? (
