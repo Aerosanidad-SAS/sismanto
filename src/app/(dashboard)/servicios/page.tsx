@@ -21,7 +21,7 @@ import { getFleetWithAssignments, getUsuariosPorRol } from "@/app/api/actions/re
 import { ServiciosTabla } from "@/components/servicios/servicios-tabla";
 import { MisServicios } from "@/components/servicios/mis-servicios";
 import { ResumenOperativo } from "@/components/gerencial/resumen-operativo";
-import { centroVisible } from "@/lib/auth-utils";
+import { centroVisible, puedeCrearServicio } from "@/lib/auth-utils";
 import { ciudadDeCentro } from "@/lib/servicios-centro";
 import { ciudadRegistroDePerfil, filtrosAQuery, leerFiltros, UNIDADES_SIN_GESTIONAR } from "@/lib/servicios-lista";
 import { ServiciosFiltros } from "@/components/servicios/servicios-filtros";
@@ -128,6 +128,14 @@ export default async function ServiciosPage(
     tripulacionPorVehiculo[v.id] = entry;
   }
 
+  const bloqueMisServicios = mostrarMisServicios && (
+    <div>
+      <h2 className="text-xl mb-3">{profile?.role_codigo === "ADMIN" ? "Servicios programados y en curso" : "Mis servicios asignados"}</h2>
+      <MisServicios servicios={misServicios as any} modoAdmin={profile?.role_codigo === "ADMIN"} />
+    </div>
+  );
+  const misServiciosPrimero = profile?.role_codigo === "MEDICO" || profile?.role_codigo === "AUXILIAR_ENFERMERIA";
+
   return (
     // En pantallas grandes, -mx-4 recorta el relleno de 32 px del layout a 16 px (la lista necesita ancho).
     // Bajo lg no se recorta: el relleno ya es de 16 px y el contenido no debe quedar pegado al borde.
@@ -144,15 +152,14 @@ export default async function ServiciosPage(
         <AvisosServicios etapasVisibles={etapasVisibles} />
       </div>
 
+      {/* Médico y auxiliar vienen a ver sus servicios asignados: van primero, antes del resumen (en el celular el resumen
+          ocupaba toda la primera pantalla). */}
+      {misServiciosPrimero && bloqueMisServicios}
+
       {/* Compacto: la lista de servicios es lo que se viene a ver. Con centro asignado solo muestra su ciudad. */}
       <ResumenOperativo inicial={resumenHoy} ciudad={ciudadFija?.clave ?? filtros.ciudad ?? ""} />
 
-      {mostrarMisServicios && (
-        <div>
-          <h2 className="text-xl mb-3">{profile?.role_codigo === "ADMIN" ? "Servicios programados y en curso" : "Mis servicios asignados"}</h2>
-          <MisServicios servicios={misServicios as any} modoAdmin={profile?.role_codigo === "ADMIN"} />
-        </div>
-      )}
+      {!misServiciosPrimero && bloqueMisServicios}
 
       <VistasServicios activa={vistaActiva(filtros, hoyIso, VENTANA_ABIERTOS_DIAS)} hoy={hoyIso} dias={VENTANA_ABIERTOS_DIAS} conteo={conteoVistas} />
 
@@ -189,6 +196,7 @@ export default async function ServiciosPage(
             viewerRole={profile?.role_codigo}
             viewerNombreCompleto={profile?.nombre_completo ?? profile?.email ?? null}
             puedeEditar={puedeEditar}
+            puedeCrear={puedeCrearServicio(profile?.role_codigo)}
             medicosDisponibles={medicosDisponibles}
             ovemsDisponibles={ovemsDisponibles}
             auxiliaresDisponibles={auxiliaresDisponibles}

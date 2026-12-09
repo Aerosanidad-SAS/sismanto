@@ -8,7 +8,7 @@ import { medicalServiceSchema, ETAPAS_SERVICIO } from "@/lib/validations";
 import { CAMPOS_PASO_SERVICIO, pasoADevolver } from "@/lib/estado-servicio";
 import { sanitizarTelefono, enviarPlantilla } from "@/lib/notifications/whatsapp";
 import { getProfile, requireRole } from "@/app/api/actions/auth";
-import { centroVisible, type UserRole } from "@/lib/auth-utils";
+import { centroVisible, puedeCrearServicio, type UserRole } from "@/lib/auth-utils";
 import { ciudadDeCentro } from "@/lib/servicios-centro";
 import { ciudadRegistroAlCrear, ERROR_CIUDAD_REGISTRO } from "@/lib/servicio-ciudad-registro";
 import { condicionServiciosVisibles } from "@/lib/servicios-centro-servidor";
@@ -554,6 +554,11 @@ async function buscarChoques(
 }
 
 export async function crearServicioMedico(formData: MedicalServiceFormData, etapaInicial: string, confirmarChoque = false) {
+  // Médico y auxiliar atienden los servicios que les asignan; no los registran (la RLS lo exige también, migración 160).
+  const perfilCreador = await getProfile();
+  if (!perfilCreador || !puedeCrearServicio(perfilCreador.role_codigo)) {
+    return { error: "Tu rol no registra servicios nuevos. Pídeselo a Regulación." };
+  }
   const parsed = medicalServiceSchema.safeParse(formData);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
   const errorCiudad = normalizarCiudadRegistro(parsed.data);
