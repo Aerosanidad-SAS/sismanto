@@ -24,6 +24,8 @@ import { CAMPOS_PACIENTE_EN_SERVICIO, celdasPacienteEnServicio, exportaDatosPaci
 import { tieneNoAptoPendiente } from "@/app/api/actions/solicitudes-no-apto";
 import { detalleConAtribucion } from "@/lib/atribucion-admin";
 import { mensajeFaltantesParaFinalizar, type FechasServicio } from "@/lib/servicios-finalizar";
+import { camposFaltantesParaFinalizar, mensajeCamposParaFinalizar } from "@/lib/servicio-campos-requeridos";
+import { getCamposRequeridosServicio } from "@/app/api/actions/campos-obligatorios";
 import { errorDeCronologia, type TiemposServicio } from "@/lib/servicios-cronologia";
 import { errorDeCambioEtapa } from "@/lib/servicios-etapas";
 import { errorDeDespacho, type DatosDireccion } from "@/lib/servicios-direccion";
@@ -553,6 +555,14 @@ async function buscarChoques(
   }));
 }
 
+/** Campos configurados como requeridos para finalizar este tipo de servicio que siguen vacíos (mensaje), o null. */
+async function camposRequeridosVacios(supabase: ReturnType<typeof createClient>, id: number, tipo: string): Promise<string | null> {
+  const requeridos = await getCamposRequeridosServicio(tipo);
+  if (requeridos.length === 0) return null;
+  const { data } = await supabase.from("medical_services").select(requeridos.join(", ")).eq("id", id).maybeSingle();
+  return mensajeCamposParaFinalizar(camposFaltantesParaFinalizar(tipo, (data ?? {}) as Record<string, unknown>, requeridos));
+}
+
 export async function crearServicioMedico(formData: MedicalServiceFormData, etapaInicial: string, confirmarChoque = false) {
   const parsed = medicalServiceSchema.safeParse(formData);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
@@ -564,6 +574,12 @@ export async function crearServicioMedico(formData: MedicalServiceFormData, etap
   // sucedió (ej. FALLIDO, NO EFECTIVO) sin pasarlo primero por PROGRAMADO.
   const etapa = ETAPAS_SERVICIO.find((e) => e === etapaInicial);
   if (!etapa) return { error: "Debes seleccionar la etapa del servicio" };
+  // Registrar un servicio ya terminado exige los mismos campos que finalizarlo (configuración del Administrador).
+  if (etapa === "FINALIZADO") {
+    const requeridos = await getCamposRequeridosServicio(parsed.data.tipo_servicio);
+    const sinLlenar = mensajeCamposParaFinalizar(camposFaltantesParaFinalizar(parsed.data.tipo_servicio, parsed.data, requeridos));
+    if (sinLlenar) return { error: sinLlenar };
+  }
   // Las horas del recorrido deben ir en el orden en que ocurren (no se validaba en SISRES).
   const desorden = errorDeCronologia(parsed.data);
   if (desorden) return { error: desorden };
@@ -722,6 +738,8 @@ export async function cambiarEtapaServicio(id: number, etapaActual: string, etap
     if (fila) {
       const falta = mensajeFaltantesParaFinalizar(fila.tipo_servicio, fila);
       if (falta) return { error: falta };
+      const sinLlenar = await camposRequeridosVacios(supabase, idParsed.data, fila.tipo_servicio);
+      if (sinLlenar) return { error: sinLlenar };
       // Finalizar fija el servicio (migración 055): si el recorrido está desordenado, hay que corregirlo antes.
       const desorden = errorDeCronologia(fila);
       if (desorden) return { error: desorden + " Edita el servicio, corrige las horas y luego finalízalo." };
