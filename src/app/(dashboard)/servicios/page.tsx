@@ -21,7 +21,7 @@ import { getFleetWithAssignments, getUsuariosPorRol } from "@/app/api/actions/re
 import { ServiciosTabla } from "@/components/servicios/servicios-tabla";
 import { MisServicios } from "@/components/servicios/mis-servicios";
 import { ResumenOperativo } from "@/components/gerencial/resumen-operativo";
-import { centroVisible } from "@/lib/auth-utils";
+import { centroVisible, puedeCrearServicio } from "@/lib/auth-utils";
 import { ciudadDeCentro } from "@/lib/servicios-centro";
 import { ciudadRegistroDePerfil, filtrosAQuery, leerFiltros, UNIDADES_SIN_GESTIONAR } from "@/lib/servicios-lista";
 import { ServiciosFiltros } from "@/components/servicios/servicios-filtros";
@@ -36,6 +36,8 @@ export const metadata = { title: "Servicios" };
 const ROLES_EDICION = ["ADMIN", "REGULACION", "MEDICO", "AUXILIAR_ENFERMERIA", "ANALISTA"];
 // El ADMIN ve la misma lista corta, pero de todos los servicios activos (ver `modoAdmin` en MisServicios).
 const ROLES_MIS_SERVICIOS = ["MEDICO", "AUXILIAR_ENFERMERIA", "ADMIN"];
+// El resumen es para quien supervisa la operación (Daniel, 2026-12-09); Regulación y Coordinación lo ven solo de su ciudad.
+const ROLES_RESUMEN_OPERATIVO = ["ADMIN", "ANALISTA", "GERENCIAL", "COORDINACION", "REGULACION"];
 
 async function getVehiculosActivos() {
   try {
@@ -67,6 +69,7 @@ export default async function ServiciosPage(
   const centroDelPerfil = centroVisible(profile);
   const ciudadFija = centroDelPerfil ? ciudadDeCentro(centroDelPerfil.codigo) : null;
   const mostrarMisServicios = ROLES_MIS_SERVICIOS.includes(profile?.role_codigo ?? "");
+  const mostrarResumen = ROLES_RESUMEN_OPERATIVO.includes(profile?.role_codigo ?? "");
   const puedeArmarTripulacion = ["ADMIN", "ANALISTA", "REGULACION"].includes(profile?.role_codigo ?? "");
   const [
     { servicios, total, error: errorLista, fueraDeRango },
@@ -99,7 +102,7 @@ export default async function ServiciosPage(
       // Para «Asignar tripulación» desde el formulario: solo se cargan para quien puede armarla (Regulación, Analista, Admin).
       puedeArmarTripulacion ? getUsuariosPorRol("OVEM") : Promise.resolve([]),
       puedeArmarTripulacion ? getUsuariosPorRol("AUXILIAR_ENFERMERIA") : Promise.resolve([]),
-      getResumenOperativoDiario({ desde: hoyIso, hasta: hoyIso }),
+      mostrarResumen ? getResumenOperativoDiario({ desde: hoyIso, hasta: hoyIso }) : Promise.resolve(null),
       getOpcionesServicio(),
       // Para crear un paciente nuevo sin salir del formulario de servicio.
       getEpsCatalog(),
@@ -128,6 +131,13 @@ export default async function ServiciosPage(
     tripulacionPorVehiculo[v.id] = entry;
   }
 
+  const bloqueMisServicios = mostrarMisServicios && (
+    <div>
+      <h2 className="text-xl mb-3">{profile?.role_codigo === "ADMIN" ? "Servicios programados y en curso" : "Mis servicios asignados"}</h2>
+      <MisServicios servicios={misServicios as any} modoAdmin={profile?.role_codigo === "ADMIN"} />
+    </div>
+  );
+
   return (
     // En pantallas grandes, -mx-4 recorta el relleno de 32 px del layout a 16 px (la lista necesita ancho).
     // Bajo lg no se recorta: el relleno ya es de 16 px y el contenido no debe quedar pegado al borde.
@@ -145,14 +155,9 @@ export default async function ServiciosPage(
       </div>
 
       {/* Compacto: la lista de servicios es lo que se viene a ver. Con centro asignado solo muestra su ciudad. */}
-      <ResumenOperativo inicial={resumenHoy} ciudad={ciudadFija?.clave ?? filtros.ciudad ?? ""} />
+      {resumenHoy && <ResumenOperativo inicial={resumenHoy} ciudad={ciudadFija?.clave ?? filtros.ciudad ?? ""} />}
 
-      {mostrarMisServicios && (
-        <div>
-          <h2 className="text-xl mb-3">{profile?.role_codigo === "ADMIN" ? "Servicios programados y en curso" : "Mis servicios asignados"}</h2>
-          <MisServicios servicios={misServicios as any} modoAdmin={profile?.role_codigo === "ADMIN"} />
-        </div>
-      )}
+      {bloqueMisServicios}
 
       <VistasServicios activa={vistaActiva(filtros, hoyIso, VENTANA_ABIERTOS_DIAS)} hoy={hoyIso} dias={VENTANA_ABIERTOS_DIAS} conteo={conteoVistas} />
 
@@ -189,6 +194,7 @@ export default async function ServiciosPage(
             viewerRole={profile?.role_codigo}
             viewerNombreCompleto={profile?.nombre_completo ?? profile?.email ?? null}
             puedeEditar={puedeEditar}
+            puedeCrear={puedeCrearServicio(profile?.role_codigo)}
             medicosDisponibles={medicosDisponibles}
             ovemsDisponibles={ovemsDisponibles}
             auxiliaresDisponibles={auxiliaresDisponibles}
