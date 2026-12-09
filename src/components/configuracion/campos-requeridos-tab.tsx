@@ -88,7 +88,7 @@ export function CamposRequeridosTab() {
                   ...CAMPOS_SERVICIO.filter((c) => c.grupo === g).map((c) => (
                     <TableRow key={c.campo}>
                       <TableCell className="text-sm">{c.etiqueta}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{ETIQUETA_QUIEN_LLENA[quienLlena(c.campo)]}</TableCell>
+                      <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{ETIQUETA_QUIEN_LLENA[quienLlena(c.campo)]}</TableCell>
                       {TIPOS_SERVICIO.map((t) => (
                         <TableCell key={t} className="text-center">
                           {aplica[t].has(c.campo) ? (
