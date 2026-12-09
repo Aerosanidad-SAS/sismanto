@@ -1,4 +1,4 @@
-import { diasEntre, esDia, hoyBogota, primerDiaDelMes, sumarDias } from "@/lib/fechas";
+import { diasEntre, esDia, hoyBogota, primerDiaDelMes, sumarDias, sumarMeses } from "@/lib/fechas";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { KpiCard, KpiCaption, KpiValue } from "@/components/ui/kpi-card";
@@ -51,6 +51,7 @@ const DEFAULT_DATA = {
   proximosVencimientos: 0,
   vencimientosSoat: [] as { placa: string; fecha: string; diasRestantes: number }[],
   vencimientosTecnicomecanica: [] as { placa: string; fecha: string; diasRestantes: number }[],
+  vencimientosPase: [] as { placa: string; fecha: string; diasRestantes: number }[],
   vencimientosPolizas: [] as { placa: string; costoPolizaAnual: number }[],
   vehicles: [] as any[],
   ultimoMantenimientoPorVehicleId: {} as Record<string, string>,
@@ -131,6 +132,15 @@ async function getDashboardData() {
       })
       .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.placa.localeCompare(b.placa));
 
+    // Venía del Tablero ejecutivo (/gerencial), que se unificó con este Dashboard (Daniel, 2026-12-09).
+    const vencimientosPase = vehicles
+      .flatMap((v: any) =>
+        isInNext30Days(v.fecha_pase_aeroportuario)
+          ? [{ placa: String(v.placa || ""), fecha: v.fecha_pase_aeroportuario, diasRestantes: getDiffDays(v.fecha_pase_aeroportuario, hoyDia) }]
+          : []
+      )
+      .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.placa.localeCompare(b.placa));
+
     const vencimientosPolizas = vehicles
       .flatMap((v: any) =>
         typeof v.costo_poliza_anual === "number"
@@ -147,6 +157,7 @@ async function getDashboardData() {
     const placasConVencimiento = new Set([
       ...vencimientosSoat.map((v) => v.placa),
       ...vencimientosTecnicomecanica.map((v) => v.placa),
+      ...vencimientosPase.map((v) => v.placa),
     ]);
     const proximosVencimientos = placasConVencimiento.size;
 
@@ -199,6 +210,7 @@ async function getDashboardData() {
       proximosVencimientos,
       vencimientosSoat,
       vencimientosTecnicomecanica,
+      vencimientosPase,
       vencimientosPolizas,
       vehicles,
       ultimoMantenimientoPorVehicleId,
@@ -417,7 +429,7 @@ export default async function DashboardPage(
   let ovemUsers: Awaited<ReturnType<typeof getUsuariosPorRol>> = [];
   const vehicleAssignmentMap: Record<string, { id: number; ovemName: string }> = {};
 
-  const [, resumenServiciosHoy, estadisticasServiciosCiudad, biomedicos] = await Promise.all([
+  const [, resumenServiciosHoy, estadisticasServiciosCiudad, biomedicos, ingresos3Meses] = await Promise.all([
     (async () => {
       if (!canAssignOvem) return;
       const [ousers, assignments] = await Promise.all([
@@ -441,6 +453,14 @@ export default async function DashboardPage(
     puedeVerServicios ? getResumenOperativoDiario({ desde: hoyIso, hasta: hoyIso }) : Promise.resolve(null),
     puedeVerServicios ? getEstadisticasServiciosPorCiudad() : Promise.resolve(null),
     puedeVerBiomedicos ? getAlertasBiomedicos() : Promise.resolve(null),
+    // «Ingresos registrados» venía del Tablero ejecutivo (/gerencial), unificado con este Dashboard (Daniel, 2026-12-09).
+    puedeVerFinanciero
+      ? createClient()
+          .from("vehicle_service_revenue")
+          .select("monto")
+          .gte("periodo", sumarMeses(hoyIso, -3))
+          .then(({ data: filas }) => (filas ?? []).reduce((sum, r) => sum + Number(r.monto || 0), 0))
+      : Promise.resolve(0),
   ]);
 
   const placasFueraServicio = (data.vehicles as { placa?: string; estado_actual?: string }[])
@@ -502,6 +522,7 @@ export default async function DashboardPage(
             total={data.proximosVencimientos}
             soat={data.vencimientosSoat}
             tecnicomecanica={data.vencimientosTecnicomecanica}
+            pase={data.vencimientosPase}
             polizas={data.vencimientosPolizas}
           />
         </div>
@@ -724,6 +745,14 @@ export default async function DashboardPage(
           <KpiCaption>
             {formatFechaCortaPeriodo(fechaInicio)} – {formatFechaCortaPeriodo(fechaFin)}
           </KpiCaption>
+        </KpiCard>
+        <KpiCard
+          title="Ingresos registrados"
+          icon={DollarSign}
+          help={<HelpTrigger text="Ingresos cargados a mano cada mes por vehículo (Configuración → Vehículos) en los últimos 3 meses. Todavía no se calculan desde los servicios." />}
+        >
+          <KpiValue>{formatCurrency(ingresos3Meses)}</KpiValue>
+          <KpiCaption>Últimos 3 meses</KpiCaption>
         </KpiCard>
       </div>
       <CostoPorVehiculoCard
