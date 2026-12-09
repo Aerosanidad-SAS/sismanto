@@ -70,5 +70,5 @@ No se deben ejecutar cambios de estado ni sanciones automáticas basadas en IA.
 
 ## Notas de implementación
 
-- Mantener este documento en sincronía con `docs/CONTEXTO_PARA_IA.md`.
+- Mantener este documento en sincronía con `CLAUDE.md`.
 - No implementar inferencia online hasta estabilizar calidad histórica de datos.
