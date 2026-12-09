@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { agruparPorVehiculo, contar, urgencia } from "./proximos-mantenimientos";
+import { agruparPorVehiculo, contar, restante, urgencia } from "./proximos-mantenimientos";
 import type { MaintenanceAlert } from "@/types";
 
 const km = (vehicle_id: string, km_restantes: number | null, nivel_alerta: "ROJA" | "NARANJA" | "OK") =>
@@ -24,4 +24,14 @@ test("el vehículo con algo vencido va primero y sus ítems ordenados; uno sin p
   assert.deepEqual(r.map((x) => x.placa), ["B", "A", "C"]);
   assert.deepEqual(r[0].items.map((i) => i.km_restantes), [-50, 900]);
   assert.equal(r[2].items.length, 0);
+});
+
+test("por km o por tiempo: manda lo que llegue primero", () => {
+  const ambos = (km_restantes: number | null, dias_restantes: number) =>
+    ({ intervalo_km: 10000, intervalo_dias: 180, km_restantes, dias_restantes, nivel_alerta: "ROJA" }) as MaintenanceAlert;
+  assert.equal(urgencia(ambos(8000, -3)), "VENCIDO");
+  assert.equal(urgencia(ambos(-10, 90)), "VENCIDO");
+  assert.equal(restante(ambos(9000, 10)), 10);
+  assert.equal(restante(ambos(100, 170)), 100);
+  assert.equal(restante(ambos(null, 40)), 40);
 });

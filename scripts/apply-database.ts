@@ -178,6 +178,8 @@ const MIGRATIONS: { name: string; file: string }[] = [
   { name: "152_sisres_archivo.sql", file: "scripts/migrations/152_sisres_archivo.sql" },
   { name: "153_campanas_sisres_id.sql", file: "scripts/migrations/153_campanas_sisres_id.sql" },
   { name: "154_acta_entrega_numero_orden_sisres.sql", file: "scripts/migrations/154_acta_entrega_numero_orden_sisres.sql" },
+  { name: "156_tipo_de_plan_por_vehiculo.sql", file: "scripts/migrations/156_tipo_de_plan_por_vehiculo.sql" },
+  { name: "157_bitacora_conductores.sql", file: "scripts/migrations/157_bitacora_conductores.sql" },
 ];
 
 // ─── Env loading ──────────────────────────────────────────────────────────────

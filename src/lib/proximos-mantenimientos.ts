@@ -6,10 +6,15 @@ export type Urgencia = "VENCIDO" | "URGENTE" | "PROXIMO" | "AL_DIA";
 
 const ORDEN: Record<Urgencia, number> = { VENCIDO: 0, URGENTE: 1, PROXIMO: 2, AL_DIA: 3 };
 
-type Fila = Pick<MaintenanceAlert, "intervalo_km" | "km_restantes" | "dias_restantes" | "nivel_alerta">;
+type Fila = Pick<MaintenanceAlert, "intervalo_km" | "intervalo_dias" | "km_restantes" | "dias_restantes" | "nivel_alerta">;
 
-/** Lo que falta en la unidad del ítem (km o días); null si no se puede calcular (vehículo sin lectura de km). */
-export const restante = (f: Fila): number | null => (f.intervalo_km > 0 ? f.km_restantes : f.dias_restantes);
+/** Si el ítem va por km y por tiempo, manda el que tenga consumida una mayor parte de su intervalo. */
+export const porDias = (f: Omit<Fila, "nivel_alerta">): boolean =>
+  f.intervalo_dias > 0 &&
+  (f.intervalo_km <= 0 || f.km_restantes == null || f.dias_restantes! / f.intervalo_dias < f.km_restantes / f.intervalo_km);
+
+/** Lo que falta en la unidad que manda; null si no se puede calcular (vehículo sin lectura de km). */
+export const restante = (f: Fila): number | null => (porDias(f) ? f.dias_restantes : f.km_restantes);
 
 /** ROJA incluye lo que ya se pasó y lo que está por pasarse: aquí se separan. */
 export function urgencia(f: Fila): Urgencia {
@@ -24,7 +29,7 @@ export function compararUrgencia(a: Fila, b: Fila): number {
   return (
     ORDEN[urgencia(a)] - ORDEN[urgencia(b)] ||
     // Dentro del mismo nivel: primero km, luego días (no son comparables entre sí), y lo que menos falta arriba.
-    Number(b.intervalo_km > 0) - Number(a.intervalo_km > 0) ||
+    Number(porDias(a)) - Number(porDias(b)) ||
     (restante(a) ?? Number.MAX_SAFE_INTEGER) - (restante(b) ?? Number.MAX_SAFE_INTEGER)
   );
 }
