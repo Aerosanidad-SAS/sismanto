@@ -91,8 +91,9 @@ export async function guardarCamposRequeridosServicio(tipo: string, campos: stri
 
 /** Campos requeridos para finalizar de todos los tipos de servicio, para la pantalla de configuración. Solo ADMIN. */
 export async function getCamposRequeridosServicios(): Promise<Record<string, string[]>> {
+  // Cualquier usuario: la tripulación lo usa para ver qué le falta (la tabla ya es legible por todo autenticado).
   const profile = await getProfile();
-  if (!profile || profile.role_codigo !== "ADMIN") return {};
+  if (!profile) return {};
   const { data } = await createClient().from("campos_obligatorios").select("modulo, campo").like("modulo", "servicio_%").eq("obligatorio", true);
   const filas = (data ?? []) as unknown as { modulo: string; campo: string }[];
   return Object.fromEntries(

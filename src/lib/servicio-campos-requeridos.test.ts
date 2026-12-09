@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { CAMPOS_SERVICIO, TIPOS_SERVICIO, camposDeTipo, camposFaltantesParaFinalizar, mensajeCamposParaFinalizar, moduloDeTipo } from "./servicio-campos-requeridos";
+import { CAMPOS_SERVICIO, TIPOS_SERVICIO, camposDeTipo, camposFaltantesParaFinalizar, mensajeCamposParaFinalizar, moduloDeTipo, quienLlena } from "./servicio-campos-requeridos";
 
 test("el módulo de cada tipo cabe en campos_obligatorios ([a-z_], 40 caracteres) y no se repite", () => {
   const modulos = TIPOS_SERVICIO.map(moduloDeTipo);
@@ -25,4 +25,13 @@ test("faltan los requeridos vacíos del tipo; un requerido que el tipo no muestr
   assert.deepEqual(camposFaltantesParaFinalizar("TELEMEDICINA", datos, ["cie_codigo"]), []);
   assert.equal(mensajeCamposParaFinalizar([]), null);
   assert.match(mensajeCamposParaFinalizar(["Código CIE-10"]) ?? "", /Código CIE-10/);
+});
+
+test("cada quien ve solo lo que le falta a él", () => {
+  const datos = { cie_codigo: null, vehicle_id: null, autorizacion: "" };
+  const req = ["cie_codigo", "vehicle_id", "autorizacion"];
+  assert.deepEqual(camposFaltantesParaFinalizar("TAB SIMPLE", datos, req, "TRIPULACION"), ["Código CIE-10"]);
+  assert.deepEqual(camposFaltantesParaFinalizar("TAB SIMPLE", datos, req, "OVEM"), ["Móvil"]);
+  assert.deepEqual(camposFaltantesParaFinalizar("TAB SIMPLE", datos, req, "REGULACION"), ["Autorización"]);
+  assert.equal(quienLlena("observaciones"), "TRIPULACION");
 });

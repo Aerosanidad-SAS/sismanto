@@ -14,7 +14,7 @@ import { getResumenOperativoDiario } from "@/app/api/actions/estadisticas-servic
 import { getClientes } from "@/app/api/actions/clientes";
 import { getOpcionesServicio } from "@/app/api/actions/servicios-opciones";
 import { getEpsCatalog } from "@/app/api/actions/pacientes";
-import { getCamposObligatoriosModulo } from "@/app/api/actions/campos-obligatorios";
+import { getCamposObligatoriosModulo, getCamposRequeridosServicios } from "@/app/api/actions/campos-obligatorios";
 import { getProfile, requireRole } from "@/app/api/actions/auth";
 import { rolesDeRuta } from "@/lib/navegacion";
 import { getFleetWithAssignments, getUsuariosPorRol } from "@/app/api/actions/regulacion";
@@ -88,6 +88,7 @@ export default async function ServiciosPage(
     camposPacienteObligatorios,
     movilesOcupados,
     conteoVistas,
+    requeridosFinalizar,
   ] =
     await Promise.all([
       buscarServicios(filtros, pagina),
@@ -110,6 +111,8 @@ export default async function ServiciosPage(
       // Móviles con servicio en curso: verde (libre) o rojo (ocupado) en el selector de móvil del formulario.
       getMovilesEnServicio().catch(() => [] as string[]),
       contarVistasServicios(filtros.ciudad).catch(() => ({ hoy: 0, estancados: 0 })),
+      // Para que médico y auxiliar vean en su tarjeta qué les falta antes de poder finalizar.
+      mostrarMisServicios ? getCamposRequeridosServicios() : Promise.resolve({} as Record<string, string[]>),
     ]);
   if (fueraDeRango) redirect(`/servicios${filtrosAQuery(filtros)}`);
   const puedeEditar = ROLES_EDICION.includes(profile?.role_codigo ?? "");
@@ -134,7 +137,7 @@ export default async function ServiciosPage(
   const bloqueMisServicios = mostrarMisServicios && (
     <div>
       <h2 className="text-xl mb-3">{profile?.role_codigo === "ADMIN" ? "Servicios programados y en curso" : "Mis servicios asignados"}</h2>
-      <MisServicios servicios={misServicios as any} modoAdmin={profile?.role_codigo === "ADMIN"} />
+      <MisServicios servicios={misServicios as any} modoAdmin={profile?.role_codigo === "ADMIN"} requeridos={requeridosFinalizar} />
     </div>
   );
 

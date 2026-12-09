@@ -6,6 +6,7 @@
 // ningún campo es requerido y finalizar funciona como antes (solo exige los tramos de servicios-finalizar.ts).
 
 import { PERFIL_FORMULARIO_SERVICIO, perfilFormularioServicio } from "@/lib/validations";
+import { CAMPOS_CLINICOS_MEDICO_AUX } from "@/lib/servicios-actualizacion";
 
 type Perfil = keyof typeof PERFIL_FORMULARIO_SERVICIO;
 
@@ -19,6 +20,28 @@ export const TIPOS_SERVICIO = [
   "TELEMEDICINA",
   "TRASLADO AEREO",
 ];
+
+/**
+ * Quién llena cada campo (Daniel, 2026-12-09): Regulación al crear el servicio, el OVEM en la operación del móvil y
+ * el médico o la auxiliar en el desenlace clínico. Cada uno ve en su tablero solo lo que le falta a él.
+ */
+export type QuienLlena = "REGULACION" | "OVEM" | "TRIPULACION";
+
+export const ETIQUETA_QUIEN_LLENA: Record<QuienLlena, string> = {
+  REGULACION: "Regulación",
+  OVEM: "OVEM",
+  TRIPULACION: "Médico o auxiliar",
+};
+
+// El móvil lo deja el OVEM al asignarse el servicio en su portal; lo clínico, quien puede editarlo (servicios-actualizacion.ts).
+const LLENA_OVEM = new Set(["vehicle_id"]);
+const LLENA_TRIPULACION = new Set<string>(CAMPOS_CLINICOS_MEDICO_AUX);
+
+export function quienLlena(campo: string): QuienLlena {
+  if (LLENA_TRIPULACION.has(campo)) return "TRIPULACION";
+  if (LLENA_OVEM.has(campo)) return "OVEM";
+  return "REGULACION";
+}
 
 export interface CampoServicio {
   campo: string;
@@ -80,10 +103,15 @@ export function camposDeTipo(tipo: string): CampoServicio[] {
 
 const vacio = (v: unknown) => v === undefined || v === null || (typeof v === "string" && v.trim() === "");
 
-/** Etiquetas de los campos requeridos para finalizar que vienen vacíos. */
-export function camposFaltantesParaFinalizar(tipo: string, datos: Record<string, unknown>, requeridos: readonly string[]): string[] {
+/** Etiquetas de los campos requeridos para finalizar que vienen vacíos; con `quien`, solo los que le tocan a ese. */
+export function camposFaltantesParaFinalizar(
+  tipo: string,
+  datos: Record<string, unknown>,
+  requeridos: readonly string[],
+  quien?: QuienLlena
+): string[] {
   return camposDeTipo(tipo)
-    .filter((c) => requeridos.includes(c.campo) && vacio(datos[c.campo]))
+    .filter((c) => requeridos.includes(c.campo) && vacio(datos[c.campo]) && (!quien || quienLlena(c.campo) === quien))
     .map((c) => c.etiqueta);
 }
 
