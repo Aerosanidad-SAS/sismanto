@@ -9,6 +9,7 @@ import { validarClaveNueva } from "@/lib/usuarios-carga";
 import { generarClaveTemporal } from "@/lib/clave-temporal";
 import { datosPersonalesSchema, filaExtra, nombreCompletoDe, tieneDatos, type DatosPersonalesUsuario } from "@/lib/usuarios-sisres";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { type UserRole, getDefaultRoute } from "@/lib/auth-utils";
 import {
   createUserAsAdminSchema,
@@ -394,6 +395,8 @@ export async function toggleUserActive(userId: string, activo: boolean) {
  * contraseña?» (los conductores de la carga masiva sin correo). La clave se devuelve una sola vez, para que quien
  * restablece se la entregue por un canal privado; nunca se guarda en claro.
  */
+const opcionesClaveSchema = z.object({ claveNueva: z.string().min(8).max(72).optional(), obligarCambio: z.boolean().optional() });
+
 export async function restablecerClaveUsuario(userId: string, opciones?: { claveNueva?: string; obligarCambio?: boolean }) {
   const caller = await requireRole(["ADMIN", "ANALISTA"]);
   const parsed = toggleUserActiveSchema.shape.userId.safeParse(userId);
@@ -403,7 +406,7 @@ export async function restablecerClaveUsuario(userId: string, opciones?: { clave
   const admin = createAdminClient() as any;
   const { data: perfil } = await admin
     .from("user_profiles")
-    .select("user_id, nombre_completo, cedula, roles!inner(codigo)")
+    .select("user_id, nombre_completo, cedula, codigo_acceso, roles!inner(codigo)")
     .eq("user_id", parsed.data)
     .maybeSingle();
   if (!perfil) return { error: "Usuario no encontrado" };
@@ -413,23 +416,32 @@ export async function restablecerClaveUsuario(userId: string, opciones?: { clave
   }
 
   // Clave elegida por el administrador (la teclea y la confirma en el diálogo) o clave temporal generada.
-  const elegida = opciones?.claveNueva;
+  // Los argumentos de una server action los controla el cliente: se validan aquí, no se confía en los tipos.
+  const op = opcionesClaveSchema.safeParse(opciones ?? {});
+  if (!op.success) return { error: "La clave debe tener entre 8 y 72 caracteres." };
+  const elegida = op.data.claveNueva;
   if (elegida !== undefined) {
-    const falla = validarClaveNueva(elegida, elegida, perfil.cedula ?? null, null);
+    const falla = validarClaveNueva(elegida, elegida, perfil.cedula ?? null, perfil.codigo_acceso ?? null);
     if (falla) return { error: falla };
-    if (elegida.length > 72) return { error: "La clave es demasiado larga (máximo 72 caracteres)." };
   }
   const claveTemporal = elegida ?? generarClaveTemporal();
-  // Una clave generada siempre se cambia al entrar (quien la restablece la conoce); una elegida, solo si se pide.
-  const debeCambiar = elegida === undefined || opciones?.obligarCambio !== false;
-  // Primero la marca y después la clave: si la segunda falla, lo peor es que la persona deba cambiar su clave actual.
-  const { error: errMarca } = await admin
-    .from("user_profiles")
-    .update({ debe_cambiar_password: debeCambiar, updated_at: new Date().toISOString() })
-    .eq("user_id", parsed.data);
-  if (errMarca) return { error: errMarca.message };
+  // Una clave generada siempre se cambia al entrar (quien la restablece la conoce). Una elegida, solo si se pide, y solo un
+  // ADMIN puede dispensar el cambio: un ANALISTA que fija una clave que sabe no puede dejarla permanente en la cuenta de otro.
+  const debeCambiar = elegida === undefined || op.data.obligarCambio !== false || caller.role_codigo !== "ADMIN";
+  const marcar = () =>
+    admin.from("user_profiles").update({ debe_cambiar_password: debeCambiar, updated_at: new Date().toISOString() }).eq("user_id", parsed.data);
+  // Obligando a cambiar: primero la marca y después la clave (si la segunda falla, lo peor es que deba cambiar la actual).
+  // Sin obligar: primero la clave y después bajar la marca (si fallara al revés, quedaría la clave vieja sin la señal de cambio).
+  if (debeCambiar) {
+    const { error: errMarca } = await marcar();
+    if (errMarca) return { error: errMarca.message };
+  }
   const { error: errClave } = await admin.auth.admin.updateUserById(parsed.data, { password: claveTemporal });
   if (errClave) return { error: errClave.message };
+  if (!debeCambiar) {
+    const { error: errMarca } = await marcar();
+    if (errMarca) return { error: "La clave cambió, pero no se pudo quitar la marca de «debe cambiarla»: la persona tendrá que cambiarla al entrar." };
+  }
 
   await auditar(
     "MODIFICAR",
