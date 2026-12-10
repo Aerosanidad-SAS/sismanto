@@ -11,10 +11,12 @@ alwaysApply: true
 npm run dev          # Start dev server (http://localhost:3000)
 npm run build        # Production build
 npm run lint         # ESLint
-npm run db:apply     # Apply database migrations
+npm test             # Unit tests (node:test via tsx), run under UTC, America/Bogota and Asia/Tokyo
+npm run e2e:smoke    # Playwright, read-only (see e2e/README.md)
+npm run db:apply     # Apply migrations — CI only (db-migrate.yml); never by hand
 ```
 
-No test runner. CI on every PR into `dev`/`staging`/`main`: `.github/workflows/ci.yml` (lint + build) and `.github/workflows/claude-review.yml` (Claude review as Aegis + new type errors; fails on BLOCK; runs once per PR on open/ready, re-run with the `re-review` label; skips docs-only PRs).
+CI on every PR into `dev`/`staging`/`main`: `.github/workflows/ci.yml` (lint + check:nombres + check:scripts + `npm test` + build) and `.github/workflows/claude-review.yml` (Claude review as Aegis + new type errors; fails on BLOCK; runs once per PR on open/ready, re-run with the `re-review` label; skips docs-only PRs).
 
 ## Branches & deploy — read `ENTORNOS.md` for full detail
 
@@ -26,21 +28,21 @@ feat/<name>-<topic> → PR → dev → PR → staging (QA) → PR → main (prod
 
 - `dev` and `staging` are deployed by `.github/workflows/deploy.yml` with the Vercel CLI (`VERCEL_TOKEN`, project `sismanto` in the `tecnicoaerosanidad` team). Vercel's native Git integration cannot be used while the team is on Hobby: it refuses private organization repos. Nobody but the token needs Vercel access. `main` → production is deployed by Daniel by hand until the go-live checklist in `ENTORNOS.md` is done.
 - `dev` and `staging` share the `SISMANTO_Staging` Supabase project (see `STAGING_SETUP.md`). `.github/workflows/db-migrate.yml` runs `npm run db:apply` against it on every push to those branches, i.e. only after a PR is merged, using the repo secret `DATABASE_URL_STAGING`.
-- `main` → production. No production database credentials live in GitHub for now, so production migrations and the production Supabase project are handled by Daniel by hand until the go-live checklist in `ENTORNOS.md` is done.
+- `main` → production. Today production uses that same Supabase project (`docs/PRODUCCION_PASO_A_PASO.md`, case A): dev, staging and production share ONE database with real patient data. Treat every migration and every write as production.
 
 Never suggest a direct push/commit to `dev`, `staging` or `main` — always a PR from the branch below it.
 
-## Team workflow (Daniel, León, David)
+## Team workflow (Daniel, David)
 
-Three people push to this repo in parallel, each with their own Claude Code. These rules apply to all of them:
+Two people push to this repo in parallel, each with their own Claude Code. These rules apply to all of them:
 
 - **Branching:** start from fresh `origin/dev` as `feat/<name>-<topic>` or `fix/<name>-<topic>`. Rebase on `origin/dev` daily; keep branches under 3 days. Open the PR into `dev`.
 - **One PR = one concern.** No drive-by refactors or reformatting — it creates conflicts for the other two.
 - **Before opening a PR:** `npm run lint`, `npm run build`, and `npx tsc --noEmit` filtered to the files you touched (no *new* errors). Fill in `.github/pull_request_template.md` — roles affected, migrations, how it was verified (screenshot for UI).
-- **Independent review before opening a PR** (Claude Code agents/skills do not run on their own unless asked; this rule is the ask): run `everything-claude-code:code-reviewer` over your diff and fix every critical finding. If the change touches user input, auth, roles/RLS, migrations, file uploads or anything that sends email, also run `everything-claude-code:security-reviewer`. State in the PR body which reviews you ran and what you changed because of them. This does not replace the Aegis review in CI or the human approval.
+- **Independent review before opening a PR** (Claude Code agents/skills do not run on their own unless asked; this rule is the ask): run a code-review agent over your diff and fix every critical finding. If the change touches user input, auth, roles/RLS, migrations, file uploads or anything that sends email, also run a security-review agent. State in the PR body which reviews you ran and what you changed because of them. This does not replace the Aegis review in CI or the human approval.
 - **Shared database:** `dev` and `staging` use ONE Supabase project. Never run `npm run db:apply` by hand against it — `db-migrate.yml` applies migrations automatically after the PR is merged into `dev` (or `staging`). A `[DB-DESTRUCTIVE]` migration therefore runs the moment the PR merges: review it as if it were already running.
 - **Testing roles:** don't log out/in per role. With `ROLE_SWITCHER_ENABLED=true` in `.env.local`, an ADMIN gets a "Ver como" selector in the sidebar footer (real session switch to `test.<rol>@sismanto.test`, so RLS applies). Seed the users once with `npm run db:seed-role-users`. Never enable it in Production (see `ENTORNOS.md`).
-- **Migration numbers:** right before opening the PR, check the highest number on `origin/dev`. If someone merged the same number, renumber the file and its entry in `scripts/apply-database.ts`. Any DROP or type change → PR title starts with `[DB-DESTRUCTIVE]`. When resolving a conflict in `scripts/apply-database.ts`, keep **both** sides' lines — dropping one has happened twice (#151, #157); `src/lib/migraciones-registradas.test.ts` now fails CI if a migration isn't registered.
+- **Migration numbers:** pick the next number free on `origin/dev` **and** not used by any open PR (`gh pr list`, then each PR's `scripts/apply-database.ts`); recheck right before opening the PR. If someone merged the same number, renumber the file and its entry in `scripts/apply-database.ts`. Any DROP or type change → PR title starts with `[DB-DESTRUCTIVE]`. When resolving a conflict in `scripts/apply-database.ts`, keep **both** sides' lines — dropping one has happened twice (#151, #157); `src/lib/migraciones-registradas.test.ts` now fails CI if a migration isn't registered.
 - **Stacked PRs:** avoid them. If one is stacked, **check that its base is `dev` before merging** — a PR merged into a branch that already went into `dev` never reaches `dev`, even though GitHub still shows it as "Merged" (its commit landed in the now-deleted branch, not in `dev`). Confirmed 5 times so far: the cotizador (#138, #153), #131, #168, #175 — the last two merged into their base branch *after* that branch had already been squash-merged into `dev` (58 seconds later, in one case), so the base's deletion silently orphaned them. **Self-audit periodically** — run from the repo root (needs `gh`, and `origin/main`/`origin/staging`/`origin/dev` fetched):
   ```bash
   gh pr list --state merged --limit 300 --json number,mergeCommit,baseRefName \
@@ -54,13 +56,13 @@ Three people push to this repo in parallel, each with their own Claude Code. The
   ```
   A PR it flags "HUÉRFANO" needs its content recovered: `gh pr diff <n> > /tmp/x.patch`, then `git apply -3 /tmp/x.patch` against fresh `dev` and open a new PR with the restored code. **Blind spot:** the script only checks PRs whose base branch ref still exists remotely — it silently skips any PR merged into a branch that was later deleted (the most common case, since branches auto-delete on merge). #168 and #175 were found that way and this script would **not** have caught them; they turned up only by eyeballing `gh pr list --json number,mergedAt,baseRefName` for PRs whose base branch matches another PR's head branch, merged shortly *after* that other PR — then confirming by grepping current `dev` for a handful of the suspect PR's unique filenames/symbols.
 - **Conflict-prone files — touch minimally:** `src/lib/validations.ts`, `src/lib/supabase/database.types.ts`, `src/app/(dashboard)/layout.tsx`, `scripts/apply-database.ts`.
-- **Merge into `dev`** requires: CI green + Claude review with no BLOCK + one approval from someone other than the author. Squash merge. `staging → main` is approved only by Daniel.
+- **Merge into `dev`** requires: CI green + Claude review with no BLOCK + Daniel's written OK for that PR number. Squash merge. `staging → main` is approved only by Daniel. Draft PRs get no Aegis review: mark them ready first.
 - **Personal data:** real patient or staff data (ETL CSVs, cédulas, emails, `RESPUESTAS_LEON.md`) never goes into the repo, PR descriptions or review comments.
-- **Domain ownership** (who reviews first, not who is allowed to touch): León → servicios, pacientes, notificaciones, biomédico · Daniel → roles/RBAC, flota, infra, ETL · David → same domains as León, as his junior (León reviews and approves David's PRs).
+- **Domain ownership** (who reviews first, not who is allowed to touch): David → everything SISRES-origin (servicios, regulación, pacientes, notificaciones, biomédico, captación) · Daniel → mantenimiento, flota, OVEM, roles/RBAC, infra.
 
 ## Tech Stack
 
-- **Framework:** Next.js 14 App Router (TypeScript strict)
+- **Framework:** Next.js 15 App Router (TypeScript strict)
 - **Database/Auth:** Supabase (PostgreSQL 15+ with RLS)
 - **UI:** Tailwind CSS + shadcn/ui + Recharts
 - **Forms:** React Hook Form + Zod | **Node:** >= 20
@@ -80,7 +82,7 @@ Middleware (`src/middleware.ts`) protects `(dashboard)` and refreshes sessions.
 
 **Data flow:** Server Components → Supabase directly. Mutations via Server Actions (`src/app/api/actions/`) with Zod validation → `{ data, error }`. RLS enforces access at DB layer.
 
-## RBAC — 10 roles
+## RBAC — 12 roles
 
 | Role | Access |
 |------|--------|
@@ -94,6 +96,8 @@ Middleware (`src/middleware.ts`) protects `(dashboard)` and refreshes sessions.
 | Medico | Patients, own assigned medical services ("Mis servicios") |
 | Auxiliar_enfermeria | Patients, own assigned medical services ("Mis servicios") |
 | Vista | Read-only across Pacientes/Servicios |
+| Tecnico | Support only (`/soporte`): manages tickets |
+| Aeropuerto | Support only (`/soporte`): own tickets |
 
 Full role list lives in `src/lib/auth-utils.ts` (`UserRole` type) — treat this table as a summary, that file as the source of truth.
 
