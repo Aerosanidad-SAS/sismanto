@@ -5,16 +5,27 @@ import { getProfile } from "@/app/api/actions/auth";
 import { centroVisible } from "@/lib/auth-utils";
 import { leerTodo } from "@/lib/leer-todo";
 import { rolesDeRuta } from "@/lib/navegacion";
-import { agruparPorVehiculo, type VehiculoBase, type VehiculoConProximos } from "@/lib/proximos-mantenimientos";
+import { hoyBogota, sumarDias } from "@/lib/fechas";
+import {
+  agruparPorVehiculo,
+  kmPorDiaDeLecturas,
+  urgencia,
+  type LecturaKm,
+  type PreventivoPosterior,
+  type VehiculoBase,
+  type VehiculoConProximos,
+} from "@/lib/proximos-mantenimientos";
 import type { MaintenanceAlert } from "@/types";
 
 /**
  * Próximos mantenimientos por vehículo. Los reciben los roles del menú (Administrador y Mantenimiento: toda la flota;
- * Regulación: solo su centro). `visible: false` para los demás, sin redirigir: también lo consulta la campana.
+ * Regulación y Coordinación: solo su centro). `visible: false` para los demás, sin redirigir: también lo consulta la campana.
  */
-export async function getProximosMantenimientos(): Promise<{
+export async function getProximosMantenimientos({ detalle = false }: { detalle?: boolean } = {}): Promise<{
   visible: boolean;
   vehiculos: VehiculoConProximos[];
+  /** Preventivos (facturas) posteriores al último registro de algún ítem en aviso. Solo para quien puede ligarlos. */
+  posteriores?: PreventivoPosterior[];
   error?: string;
 }> {
   const profile = await getProfile();
@@ -41,5 +52,42 @@ export async function getProximosMantenimientos(): Promise<{
     console.error("[proximos-mantenimientos]", v.error?.message ?? a.error?.message);
     return { visible: true, vehiculos: [], error: "No se pudo cargar el plan de mantenimiento. Inténtalo de nuevo." };
   }
-  return { visible: true, vehiculos: agruparPorVehiculo(v.data as VehiculoBase[], filas) };
+
+  // La campana solo cuenta: el orden por tiempo y los preventivos posteriores son para la pantalla.
+  if (!detalle) return { visible: true, vehiculos: agruparPorVehiculo(v.data as VehiculoBase[], filas) };
+
+  // Promedio de km por día (últimos 120 días) para ordenar todo por tiempo. Si falla, se ordena sin estimar los km.
+  const lecturas = await leerTodo<LecturaKm>((desde, hasta) =>
+    supabase
+      .from("mileage_logs")
+      .select("vehicle_id, fecha, lectura_kilometraje")
+      .gte("fecha", sumarDias(hoyBogota(), -120))
+      .order("id")
+      .range(desde, hasta)
+  );
+  const vehiculos = agruparPorVehiculo(v.data as VehiculoBase[], filas, kmPorDiaDeLecturas(lecturas));
+
+  // Para «ligar en un clic» (solo quien registra el plan): facturas preventivas posteriores al último registro.
+  let posteriores: PreventivoPosterior[] = [];
+  const enAviso = filas.filter((f) => urgencia(f) !== "AL_DIA" && f.ultimo_mantenimiento);
+  if (puedeRegistrarPlan(profile.role_codigo) && enAviso.length) {
+    const desde = enAviso.map((f) => f.ultimo_mantenimiento.slice(0, 10)).sort()[0];
+    const ids = Array.from(new Set(enAviso.map((f) => f.vehicle_id)));
+    posteriores = await leerTodo<PreventivoPosterior>((d, h) =>
+      supabase
+        .from("maintenance_records")
+        .select("id_manto, vehicle_id, fecha, kilometraje_actual, descripcion_trabajo, proveedor")
+        .eq("tipo", "PREVENTIVO")
+        .in("vehicle_id", ids)
+        .gt("fecha", desde)
+        .order("id_manto")
+        .range(d, h)
+    );
+  }
+  return { visible: true, vehiculos, posteriores };
+}
+
+/** Quién registra cumplimientos del plan (mismo criterio que `registrarCumplimiento`). */
+function puedeRegistrarPlan(role: string): boolean {
+  return role === "ADMIN" || role === "MANTENIMIENTO";
 }

@@ -156,7 +156,7 @@ export const NAV_GROUPS: { label: string | null; items: NavItem[] }[] = [
         name: "Plan preventivo",
         href: "/proximos-mantenimientos",
         icon: CalendarClock,
-        roles: ["ADMIN", "MANTENIMIENTO", "REGULACION"],
+        roles: ["ADMIN", "MANTENIMIENTO", "REGULACION", "COORDINACION"],
         hint: "Qué mantenimiento sigue en cada vehículo y cuánto falta.",
       },
       {
