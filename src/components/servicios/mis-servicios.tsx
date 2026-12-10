@@ -145,14 +145,18 @@ export function MisServicios({ servicios, modoAdmin = false, portalOvem = false,
   const activos = servicios.filter((s) => s.etapa === "PROGRAMADO" || s.etapa === "CURSO");
 
   /** Ejecuta la acción de servidor; si la red falla (lanza) o el servidor responde error, deja el aviso en la tarjeta. */
-  const ejecutar = async (s: ServicioAsignado, accion: () => Promise<{ error?: string } | undefined>) => {
+  const ejecutar = async (s: ServicioAsignado, accion: () => Promise<{ error?: string; aviso?: string } | undefined>) => {
     setLoadingId(s.id);
     setError(null);
     setConfirmar(null);
     try {
       const result = await accion();
       if (result?.error) setError({ servicioId: s.id, mensaje: result.error });
-      else router.refresh();
+      else {
+        // Guardó, pero no pudo finalizar: el aviso dice qué le falta y quién lo completa.
+        if (result?.aviso) setError({ servicioId: s.id, mensaje: result.aviso });
+        router.refresh();
+      }
     } catch {
       setError({ servicioId: s.id, mensaje: MENSAJE_SIN_CONEXION });
     } finally {
