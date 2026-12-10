@@ -35,6 +35,7 @@ import {
   Trash2,
   Headset,
   LifeBuoy,
+  CalendarClock,
 } from "lucide-react";
 import type { UserRole } from "@/lib/auth-utils";
 
@@ -78,13 +79,6 @@ export const NAV_GROUPS: { label: string | null; items: NavItem[] }[] = [
         // Operación" (sin barra de tabs, filtrado en page.tsx vía DASHBOARD_TAB_ROLES).
         roles: ["ADMIN", "GERENCIAL", "MANTENIMIENTO", "ANALISTA", "COORDINACION"],
         hint: "Resumen ejecutivo por pestañas: vehículos y operación, servicios, equipos biomédicos y financiero.",
-      },
-      {
-        name: "Tablero ejecutivo",
-        href: "/gerencial",
-        icon: TrendingUp,
-        roles: ["ADMIN", "GERENCIAL"],
-        hint: "Vista de alto nivel para Gerencia y Junta Directiva, por pestañas: vehículos y operación, servicios, equipos biomédicos y financiero.",
       },
       {
         // Sin cabecera de grupo propia: es el único ítem de trabajo del OVEM y debe verse primero.
@@ -157,6 +151,13 @@ export const NAV_GROUPS: { label: string | null; items: NavItem[] }[] = [
         icon: Truck,
         roles: ["ADMIN", "REGULACION", "MANTENIMIENTO", "ANALISTA"],
         hint: "Inventario y fichas de ambulancias; kilometraje y datos técnicos.",
+      },
+      {
+        name: "Plan preventivo",
+        href: "/proximos-mantenimientos",
+        icon: CalendarClock,
+        roles: ["ADMIN", "MANTENIMIENTO", "REGULACION"],
+        hint: "Qué mantenimiento sigue en cada vehículo y cuánto falta.",
       },
       {
         name: "Mantenimientos",

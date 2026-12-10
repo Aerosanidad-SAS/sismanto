@@ -169,6 +169,12 @@ const MIGRATIONS: { name: string; file: string }[] = [
   { name: "142_preoperacional_orden_frio_caliente.sql", file: "scripts/migrations/142_preoperacional_orden_frio_caliente.sql" },
   { name: "143_servicios_notas_ubicacion.sql", file: "scripts/migrations/143_servicios_notas_ubicacion.sql" },
   { name: "144_captacion_procedimientos.sql", file: "scripts/migrations/144_captacion_procedimientos.sql" },
+  { name: "146_proximo_cambio_km.sql", file: "scripts/migrations/146_proximo_cambio_km.sql" },
+  { name: "147_avisos_mantenimiento_por_tiempo.sql", file: "scripts/migrations/147_avisos_mantenimiento_por_tiempo.sql" },
+  { name: "148_servicios_indice_lista.sql", file: "scripts/migrations/148_servicios_indice_lista.sql" },
+  { name: "156_tipo_de_plan_por_vehiculo.sql", file: "scripts/migrations/156_tipo_de_plan_por_vehiculo.sql" },
+  { name: "157_bitacora_conductores.sql", file: "scripts/migrations/157_bitacora_conductores.sql" },
+  { name: "160_medico_auxiliar_servicios.sql", file: "scripts/migrations/160_medico_auxiliar_servicios.sql" },
 ];
 
 // ─── Env loading ──────────────────────────────────────────────────────────────

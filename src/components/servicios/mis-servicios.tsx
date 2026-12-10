@@ -6,12 +6,14 @@ import { marcarPasoServicio, cambiarEtapaServicio, devolverPasoServicio, getDeta
 import { textoParada } from "@/lib/servicio-detalle";
 import { estadoOperativo, pasoADevolver, pasosPorTipo, type CampoPasoServicio } from "@/lib/estado-servicio";
 import { porConfirmar } from "@/lib/servicios-confirmacion";
+import { errorDeCambioEtapa, MOTIVO_MAX, MOTIVO_MIN } from "@/lib/servicios-etapas";
 import { hoyBogota } from "@/lib/fechas";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Undo2, MapPin, CheckCircle2, Circle, Clock, Navigation, ChevronDown, ChevronUp } from "lucide-react";
+import { Undo2, MapPin, CheckCircle2, Circle, Clock, Navigation, ChevronDown, ChevronUp, Ban } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { camposFaltantesParaFinalizar } from "@/lib/servicio-campos-requeridos";
 
 interface ServicioAsignado {
   id: number;
@@ -41,6 +43,10 @@ interface MisServiciosProps {
   servicios: ServicioAsignado[];
   /** El Administrador ve todos los servicios activos (no solo los suyos) y lo que marque queda a su nombre. */
   modoAdmin?: boolean;
+  /** Vista del portal OVEM. Fuera de él (y sin `modoAdmin`) quien mira es Médico o Auxiliar y puede marcar FALLIDO. */
+  portalOvem?: boolean;
+  /** Campos requeridos para finalizar, por tipo de servicio (Configuración → Campos requeridos). */
+  requeridos?: Record<string, string[]>;
 }
 
 /** Paso pendiente de confirmar: los que abren o cierran una etapa piden un segundo toque. */
@@ -110,7 +116,7 @@ function EnlaceRuta({ href, parada }: { href: string | null; parada: string }) {
   );
 }
 
-export function MisServicios({ servicios, modoAdmin = false }: MisServiciosProps) {
+export function MisServicios({ servicios, modoAdmin = false, portalOvem = false, requeridos = {} }: MisServiciosProps) {
   const router = useRouter();
   const [loadingId, setLoadingId] = useState<number | null>(null);
   /** El error vive pegado a la tarjeta que falló, no arriba de la lista (fuera de pantalla en el celular). */
@@ -164,6 +170,17 @@ export function MisServicios({ servicios, modoAdmin = false }: MisServiciosProps
       return r;
     });
 
+  /** Servicio cuyo «No se pudo atender» está abierto, con el motivo que se está escribiendo. */
+  const [fallando, setFallando] = useState<{ servicioId: number; motivo: string } | null>(null);
+  const puedeMarcarFallido = !modoAdmin && !portalOvem;
+
+  const marcarFallido = (s: ServicioAsignado, motivo: string) =>
+    ejecutar(s, async () => {
+      const r = await cambiarEtapaServicio(s.id, s.etapa, "FALLIDO", motivo);
+      if (!r?.error) setFallando(null);
+      return r;
+    });
+
   const avanzarPaso = (s: ServicioAsignado, campo: CampoPasoServicio, etapaNueva?: string) =>
     ejecutar(s, () => marcarPasoServicio(s.id, s.etapa, campo, etapaNueva));
 
@@ -173,15 +190,14 @@ export function MisServicios({ servicios, modoAdmin = false }: MisServiciosProps
   if (activos.length === 0) {
     return (
       <Card>
-        <CardContent className="py-8">
-          <p className="text-center text-muted-foreground">
-            {modoAdmin ? "No hay servicios programados ni en curso en este momento." : "No tienes servicios asignados en este momento."}
-          </p>
-          {!modoAdmin && (
+        <CardContent className="px-4 py-3 text-sm text-muted-foreground">
+          {modoAdmin ? (
+            "No hay servicios programados ni en curso en este momento."
+          ) : (
             // Los servicios llegan por la tripulación del móvil (migración 053): si Regulación no te armó en el móvil, no aparece nada.
-            <p className="mt-2 text-center text-sm text-muted-foreground">
-              ¿Esperabas uno? Pídele a Regulación que revise que estés en la tripulación del móvil de hoy.
-            </p>
+            <>
+              No tienes servicios asignados. ¿Esperabas uno? Pídele a Regulación que revise la tripulación del móvil de hoy.
+            </>
           )}
         </CardContent>
       </Card>
@@ -242,6 +258,8 @@ export function MisServicios({ servicios, modoAdmin = false }: MisServiciosProps
         const siguientePaso = pasos.find((p) => !s[p.campo]);
         const errorDeEsta = error?.servicioId === s.id ? error.mensaje : null;
         const cuando = programacionTexto(s.fecha_hora_programacion);
+        // Médico y auxiliar ven solo lo que les toca a ellos; lo de Regulación u OVEM no es suyo para resolver.
+        const faltan = puedeMarcarFallido ? camposFaltantesParaFinalizar(s.tipo_servicio, s, requeridos[s.tipo_servicio] ?? [], "TRIPULACION") : [];
 
         return (
           <Card key={s.id}>
@@ -377,6 +395,13 @@ export function MisServicios({ servicios, modoAdmin = false }: MisServiciosProps
                 </div>
               )}
 
+              {faltan.length > 0 && (
+                <p className="rounded-md border border-warning bg-warning-soft p-3 text-sm text-warning-foreground">
+                  <span className="font-semibold">Falta: {faltan.join(", ")}.</span> Sin esto el servicio no se puede finalizar.
+                  Complétalo con «Editar servicio» en la lista de servicios.
+                </p>
+              )}
+
               {pasos.length > 0 ? (
                 <div className="space-y-3">
                   <ul className="space-y-1 text-sm">
@@ -471,6 +496,59 @@ export function MisServicios({ servicios, modoAdmin = false }: MisServiciosProps
                   </div>
                 );
               })()}
+
+              {puedeMarcarFallido &&
+                (() => {
+                  if (fallando?.servicioId !== s.id) {
+                    return (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="h-auto w-full gap-2 py-3"
+                        disabled={loadingId === s.id}
+                        onClick={() => {
+                          setConfirmar(null);
+                          setFallando({ servicioId: s.id, motivo: "" });
+                        }}
+                      >
+                        <Ban className="h-4 w-4" aria-hidden="true" /> No se pudo atender
+                      </Button>
+                    );
+                  }
+                  const ocupado = loadingId === s.id;
+                  // Mismas reglas que aplica el servidor (el rol no cambia el límite del motivo).
+                  const falta = errorDeCambioEtapa(s.etapa, "FALLIDO", null, fallando.motivo);
+                  return (
+                    <div className="space-y-2 rounded-md border p-3" role="group" aria-label="No se pudo atender">
+                      <label htmlFor={`motivo-fallido-${s.id}`} className="block text-sm font-medium">
+                        El servicio quedará como FALLIDO y saldrá de tu lista. Cuéntanos por qué (mínimo {MOTIVO_MIN} caracteres):
+                      </label>
+                      <Textarea
+                        id={`motivo-fallido-${s.id}`}
+                        value={fallando.motivo}
+                        onChange={(e) => setFallando({ servicioId: s.id, motivo: e.target.value })}
+                        placeholder="Ej: no había nadie en la dirección"
+                        maxLength={MOTIVO_MAX}
+                        rows={2}
+                        autoFocus
+                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          className="h-auto py-3"
+                          disabled={ocupado || falta !== null}
+                          onClick={() => marcarFallido(s, fallando.motivo.trim())}
+                        >
+                          {ocupado ? "Guardando..." : "Marcar fallido"}
+                        </Button>
+                        <Button type="button" variant="outline" className="h-auto py-3" disabled={ocupado} onClick={() => setFallando(null)}>
+                          Cancelar
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })()}
 
               {errorDeEsta && (
                 <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">

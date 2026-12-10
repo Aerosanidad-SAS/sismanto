@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { getDefaultRoute } from "@/lib/auth-utils";
 import { getRedirectFor, getRoleRedirect } from "./role-redirects";
 
 test("OVEM va a su portal desde las pantallas de gerencia", () => {
@@ -30,7 +31,8 @@ test("GERENCIAL y COORDINACION vuelven al inicio fuera de su lista", () => {
 
 test("roles clínicos y REGULACION aterrizan en su pantalla; ANALISTA y ADMIN se quedan", () => {
   assert.equal(getRoleRedirect("REGULACION", "/"), "/servicios");
-  assert.equal(getRoleRedirect("MEDICO", "/"), "/pacientes");
+  assert.equal(getRoleRedirect("MEDICO", "/"), "/servicios");
+  assert.equal(getRoleRedirect("AUXILIAR_ENFERMERIA", "/"), "/servicios");
   assert.equal(getRoleRedirect("ANALISTA", "/"), null);
   assert.equal(getRoleRedirect("ADMIN", "/"), null);
 });
@@ -40,4 +42,9 @@ test("módulo oculto: va al respaldo; nunca redirige a la misma ruta", () => {
   const r = getRedirectFor("MEDICO", "/pacientes", ["/pacientes"]);
   assert.ok(r !== null && r !== "/pacientes");
   assert.equal(getRedirectFor("OVEM", "/ovem", []), null);
+});
+
+test("MEDICO y AUXILIAR_ENFERMERIA inician en sus servicios, no en pacientes", () => {
+  assert.equal(getDefaultRoute("MEDICO"), "/servicios");
+  assert.equal(getDefaultRoute("AUXILIAR_ENFERMERIA"), "/servicios");
 });

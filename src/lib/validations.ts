@@ -92,6 +92,7 @@ export const vehicleSchema = z.object({
   costo_tecnomecanica_anual: z.coerce.number().nonnegative().optional().nullable(),
   costo_poliza_anual: z.coerce.number().nonnegative().optional().nullable(),
   centro_operativo_id: z.number().int().positive('Debe seleccionar un centro de operaciones'),
+  tipo_plan: z.enum(['KM', 'TIEMPO', 'SIN_SEGUIMIENTO']).optional(),
 });
 
 export type VehicleFormData = z.infer<typeof vehicleSchema>;
@@ -252,6 +253,8 @@ export const dailyCheckSchema = z.object({
     .positive("El kilometraje actual es obligatorio y debe ser mayor a cero")
     .max(2_000_000, "El kilometraje es demasiado alto: revisa el número del tablero."),
   kilometrajeFinal: z.number().int().nonnegative().optional(),
+  /** Km que el conductor confirmó cuando el salto frente al último registrado es anormal. */
+  saltoKmConfirmado: z.number().int().positive().optional(),
   /** Mantiene compatibilidad, pero se recalcula por daily_check_items (trigger DB). */
   checklistOk: z.boolean().optional(),
   observaciones: z.string().optional(),

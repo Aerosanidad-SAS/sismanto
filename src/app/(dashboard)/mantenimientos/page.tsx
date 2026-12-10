@@ -2,12 +2,17 @@ import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { formatNumber } from "@/lib/utils";
 import { Plus, Upload } from "lucide-react";
 import { MantenimientoFiltrosForm } from "@/components/mantenimientos/mantenimiento-filtros";
 import { MantenimientosTabla } from "@/components/mantenimientos/mantenimientos-tabla";
 import { requireRole } from "@/app/api/actions/auth";
+import { esPaginaFueraDeRango, mensajeErrorLista } from "@/lib/errores-lista";
 
 export const metadata = { title: "Mantenimientos" };
+
+const POR_PAGINA = 100;
 
 async function fetchCategorias() {
   try {
@@ -33,7 +38,8 @@ async function fetchMantenimientos(searchParams: {
   mProv?: string;
   mFac?: string;
   mSoporte?: string;
-}) {
+}, pagina: number) {
+  const vacio = { filas: [], total: 0, error: null, fueraDeRango: false };
   try {
     const supabase = createClient();
     let vehicleIdsFilter: string[] | null = null;
@@ -41,7 +47,7 @@ async function fetchMantenimientos(searchParams: {
     if (placaQ) {
       const { data: pv } = await supabase.from("vehicles").select("id").ilike("placa", `%${placaQ}%`);
       vehicleIdsFilter = (pv || []).map((v: { id: string }) => v.id);
-      if (vehicleIdsFilter.length === 0) return [];
+      if (vehicleIdsFilter.length === 0) return vacio;
     }
 
     let categoriaIds: number[] | null = null;
@@ -49,7 +55,7 @@ async function fetchMantenimientos(searchParams: {
     if (catQ) {
       const { data: cats } = await supabase.from("maintenance_categories").select("id").ilike("nombre", `%${catQ}%`);
       categoriaIds = (cats || []).map((c: { id: number }) => c.id);
-      if (categoriaIds.length === 0) return [];
+      if (categoriaIds.length === 0) return vacio;
     }
 
     let q = supabase
@@ -59,10 +65,12 @@ async function fetchMantenimientos(searchParams: {
         *,
         vehicles!inner(placa),
         maintenance_categories(nombre)
-      `
+      `,
+        { count: "exact" }
       )
       .order("fecha", { ascending: false })
-      .limit(600);
+      .order("id_manto", { ascending: false })
+      .range((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA - 1);
 
     if (vehicleIdsFilter) q = q.in("vehicle_id", vehicleIdsFilter);
     const desde = searchParams.mDesde?.trim();
@@ -79,10 +87,12 @@ async function fetchMantenimientos(searchParams: {
     // «Sin soporte»: correctivos registrados con la regla de Airplan (migración 139) que no tienen archivo.
     if (searchParams.mSoporte === "sin") q = q.eq("requiere_soporte", true).is("soporte_path", null);
 
-    const { data } = await q;
-    return data || [];
+    const { data, count, error } = await q;
+    const filas = data || [];
+    const fueraDeRango = esPaginaFueraDeRango(pagina, filas.length, error);
+    return { filas, total: count ?? 0, fueraDeRango, error: error && !fueraDeRango ? mensajeErrorLista(error) : null };
   } catch {
-    return [];
+    return { ...vacio, error: "no se pudo consultar. Vuelve a intentarlo." };
   }
 }
 
@@ -97,15 +107,28 @@ export default async function MantenimientosPage(
       mProv?: string;
       mFac?: string;
       mSoporte?: string;
+      mPagina?: string;
     }>;
   }
 ) {
   const searchParams = await props.searchParams;
   await requireRole(["ADMIN", "MANTENIMIENTO", "ANALISTA"]);
-  const [mantenimientos, categories] = await Promise.all([
-    fetchMantenimientos(searchParams),
+  const p = Number(searchParams.mPagina);
+  const pagina = Number.isInteger(p) && p > 0 ? p : 1;
+  const [{ filas: mantenimientos, total, error: errorLista, fueraDeRango }, categories] = await Promise.all([
+    fetchMantenimientos(searchParams, pagina),
     fetchCategorias(),
   ]);
+  const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+  const enlacePagina = (n: number) => {
+    const qs = new URLSearchParams(
+      Object.entries(searchParams).filter(([k, v]) => k !== "mPagina" && typeof v === "string") as [string, string][]
+    );
+    if (n > 1) qs.set("mPagina", String(n));
+    return `/mantenimientos${qs.toString() ? `?${qs.toString()}` : ""}`;
+  };
+  // Una página que ya no existe (filtros nuevos, dirección escrita a mano) vuelve a la primera.
+  if (fueraDeRango) redirect(enlacePagina(1));
 
   return (
     <div className="space-y-8">
@@ -155,16 +178,40 @@ export default async function MantenimientosPage(
 
       <Card>
         <CardHeader>
-          <CardTitle>Historial ({mantenimientos.length} registros)</CardTitle>
+          <CardTitle>Historial ({formatNumber(total)} registros)</CardTitle>
           <CardDescription>
             Categoría, Tipo y Descripción son editables — haz clic sobre ellos para modificar.
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {errorLista && (
+            <p className="mb-4 text-sm text-destructive" role="alert">
+              No se pudo cargar el historial: {errorLista}
+            </p>
+          )}
+          {/* La tabla guarda sus filas en estado (edición en celda): la clave la reinicia al filtrar o paginar. */}
           <MantenimientosTabla
+            key={enlacePagina(pagina)}
             mantenimientos={mantenimientos as any}
             categories={categories}
           />
+          {paginas > 1 && (
+            <nav aria-label="Páginas de mantenimientos" className="mt-4 flex items-center gap-3 text-sm">
+              {pagina > 1 && (
+                <Link href={enlacePagina(pagina - 1)} className="underline">
+                  Anterior
+                </Link>
+              )}
+              <span className="text-muted-foreground">
+                Página {pagina} de {paginas}
+              </span>
+              {pagina < paginas && (
+                <Link href={enlacePagina(pagina + 1)} className="underline">
+                  Siguiente
+                </Link>
+              )}
+            </nav>
+          )}
         </CardContent>
       </Card>
     </div>

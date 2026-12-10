@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { DateField } from "@/components/forms/date-field";
 import { CheckCircle2, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
+import { urgencia, porDias } from "@/lib/proximos-mantenimientos";
 import type { MaintenanceAlert, MaintenancePlanItem, AlertLevel } from "@/types";
 
 interface Props {
@@ -63,12 +64,14 @@ function AlertRow({
   const uid = useId();
   const fechaId = `${uid}-fecha`;
   const kmId = `${uid}-km`;
+  const proximoId = `${uid}-proximo`;
   const notasId = `${uid}-notas`;
   const panelId = `${uid}-registro`;
   const [open, setOpen]           = useState(false);
   const [isPending, startTransition] = useTransition();
   const [km, setKm]               = useState("");
   const [fecha, setFecha]         = useState(hoyBogota());
+  const [kmProximo, setKmProximo] = useState("");
   const [notas, setNotas]         = useState("");
   const [err, setErr]             = useState<string | null>(null);
 
@@ -81,6 +84,7 @@ function AlertRow({
         plan_item_id: alert.plan_item_id,
         fecha_realizado: fecha,
         km_realizado: km ? parseInt(km, 10) : null,
+        km_proximo: kmProximo ? parseInt(kmProximo, 10) : undefined,
         notas: notas || null,
       });
       if (res.error) {
@@ -88,19 +92,21 @@ function AlertRow({
       } else {
         setOpen(false);
         setKm("");
+        setKmProximo("");
         setNotas("");
         router.refresh();
       }
     });
   };
 
-  const proximo = alert.intervalo_km > 0
-    ? `Próximo a ${alert.km_ultimo != null ? (alert.km_ultimo + alert.intervalo_km).toLocaleString() : "—"} km`
+  const enDias = porDias(alert);
+  const proximo = !enDias
+    ? `Próximo a ${alert.km_proximo != null ? alert.km_proximo.toLocaleString() : "—"} km`
     : `Próximo el ${alert.ultimo_mantenimiento
         ? formatoDia(sumarDias(normalizarDia(alert.ultimo_mantenimiento), alert.intervalo_dias))
         : "—"}`;
 
-  const restante = alert.intervalo_km > 0
+  const restante = !enDias
     ? alert.km_restantes != null
       ? `${alert.km_restantes.toLocaleString()} km restantes`
       : "—"
@@ -116,7 +122,7 @@ function AlertRow({
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={sinRegistro ? "outline" : nivelBadgeVariant(alert.nivel_alerta)} className="text-xs">
-              {sinRegistro ? "Sin registro" : nivelLabel(alert.nivel_alerta)}
+              {sinRegistro ? "Sin registro" : urgencia(alert) === "URGENTE" ? "Urgente" : nivelLabel(alert.nivel_alerta)}
             </Badge>
             <Badge variant="outline" className="text-xs">{alert.categoria}</Badge>
             <span className="text-sm font-medium truncate">{alert.descripcion}</span>
@@ -143,7 +149,7 @@ function AlertRow({
       {open && (
         <form id={panelId} onSubmit={handleSubmit} className="mt-3 border-t pt-3 space-y-3">
           {err && <p role="alert" className="text-xs text-destructive">{err}</p>}
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <Label htmlFor={fechaId} className="text-xs">Fecha realizado</Label>
               <DateField id={fechaId} value={fecha} onChange={setFecha} />
@@ -159,6 +165,20 @@ function AlertRow({
                   placeholder="ej. 45000"
                   value={km}
                   onChange={(e) => setKm(e.target.value)}
+                  className="mt-1 h-8 text-sm"
+                />
+              </div>
+            )}
+            {alert.intervalo_km > 0 && (
+              <div>
+                <Label htmlFor={proximoId} className="text-xs">Próximo cambio a (km)</Label>
+                <Input
+                  id={proximoId}
+                  type="number"
+                  min={1}
+                  placeholder={km ? `Si se deja vacío: ${parseInt(km, 10) + alert.intervalo_km}` : "Opcional"}
+                  value={kmProximo}
+                  onChange={(e) => setKmProximo(e.target.value)}
                   className="mt-1 h-8 text-sm"
                 />
               </div>

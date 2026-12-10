@@ -186,6 +186,7 @@ export type Database = {
           tipo_llantas: string | null
           combustible: string | null
           tipo_combustible: string | null
+          tipo_plan: 'KM' | 'TIEMPO' | 'SIN_SEGUIMIENTO'
           tipo_bombillos: string | null
           bombilleria_farolas: string | null
           bombilleria_stops: string | null
@@ -232,6 +233,7 @@ export type Database = {
           tipo_llantas?: string | null
           combustible?: string | null
           tipo_combustible?: string | null
+          tipo_plan?: 'KM' | 'TIEMPO' | 'SIN_SEGUIMIENTO'
           tipo_bombillos?: string | null
           bombilleria_farolas?: string | null
           bombilleria_stops?: string | null
@@ -277,6 +279,7 @@ export type Database = {
           tipo_llantas?: string | null
           combustible?: string | null
           tipo_combustible?: string | null
+          tipo_plan?: 'KM' | 'TIEMPO' | 'SIN_SEGUIMIENTO'
           tipo_bombillos?: string | null
           bombilleria_farolas?: string | null
           bombilleria_stops?: string | null
@@ -454,6 +457,8 @@ export type Database = {
           invoice_job_id: string | null
           created_at: string
           created_by: string | null
+          soporte_path: string | null
+          requiere_soporte: boolean
         }
         Insert: {
           id_manto?: number
@@ -473,6 +478,8 @@ export type Database = {
           invoice_job_id?: string | null
           created_at?: string
           created_by?: string | null
+          soporte_path?: string | null
+          requiere_soporte?: boolean
         }
         Update: {
           id_manto?: number
@@ -492,6 +499,8 @@ export type Database = {
           invoice_job_id?: string | null
           created_at?: string
           created_by?: string | null
+          soporte_path?: string | null
+          requiere_soporte?: boolean
         }
         Relationships: [
           {
@@ -857,6 +866,7 @@ export type Database = {
           alerta_naranja_dias: number
           alerta_roja_dias: number
           activo: boolean
+          requiere: 'COMBUSTION' | 'DIESEL' | 'ELECTRICO' | null
           created_at: string
         }
         Insert: {
@@ -871,6 +881,7 @@ export type Database = {
           alerta_naranja_dias?: number
           alerta_roja_dias?: number
           activo?: boolean
+          requiere?: 'COMBUSTION' | 'DIESEL' | 'ELECTRICO' | null
           created_at?: string
         }
         Update: {
@@ -885,6 +896,7 @@ export type Database = {
           alerta_naranja_dias?: number
           alerta_roja_dias?: number
           activo?: boolean
+          requiere?: 'COMBUSTION' | 'DIESEL' | 'ELECTRICO' | null
           created_at?: string
         }
         Relationships: []
@@ -896,6 +908,7 @@ export type Database = {
           plan_item_id: number
           fecha_realizado: string
           km_realizado: number | null
+          km_proximo: number | null
           maintenance_record_id: number | null
           registrado_por: string | null
           notas: string | null
@@ -907,6 +920,7 @@ export type Database = {
           plan_item_id: number
           fecha_realizado: string
           km_realizado?: number | null
+          km_proximo?: number | null
           maintenance_record_id?: number | null
           registrado_por?: string | null
           notas?: string | null
@@ -918,6 +932,7 @@ export type Database = {
           plan_item_id?: number
           fecha_realizado?: string
           km_realizado?: number | null
+          km_proximo?: number | null
           maintenance_record_id?: number | null
           registrado_por?: string | null
           notas?: string | null
@@ -1567,6 +1582,13 @@ export type Database = {
       }
     }
     Views: {
+      vehicle_plan_items: {
+        Row: {
+          vehicle_id: string
+          plan_item_id: number
+        }
+        Relationships: []
+      }
       vehicle_maintenance_alerts: {
         Row: {
           vehicle_id: string
@@ -1583,6 +1605,7 @@ export type Database = {
           km_restantes: number | null
           dias_restantes: number | null
           nivel_alerta: 'ROJA' | 'NARANJA' | 'OK'
+          km_proximo: number | null
         }
       }
     }

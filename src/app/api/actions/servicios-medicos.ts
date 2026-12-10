@@ -1,5 +1,6 @@
 "use server";
 
+import { esPaginaFueraDeRango, mensajeErrorLista } from "@/lib/errores-lista";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import type { MedicalServiceFormData } from "@/lib/validations";
@@ -7,7 +8,7 @@ import { medicalServiceSchema, ETAPAS_SERVICIO } from "@/lib/validations";
 import { CAMPOS_PASO_SERVICIO, pasoADevolver } from "@/lib/estado-servicio";
 import { sanitizarTelefono, enviarPlantilla } from "@/lib/notifications/whatsapp";
 import { getProfile, requireRole } from "@/app/api/actions/auth";
-import { centroVisible, type UserRole } from "@/lib/auth-utils";
+import { centroVisible, puedeCrearServicio, type UserRole } from "@/lib/auth-utils";
 import { ciudadDeCentro } from "@/lib/servicios-centro";
 import { ciudadRegistroAlCrear, ERROR_CIUDAD_REGISTRO } from "@/lib/servicio-ciudad-registro";
 import { condicionServiciosVisibles } from "@/lib/servicios-centro-servidor";
@@ -23,6 +24,8 @@ import { CAMPOS_PACIENTE_EN_SERVICIO, celdasPacienteEnServicio, exportaDatosPaci
 import { tieneNoAptoPendiente } from "@/app/api/actions/solicitudes-no-apto";
 import { detalleConAtribucion } from "@/lib/atribucion-admin";
 import { mensajeFaltantesParaFinalizar, type FechasServicio } from "@/lib/servicios-finalizar";
+import { camposFaltantesParaFinalizar, mensajeCamposParaFinalizar } from "@/lib/servicio-campos-requeridos";
+import { getCamposRequeridosServicio } from "@/app/api/actions/campos-obligatorios";
 import { errorDeCronologia, type TiemposServicio } from "@/lib/servicios-cronologia";
 import { errorDeCambioEtapa } from "@/lib/servicios-etapas";
 import { errorDeDespacho, type DatosDireccion } from "@/lib/servicios-direccion";
@@ -359,7 +362,8 @@ export async function buscarServicios(filtros: FiltrosServicios, pagina: number)
     .range(desde, desde + SERVICIOS_POR_PAGINA - 1);
 
   const { data, count, error } = await aplicarFiltrosServicios(query, filtros, centroVisible(profile));
-  if (error) return { servicios: [], total: 0, error: error.message as string };
+  if (esPaginaFueraDeRango(pagina, data?.length ?? 0, error)) return { servicios: [], total: count ?? 0, fueraDeRango: true };
+  if (error) return { servicios: [], total: 0, error: mensajeErrorLista(error) };
   return { servicios: await conPacienteYMovil(supabase, (data ?? []) as Record<string, unknown>[]), total: count ?? 0 };
 }
 
@@ -551,7 +555,20 @@ async function buscarChoques(
   }));
 }
 
+/** Campos configurados como requeridos para finalizar este tipo de servicio que siguen vacíos (mensaje), o null. */
+async function camposRequeridosVacios(supabase: ReturnType<typeof createClient>, id: number, tipo: string): Promise<string | null> {
+  const requeridos = await getCamposRequeridosServicio(tipo);
+  if (requeridos.length === 0) return null;
+  const { data } = await supabase.from("medical_services").select(requeridos.join(", ")).eq("id", id).maybeSingle();
+  return mensajeCamposParaFinalizar(camposFaltantesParaFinalizar(tipo, (data ?? {}) as Record<string, unknown>, requeridos));
+}
+
 export async function crearServicioMedico(formData: MedicalServiceFormData, etapaInicial: string, confirmarChoque = false) {
+  // Médico y auxiliar atienden los servicios que les asignan; no los registran (la RLS lo exige también, migración 160).
+  const perfilCreador = await getProfile();
+  if (!perfilCreador || !puedeCrearServicio(perfilCreador.role_codigo)) {
+    return { error: "Tu rol no registra servicios nuevos. Pídeselo a Regulación." };
+  }
   const parsed = medicalServiceSchema.safeParse(formData);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
   const errorCiudad = normalizarCiudadRegistro(parsed.data);
@@ -562,6 +579,12 @@ export async function crearServicioMedico(formData: MedicalServiceFormData, etap
   // sucedió (ej. FALLIDO, NO EFECTIVO) sin pasarlo primero por PROGRAMADO.
   const etapa = ETAPAS_SERVICIO.find((e) => e === etapaInicial);
   if (!etapa) return { error: "Debes seleccionar la etapa del servicio" };
+  // Registrar un servicio ya terminado exige los mismos campos que finalizarlo (configuración del Administrador).
+  if (etapa === "FINALIZADO") {
+    const requeridos = await getCamposRequeridosServicio(parsed.data.tipo_servicio);
+    const sinLlenar = mensajeCamposParaFinalizar(camposFaltantesParaFinalizar(parsed.data.tipo_servicio, parsed.data, requeridos));
+    if (sinLlenar) return { error: sinLlenar };
+  }
   // Las horas del recorrido deben ir en el orden en que ocurren (no se validaba en SISRES).
   const desorden = errorDeCronologia(parsed.data);
   if (desorden) return { error: desorden };
@@ -720,6 +743,8 @@ export async function cambiarEtapaServicio(id: number, etapaActual: string, etap
     if (fila) {
       const falta = mensajeFaltantesParaFinalizar(fila.tipo_servicio, fila);
       if (falta) return { error: falta };
+      const sinLlenar = await camposRequeridosVacios(supabase, idParsed.data, fila.tipo_servicio);
+      if (sinLlenar) return { error: sinLlenar };
       // Finalizar fija el servicio (migración 055): si el recorrido está desordenado, hay que corregirlo antes.
       const desorden = errorDeCronologia(fila);
       if (desorden) return { error: desorden + " Edita el servicio, corrige las horas y luego finalízalo." };
@@ -829,6 +854,11 @@ export async function marcarPasoServicio(
   if (!actual) return { error: "Etapa inválida" };
   const nueva = etapaNueva ? ETAPAS_SERVICIO.find((e) => e === etapaNueva) : undefined;
   if (etapaNueva && !nueva) return { error: "Etapa inválida" };
+  // Un paso solo abre el curso o finaliza (`estado-servicio`); las demás etapas van por `cambiarEtapaServicio`.
+  if (nueva && nueva !== "CURSO" && nueva !== "FINALIZADO") return { error: "Etapa inválida" };
+  const rol = (await getProfile())?.role_codigo;
+  const errorEtapa = nueva && nueva !== actual ? errorDeCambioEtapa(actual, nueva, rol, undefined) : null;
+  if (errorEtapa) return { error: errorEtapa };
 
   const supabase = createClient();
   const ahora = new Date().toISOString();
@@ -847,7 +877,6 @@ export async function marcarPasoServicio(
   }
   if (nueva) await notificarEtapaServicio(supabase, data[0].id, nueva, data[0].tipo_servicio, data[0].patient_id);
   // Si lo marca el ADMIN (no la tripulación), el detalle lo dice: el actor de la bitácora ya es él.
-  const rol = (await getProfile())?.role_codigo;
   await auditar(
     "MODIFICAR",
     "servicios",
