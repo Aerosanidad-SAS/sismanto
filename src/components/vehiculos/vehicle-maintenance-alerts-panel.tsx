@@ -17,12 +17,15 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { DateField } from "@/components/forms/date-field";
 import { CheckCircle2, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
-import type { MaintenanceAlert, AlertLevel } from "@/types";
+import { urgencia, porDias } from "@/lib/proximos-mantenimientos";
+import type { MaintenanceAlert, MaintenancePlanItem, AlertLevel } from "@/types";
 
 interface Props {
   vehicleId: string;
   placa: string;
   alerts: MaintenanceAlert[];
+  /** Ítems del plan que le aplican al vehículo pero aún no tienen un primer mantenimiento registrado. */
+  sinRegistro?: MaintenancePlanItem[];
   canLog: boolean;
 }
 
@@ -49,21 +52,26 @@ function AlertRow({
   alert,
   canLog,
   vehicleId,
+  sinRegistro = false,
 }: {
   alert: MaintenanceAlert;
   canLog: boolean;
   vehicleId: string;
+  /** Ítem sin ningún mantenimiento registrado: no hay próxima fecha ni km, solo se ofrece registrar el primero. */
+  sinRegistro?: boolean;
 }) {
   const router = useRouter();
   const uid = useId();
   const fechaId = `${uid}-fecha`;
   const kmId = `${uid}-km`;
+  const proximoId = `${uid}-proximo`;
   const notasId = `${uid}-notas`;
   const panelId = `${uid}-registro`;
   const [open, setOpen]           = useState(false);
   const [isPending, startTransition] = useTransition();
   const [km, setKm]               = useState("");
   const [fecha, setFecha]         = useState(hoyBogota());
+  const [kmProximo, setKmProximo] = useState("");
   const [notas, setNotas]         = useState("");
   const [err, setErr]             = useState<string | null>(null);
 
@@ -76,6 +84,7 @@ function AlertRow({
         plan_item_id: alert.plan_item_id,
         fecha_realizado: fecha,
         km_realizado: km ? parseInt(km, 10) : null,
+        km_proximo: kmProximo ? parseInt(kmProximo, 10) : undefined,
         notas: notas || null,
       });
       if (res.error) {
@@ -83,19 +92,21 @@ function AlertRow({
       } else {
         setOpen(false);
         setKm("");
+        setKmProximo("");
         setNotas("");
         router.refresh();
       }
     });
   };
 
-  const proximo = alert.intervalo_km > 0
-    ? `Próximo a ${alert.km_ultimo != null ? (alert.km_ultimo + alert.intervalo_km).toLocaleString() : "—"} km`
+  const enDias = porDias(alert);
+  const proximo = !enDias
+    ? `Próximo a ${alert.km_proximo != null ? alert.km_proximo.toLocaleString() : "—"} km`
     : `Próximo el ${alert.ultimo_mantenimiento
         ? formatoDia(sumarDias(normalizarDia(alert.ultimo_mantenimiento), alert.intervalo_dias))
         : "—"}`;
 
-  const restante = alert.intervalo_km > 0
+  const restante = !enDias
     ? alert.km_restantes != null
       ? `${alert.km_restantes.toLocaleString()} km restantes`
       : "—"
@@ -106,18 +117,18 @@ function AlertRow({
       : "—";
 
   return (
-    <div className={`rounded-lg border p-3 ${nivelColor(alert.nivel_alerta)}`}>
+    <div className={`rounded-lg border p-3 ${sinRegistro ? "bg-muted/40 border-border" : nivelColor(alert.nivel_alerta)}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={nivelBadgeVariant(alert.nivel_alerta)} className="text-xs">
-              {nivelLabel(alert.nivel_alerta)}
+            <Badge variant={sinRegistro ? "outline" : nivelBadgeVariant(alert.nivel_alerta)} className="text-xs">
+              {sinRegistro ? "Sin registro" : urgencia(alert) === "URGENTE" ? "Urgente" : nivelLabel(alert.nivel_alerta)}
             </Badge>
             <Badge variant="outline" className="text-xs">{alert.categoria}</Badge>
             <span className="text-sm font-medium truncate">{alert.descripcion}</span>
           </div>
           <p className="text-xs text-muted-foreground mt-1">
-            {proximo} &nbsp;·&nbsp; {restante}
+            {sinRegistro ? "Aún no hay un mantenimiento registrado: registra el último que se hizo para activar el aviso." : <>{proximo} &nbsp;·&nbsp; {restante}</>}
           </p>
         </div>
         {canLog && (
@@ -138,7 +149,7 @@ function AlertRow({
       {open && (
         <form id={panelId} onSubmit={handleSubmit} className="mt-3 border-t pt-3 space-y-3">
           {err && <p role="alert" className="text-xs text-destructive">{err}</p>}
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <Label htmlFor={fechaId} className="text-xs">Fecha realizado</Label>
               <DateField id={fechaId} value={fecha} onChange={setFecha} />
@@ -150,9 +161,24 @@ function AlertRow({
                   id={kmId}
                   type="number"
                   min={0}
+                  required
                   placeholder="ej. 45000"
                   value={km}
                   onChange={(e) => setKm(e.target.value)}
+                  className="mt-1 h-8 text-sm"
+                />
+              </div>
+            )}
+            {alert.intervalo_km > 0 && (
+              <div>
+                <Label htmlFor={proximoId} className="text-xs">Próximo cambio a (km)</Label>
+                <Input
+                  id={proximoId}
+                  type="number"
+                  min={1}
+                  placeholder={km ? `Si se deja vacío: ${parseInt(km, 10) + alert.intervalo_km}` : "Opcional"}
+                  value={kmProximo}
+                  onChange={(e) => setKmProximo(e.target.value)}
                   className="mt-1 h-8 text-sm"
                 />
               </div>
@@ -183,13 +209,26 @@ function AlertRow({
   );
 }
 
-export function VehicleMaintenanceAlertsPanel({ vehicleId, placa, alerts, canLog }: Props) {
+export function VehicleMaintenanceAlertsPanel({ vehicleId, placa, alerts, sinRegistro = [], canLog }: Props) {
   const [mostrarOk, setMostrarOk] = useState(false);
 
   const activas  = alerts.filter((a) => a.nivel_alerta !== "OK");
   const okAlerts = alerts.filter((a) => a.nivel_alerta === "OK");
 
-  if (alerts.length === 0) return null;
+  if (alerts.length === 0 && sinRegistro.length === 0) return null;
+
+  /** Un ítem del plan sin registro se pinta con la misma fila: el formulario de «Registrar» es el mismo. */
+  const comoAlerta = (it: MaintenancePlanItem): MaintenanceAlert =>
+    ({
+      vehicle_id: vehicleId,
+      placa,
+      plan_item_id: it.id,
+      descripcion: it.descripcion,
+      categoria: it.categoria,
+      intervalo_km: it.intervalo_km,
+      intervalo_dias: it.intervalo_dias,
+      nivel_alerta: "OK",
+    }) as unknown as MaintenanceAlert;
 
   return (
     <Card>
@@ -204,10 +243,10 @@ export function VehicleMaintenanceAlertsPanel({ vehicleId, placa, alerts, canLog
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        {activas.length === 0 ? (
+        {alerts.length === 0 ? null : activas.length === 0 ? (
           <p className="text-sm text-green-700 flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4" />
-            Todo el plan está al día.
+            {sinRegistro.length > 0 ? "Lo que ya tiene registro está al día." : "Todo el plan está al día."}
           </p>
         ) : (
           activas.map((a) => (
@@ -218,6 +257,17 @@ export function VehicleMaintenanceAlertsPanel({ vehicleId, placa, alerts, canLog
               vehicleId={vehicleId}
             />
           ))
+        )}
+
+        {sinRegistro.length > 0 && (
+          <div className="space-y-2 pt-1">
+            <p className="text-sm font-medium">
+              Sin primer registro ({sinRegistro.length})
+            </p>
+            {sinRegistro.map((it) => (
+              <AlertRow key={it.id} alert={comoAlerta(it)} canLog={canLog} vehicleId={vehicleId} sinRegistro />
+            ))}
+          </div>
         )}
 
         {okAlerts.length > 0 && (

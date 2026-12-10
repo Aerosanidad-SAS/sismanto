@@ -12,7 +12,7 @@ import { auditar } from "@/lib/auditoria";
 import { CaptacionPdf, type CaptacionPdfDatos } from "@/lib/pdf/captacion";
 import { aTimestamptzColombia } from "@/lib/hora-colombia";
 import { limitesInstante } from "@/lib/fechas";
-import type { FilaInforme } from "@/lib/informes-captacion";
+import type { FilaInforme, FilaProcedimientoExterno } from "@/lib/informes-captacion";
 import { captacionSchema } from "@/lib/validations";
 import {
   CAMPOS_CONFIGURABLES,
@@ -22,6 +22,7 @@ import {
   filaSispro,
   puedeAdministrarCaptacion,
   puedeUsarCaptacion,
+  validarProcedimientos,
   type CaptacionParaSispro,
   type CatalogosSispro,
 } from "@/lib/captacion";
@@ -223,6 +224,10 @@ async function validarContraCatalogos(d: z.output<typeof captacionSchema>): Prom
   return null;
 }
 
+function mensajeProcedimientos(rechazados: string[]): string {
+  return `Procedimiento fuera del catálogo: ${rechazados.join(", ")}. Elige los de la lista del formulario.`;
+}
+
 function aFila(d: z.output<typeof captacionSchema>) {
   const mayus = (v: string | undefined) => (v ? v.replace(/\s+/g, " ").trim().toUpperCase() : null);
   return {
@@ -289,8 +294,10 @@ export async function crearCaptacion(datos: z.input<typeof captacionSchema>) {
   if (faltantes.length > 0) return { error: `Campo(s) obligatorio(s) sin llenar: ${faltantes.join(", ")}` };
   const errorCatalogo = await validarContraCatalogos(parsed.data);
   if (errorCatalogo) return { error: errorCatalogo };
+  const procedimientos = validarProcedimientos(parsed.data.procedimientos);
+  if (procedimientos.rechazados.length > 0) return { error: mensajeProcedimientos(procedimientos.rechazados) };
 
-  const fila = aFila(parsed.data);
+  const fila = aFila({ ...parsed.data, procedimientos: procedimientos.valores });
   if (new Date(fila.fecha_atencion).getTime() > Date.now() + 5 * 60_000) return { error: "La fecha de la atención no puede ser futura" };
 
   const supabase = createClient();
@@ -335,10 +342,21 @@ export async function actualizarCaptacion(id: number, datos: z.input<typeof capt
   if (faltantes.length > 0) return { error: `Campo(s) obligatorio(s) sin llenar: ${faltantes.join(", ")}` };
   const errorCatalogo = await validarContraCatalogos(parsed.data);
   if (errorCatalogo) return { error: errorCatalogo };
+  const { data: guardada, error: errorGuardada } = await createClient()
+    .from("captaciones_aeroportuarias")
+    .select("procedimientos")
+    .eq("id", idOk.data)
+    .maybeSingle();
+  if (errorGuardada) return { error: errorGuardada.message };
+  const procedimientos = validarProcedimientos(
+    parsed.data.procedimientos,
+    (guardada as unknown as { procedimientos: string[] | null } | null)?.procedimientos ?? []
+  );
+  if (procedimientos.rechazados.length > 0) return { error: mensajeProcedimientos(procedimientos.rechazados) };
 
   const { data, error } = await createClient()
     .from("captaciones_aeroportuarias")
-    .update({ ...aFila(parsed.data), updated_at: new Date().toISOString() } as never)
+    .update({ ...aFila({ ...parsed.data, procedimientos: procedimientos.valores }), updated_at: new Date().toISOString() } as never)
     .eq("id", idOk.data)
     .select("id");
   if (error) return { error: error.message };
@@ -428,20 +446,21 @@ const COLUMNAS_INFORME =
 
 /**
  * Captaciones activas de un rango de días de Bogotá (y un aeropuerto, si se da), con solo las columnas que usan los
- * informes, más el catálogo de aerolíneas activas en su orden de alta (el del formato PAE). Solo roles de captación.
+ * informes, más el catálogo de aerolíneas activas en su orden de alta (el del formato PAE) y, aparte, las líneas de los
+ * registros «solo procedimiento» (`externos`, migración 144), que no son pacientes. Solo roles de captación.
  */
 export async function getDatosInformeCaptacion(
   desde: string,
   hasta: string,
   aeropuerto?: string,
-): Promise<{ filas: FilaInforme[]; aerolineas: string[] } | { error: string }> {
+): Promise<{ filas: FilaInforme[]; aerolineas: string[]; externos: FilaProcedimientoExterno[] } | { error: string }> {
   if (!fechaIso.safeParse(desde).success || !fechaIso.safeParse(hasta).success) return { error: "Rango de fechas inválido" };
   if (desde > hasta) return { error: "La fecha inicial es posterior a la final" };
   if (!(await usuario())) return { error: "Sin permisos" };
 
   const s = createClient();
   const rango = limitesInstante(desde, hasta);
-  const [filas, aerolineas] = await Promise.all([
+  const [filas, aerolineas, externos] = await Promise.all([
     leerTodo<FilaInforme>((d, h) => {
       let q = s
         .from("captaciones_aeroportuarias")
@@ -453,8 +472,18 @@ export async function getDatosInformeCaptacion(
       return q.order("id", { ascending: true }).range(d, h);
     }),
     leerTodo<{ nombre: string }>((d, h) => s.from("airlines").select("nombre").eq("activo", true).order("id").range(d, h)),
+    leerTodo<FilaProcedimientoExterno>((d, h) => {
+      let q = s
+        .from("captacion_procedimientos")
+        .select("lote, procedimiento, cantidad, emergencia_tipo")
+        .eq("activo", true)
+        .gte("fecha_atencion", rango.desde)
+        .lt("fecha_atencion", rango.hastaExclusivo);
+      if (aeropuerto) q = q.eq("aeropuerto_atencion", aeropuerto.slice(0, 150));
+      return q.order("id", { ascending: true }).range(d, h);
+    }),
   ]);
-  return { filas, aerolineas: aerolineas.map((a) => a.nombre) };
+  return { filas, aerolineas: aerolineas.map((a) => a.nombre), externos };
 }
 
 // ─── PDF individual ─────────────────────────────────────────────────────────

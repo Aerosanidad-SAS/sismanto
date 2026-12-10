@@ -159,6 +159,22 @@ const MIGRATIONS: { name: string; file: string }[] = [
   { name: "133_user_profile_extra.sql",                    file: "scripts/migrations/133_user_profile_extra.sql" },
   { name: "134_servicio_opciones_soporte.sql",            file: "scripts/migrations/134_servicio_opciones_soporte.sql" },
   { name: "135_rbac_pacientes_valoraciones_por_servicio.sql", file: "scripts/migrations/135_rbac_pacientes_valoraciones_por_servicio.sql" },
+  { name: "136_usuario_tiene_historial.sql", file: "scripts/migrations/136_usuario_tiene_historial.sql" },
+  { name: "137_servicios_escritura_regulacion_por_centro.sql", file: "scripts/migrations/137_servicios_escritura_regulacion_por_centro.sql" },
+  { name: "138_resolver_solicitud_no_apto.sql", file: "scripts/migrations/138_resolver_solicitud_no_apto.sql" },
+  { name: "145_servicios_confirmacion.sql", file: "scripts/migrations/145_servicios_confirmacion.sql" },
+  { name: "139_mantenimiento_soporte.sql", file: "scripts/migrations/139_mantenimiento_soporte.sql" },
+  { name: "140_destornilladores_de_pala.sql", file: "scripts/migrations/140_destornilladores_de_pala.sql" },
+  { name: "141_solicitudes_asignacion_vehiculo.sql", file: "scripts/migrations/141_solicitudes_asignacion_vehiculo.sql" },
+  { name: "142_preoperacional_orden_frio_caliente.sql", file: "scripts/migrations/142_preoperacional_orden_frio_caliente.sql" },
+  { name: "143_servicios_notas_ubicacion.sql", file: "scripts/migrations/143_servicios_notas_ubicacion.sql" },
+  { name: "144_captacion_procedimientos.sql", file: "scripts/migrations/144_captacion_procedimientos.sql" },
+  { name: "146_proximo_cambio_km.sql", file: "scripts/migrations/146_proximo_cambio_km.sql" },
+  { name: "147_avisos_mantenimiento_por_tiempo.sql", file: "scripts/migrations/147_avisos_mantenimiento_por_tiempo.sql" },
+  { name: "148_servicios_indice_lista.sql", file: "scripts/migrations/148_servicios_indice_lista.sql" },
+  { name: "156_tipo_de_plan_por_vehiculo.sql", file: "scripts/migrations/156_tipo_de_plan_por_vehiculo.sql" },
+  { name: "157_bitacora_conductores.sql", file: "scripts/migrations/157_bitacora_conductores.sql" },
+  { name: "160_medico_auxiliar_servicios.sql", file: "scripts/migrations/160_medico_auxiliar_servicios.sql" },
 ];
 
 // ─── Env loading ──────────────────────────────────────────────────────────────

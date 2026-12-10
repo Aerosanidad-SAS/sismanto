@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getProfile } from "@/app/api/actions/auth";
 import { auditar } from "@/lib/auditoria";
 import { z } from "zod";
+import { errorKmCumplimiento } from "@/lib/plan-sin-registro";
 import type { MaintenanceAlert, MaintenancePlanItem } from "@/types";
 
 // ── Queries ──────────────────────────────────────────────────────────────────
@@ -49,19 +50,22 @@ export async function getAllAlerts(filters?: {
   return (data ?? []) as MaintenanceAlert[];
 }
 
-export async function getPlanItems(aplica_a?: string): Promise<MaintenancePlanItem[]> {
+/** Tareas del plan que le tocan a un vehículo. La regla vive en la vista vehicle_plan_items (migración 156). */
+export async function getPlanItems(vehicleId: string): Promise<MaintenancePlanItem[]> {
   const supabase = createClient();
-  let query = supabase
+  const { data: aplican } = await supabase
+    .from("vehicle_plan_items")
+    .select("plan_item_id")
+    .eq("vehicle_id", vehicleId);
+
+  const { data, error } = await supabase
     .from("maintenance_plan_items")
     .select("*")
-    .eq("activo", true)
+    .in("id", ((aplican ?? []) as { plan_item_id: number }[]).map((a) => a.plan_item_id))
     .order("intervalo_km")
     .order("intervalo_dias")
     .order("descripcion");
 
-  if (aplica_a) query = query.in("aplica_a", ["TODOS", aplica_a]);
-
-  const { data, error } = await query;
   if (error) return [];
   return (data ?? []) as MaintenancePlanItem[];
 }
@@ -73,6 +77,7 @@ const logSchema = z.object({
   plan_item_id: z.number().int().positive(),
   fecha_realizado: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   km_realizado: z.number().int().nonnegative().nullable().optional(),
+  km_proximo: z.number().int().positive().nullable().optional(),
   maintenance_record_id: z.number().int().positive().nullable().optional(),
   notas: z.string().max(500).nullable().optional(),
 });
@@ -90,6 +95,15 @@ export async function registrarCumplimiento(input: LogPlanItemInput) {
     return { error: "Sin permisos" };
 
   const supabase = createAdminClient();
+  const { data: item } = await (supabase as any)
+    .from("maintenance_plan_items")
+    .select("intervalo_km")
+    .eq("id", parsed.data.plan_item_id)
+    .maybeSingle();
+  if (!item) return { error: "No encontramos ese ítem del plan." };
+  const sinKm = errorKmCumplimiento(item.intervalo_km, parsed.data.km_realizado, parsed.data.km_proximo);
+  if (sinKm) return { error: sinKm };
+
   const { error } = await supabase.from("vehicle_maintenance_log").insert({
     ...parsed.data,
     registrado_por: profile.user_id,

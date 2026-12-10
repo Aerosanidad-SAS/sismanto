@@ -67,6 +67,8 @@ import { CierresTurnoConsulta } from "./cierres-turno-consulta";
 import { CombustibleForm } from "./combustible-form";
 import { SiniestroForm } from "./siniestro-form";
 import { DocumentosVehiculo } from "./documentos-vehiculo";
+import { PedirAsignacionVehiculo } from "./pedir-asignacion-vehiculo";
+import type { MiSolicitudAsignacion } from "@/app/api/actions/solicitudes-asignacion";
 import { alertNewService, useAutoRefresh } from "./use-auto-refresh";
 
 interface OvemPortalProps {
@@ -95,6 +97,8 @@ interface OvemPortalProps {
   ultimoKmPorVehiculo?: Record<string, number>;
   /** Lo que este conductor ya hizo hoy (el menú lo muestra); `at` es un instante ISO. */
   estadoHoy?: EstadoHoy | null;
+  /** Última solicitud de asignación de vehículo de hoy de este conductor. */
+  solicitudAsignacion?: MiSolicitudAsignacion | null;
 }
 
 export interface EstadoHoy {
@@ -178,6 +182,7 @@ export function OvemPortal({
   vehiculosDeHoy = SIN_VEHICULOS_DE_HOY,
   ultimoKmPorVehiculo = SIN_KM,
   estadoHoy = null,
+  solicitudAsignacion = null,
 }: OvemPortalProps) {
   const router = useRouter();
   const serviciosActivos = useMemo(
@@ -213,6 +218,10 @@ export function OvemPortal({
   /** Ya se intentó enviar con ítems sin responder: se resaltan. */
   const [resaltarPendientes, setResaltarPendientes] = useState(false);
   const [mostrarResumen, setMostrarResumen] = useState(false);
+  /** Número de km que el conductor confirmó pese al salto; cambiarlo obliga a confirmar otra vez. */
+  const [kmConfirmado, setKmConfirmado] = useState<number | null>(null);
+  /** Salto que detectó el servidor con un último km más reciente que el de esta pantalla. */
+  const [saltoServidor, setSaltoServidor] = useState<{ km: number; mensaje: string } | null>(null);
   /** Preoperacional de hoy ya enviado: habilita el paso opcional de las 4 fotos del vehículo. */
   const [dailyCheckId, setDailyCheckId] = useState<number | null>(null);
   const [fotosPreop, setFotosPreop] = useState<FotosVehiculoType>({});
@@ -297,6 +306,9 @@ export function OvemPortal({
 
   /* ─── Carga del preoperacional de hoy + borrador local (MOV-04) ─── */
   useEffect(() => {
+    // A jump confirmed for one vehicle must never count for another.
+    setKmConfirmado(null);
+    setSaltoServidor(null);
     if (!vehicleId || flow !== "preoperacional") {
       setDailyCheckDone(false);
       setDailyCheckId(null);
@@ -425,7 +437,10 @@ export function OvemPortal({
     return esperada !== undefined && r?.estado === "OK" && r.cantidadOk !== undefined && r.cantidadOk < esperada;
   });
   const kmNumero = parseKilometraje(km);
-  const avisoKm = evaluarKilometraje(kmNumero, ultimoKm).mensaje;
+  const evaluacionKm = evaluarKilometraje(kmNumero, ultimoKm);
+  const avisoKm = evaluacionKm.mensaje;
+  const avisoSalto =
+    saltoServidor && saltoServidor.km === kmNumero ? saltoServidor.mensaje : evaluacionKm.nivel === "salto" ? avisoKm : null;
   const fallasResumen = checklistFiltrado.filter((it) => checkItemsState[it.id]?.estado === "FALLA");
 
   /** Primer paso del envío: valida y abre el resumen; no guarda nada todavía. */
@@ -499,13 +514,18 @@ export function OvemPortal({
         fecha: hoy,
         kilometrajeInicial: kmNumero,
         kilometrajeFinal: kmNumero,
+        saltoKmConfirmado: kmConfirmado ?? undefined,
         observaciones: observaciones || undefined,
         items,
       });
-      if (result?.error) setError(result.error);
+      if (result && "saltoKm" in result && result.saltoKm) {
+        setSaltoServidor({ km: kmNumero, mensaje: result.saltoKm });
+        setMostrarResumen(true);
+      } else if (result?.error) setError(result.error);
       else {
         const avisoServidor = result?.hallazgos?.mensaje;
-        if (avisoServidor && (result?.hallazgos?.criticos ?? 0) > 0) setError(`Checklist guardado. ${avisoServidor}`);
+        // Crítico, o algo que marcó no quedó registrado como novedad: se muestra como aviso, no como éxito en verde.
+        if (avisoServidor && ((result?.hallazgos?.criticos ?? 0) > 0 || result?.hallazgos?.registroIncompleto)) setError(`Checklist guardado. ${avisoServidor}`);
         else setSuccess(avisoServidor ? `Checklist guardado. ${avisoServidor}` : "Checklist completado correctamente");
         setDailyCheckDone(true);
         const dcId = result?.dailyCheckId ?? null;
@@ -526,7 +546,10 @@ export function OvemPortal({
           setFotosPreop((prev) => ({ ...prev, ...nuevasFotos }));
           setFotosSeleccionadas({});
           if (fallos > 0) {
-            setError(`El checklist se guardó, pero ${fallos} foto${fallos === 1 ? "" : "s"} no se pudo subir. Vuelve a intentarlo abajo.`);
+            // Se suma al aviso anterior en vez de reemplazarlo: si el checklist trajo un aviso crítico («llama ya a Regulación»)
+            // no puede desaparecer porque además falló una foto.
+            const avisoFotos = `El checklist se guardó, pero ${fallos} foto${fallos === 1 ? "" : "s"} no se pudo subir. Vuelve a intentarlo abajo.`;
+            setError((previo) => (previo ? `${previo} ${avisoFotos}` : avisoFotos));
           }
         }
         // Lo enviado pasa a ser la base: ya no hay cambios pendientes ni borrador.
@@ -746,7 +769,7 @@ export function OvemPortal({
       {flow === "servicios" && (
         <>
           {barraActualizacion}
-          <MisServicios servicios={servicios as any} modoAdmin={viewerRole !== "OVEM"} />
+          <MisServicios servicios={servicios as any} modoAdmin={viewerRole !== "OVEM"} portalOvem />
         </>
       )}
 
@@ -786,6 +809,15 @@ export function OvemPortal({
             </Select>
           </CardContent>
         </Card>
+      )}
+
+      {viewerRole === "OVEM" && flow === "preoperacional" && vehicleId && selectedVehicle && (
+        <PedirAsignacionVehiculo
+          vehicleId={vehicleId}
+          placa={selectedVehicle.placa}
+          asignadoHoy={vehiculosDeHoy.includes(vehicleId)}
+          solicitud={solicitudAsignacion}
+        />
       )}
 
       {vehicleId && selectedVehicle && flow === "preoperacional" && (
@@ -1079,16 +1111,27 @@ export function OvemPortal({
                 </ul>
               </div>
             )}
-            {avisoKm && (
-              <p className="rounded border border-warning bg-warning-soft p-2 text-sm text-warning-foreground">
-                Kilometraje: {avisoKm}
-              </p>
+            {(avisoSalto ?? avisoKm) && (
+              <div className="space-y-2 rounded border border-warning bg-warning-soft p-2 text-sm text-warning-foreground">
+                <p>Kilometraje: {avisoSalto ?? avisoKm}</p>
+                {avisoSalto && (
+                  <label className="flex min-h-11 items-center gap-3 font-medium">
+                    <input
+                      type="checkbox"
+                      className="h-5 w-5 shrink-0"
+                      checked={kmConfirmado === kmNumero}
+                      onChange={(e) => setKmConfirmado(e.target.checked ? (kmNumero ?? null) : null)}
+                    />
+                    Revisé el tablero: son {kmNumero?.toLocaleString("es-CO")} km
+                  </label>
+                )}
+              </div>
             )}
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button type="button" variant="outline" className="min-h-11" onClick={() => setMostrarResumen(false)}>
                 Seguir revisando
               </Button>
-              <Button type="button" className="min-h-11" onClick={handleSubmitChecklist}>
+              <Button type="button" className="min-h-11" onClick={handleSubmitChecklist} disabled={Boolean(avisoSalto) && kmConfirmado !== kmNumero}>
                 {dailyCheckDone ? "Actualizar checklist" : "Enviar checklist"}
               </Button>
             </div>

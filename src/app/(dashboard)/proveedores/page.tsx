@@ -1,13 +1,16 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { getProfile } from "@/app/api/actions/auth";
+import { requireRole } from "@/app/api/actions/auth";
+import { rolesDeRuta } from "@/lib/navegacion";
 import { getDirectorioProveedores } from "@/app/api/actions/directorios";
 import { PrestadoresDirectorio } from "@/components/proveedores/prestadores-directorio";
 import { puedeEditarPrestadores } from "@/lib/prestadores";
+import { puedeExportar } from "@/lib/exportar-listado";
 
 export const metadata = { title: "Proveedores" };
 
 export default async function ProveedoresPage() {
-  const [proveedores, profile] = await Promise.all([getDirectorioProveedores(), getProfile()]);
+  const profile = await requireRole(rolesDeRuta("/proveedores"));
+  const proveedores = await getDirectorioProveedores();
   return (
     <div className="space-y-8">
       <div>
@@ -16,7 +19,11 @@ export default async function ProveedoresPage() {
       </div>
       <Card>
         <CardContent className="pt-6">
-          <PrestadoresDirectorio filas={proveedores} puedeEditar={puedeEditarPrestadores(profile?.role_codigo)} />
+          <PrestadoresDirectorio
+            filas={proveedores}
+            puedeEditar={puedeEditarPrestadores(profile?.role_codigo)}
+            puedeExportar={puedeExportar(profile?.role_codigo, "proveedores")}
+          />
         </CardContent>
       </Card>
     </div>

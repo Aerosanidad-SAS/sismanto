@@ -59,6 +59,15 @@ export function evaluarKilometraje(km: number | undefined, ultimo: number | null
   return { nivel: "ok", mensaje: null };
 }
 
+/**
+ * Mensaje si el salto de km exige una confirmación que aún no se dio. Se confirma el NÚMERO exacto: si el conductor lo
+ * cambia, hay que confirmar de nuevo. La usa el servidor para que un cliente viejo o sin el último km no se la salte.
+ */
+export function faltaConfirmarSalto(km: number, ultimo: number | null | undefined, kmConfirmado?: number): string | null {
+  const evaluacion = evaluarKilometraje(km, ultimo);
+  return evaluacion.nivel === "salto" && kmConfirmado !== km ? evaluacion.mensaje : null;
+}
+
 export interface ResumenRespuestas {
   total: number;
   ok: number;

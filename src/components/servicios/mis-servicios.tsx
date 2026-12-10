@@ -2,12 +2,18 @@
 
 import { Fragment, useState } from "react";
 import { useRouter } from "next/navigation";
-import { marcarPasoServicio, cambiarEtapaServicio } from "@/app/api/actions/servicios-medicos";
-import { estadoOperativo, pasosPorTipo, type CampoPasoServicio } from "@/lib/estado-servicio";
+import { marcarPasoServicio, cambiarEtapaServicio, devolverPasoServicio, getDetalleServicioTripulacion } from "@/app/api/actions/servicios-medicos";
+import { textoParada } from "@/lib/servicio-detalle";
+import { estadoOperativo, pasoADevolver, pasosPorTipo, type CampoPasoServicio } from "@/lib/estado-servicio";
+import { porConfirmar } from "@/lib/servicios-confirmacion";
+import { errorDeCambioEtapa, MOTIVO_MAX, MOTIVO_MIN } from "@/lib/servicios-etapas";
+import { hoyBogota } from "@/lib/fechas";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { MapPin, CheckCircle2, Circle, Clock, Navigation } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { Undo2, MapPin, CheckCircle2, Circle, Clock, Navigation, ChevronDown, ChevronUp, Ban } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { camposFaltantesParaFinalizar } from "@/lib/servicio-campos-requeridos";
 
 interface ServicioAsignado {
   id: number;
@@ -22,6 +28,9 @@ interface ServicioAsignado {
   direccion_destino: string | null;
   /** Cuándo está programado el servicio (instante ISO); puede faltar en servicios sin hora. */
   fecha_hora_programacion?: string | null;
+  vehicle_id?: string | null;
+  /** Cuándo confirmó Regulación la asignación (#383); null = por confirmar. */
+  confirmado_at?: string | null;
   fecha_hora_inicio_desplazamiento: string | null;
   fecha_hora_llegada_origen: string | null;
   fecha_hora_salida_origen: string | null;
@@ -34,12 +43,23 @@ interface MisServiciosProps {
   servicios: ServicioAsignado[];
   /** El Administrador ve todos los servicios activos (no solo los suyos) y lo que marque queda a su nombre. */
   modoAdmin?: boolean;
+  /** Vista del portal OVEM. Fuera de él (y sin `modoAdmin`) quien mira es Médico o Auxiliar y puede marcar FALLIDO. */
+  portalOvem?: boolean;
+  /** Campos requeridos para finalizar, por tipo de servicio (Configuración → Campos requeridos). */
+  requeridos?: Record<string, string[]>;
 }
 
 /** Paso pendiente de confirmar: los que abren o cierran una etapa piden un segundo toque. */
 interface Confirmacion {
   servicioId: number;
   clave: string;
+}
+
+/** Paciente y diagnóstico de un servicio, cargados al abrir su detalle (ver `getDetalleServicioTripulacion`). */
+interface DetalleServicio {
+  cargando: boolean;
+  error?: string;
+  datos?: { nombre: string; cedula: string; diagnostico: string; notas: string };
 }
 
 const MENSAJE_SIN_CONEXION =
@@ -96,12 +116,31 @@ function EnlaceRuta({ href, parada }: { href: string | null; parada: string }) {
   );
 }
 
-export function MisServicios({ servicios, modoAdmin = false }: MisServiciosProps) {
+export function MisServicios({ servicios, modoAdmin = false, portalOvem = false, requeridos = {} }: MisServiciosProps) {
   const router = useRouter();
   const [loadingId, setLoadingId] = useState<number | null>(null);
   /** El error vive pegado a la tarjeta que falló, no arriba de la lista (fuera de pantalla en el celular). */
   const [error, setError] = useState<{ servicioId: number; mensaje: string } | null>(null);
   const [confirmar, setConfirmar] = useState<Confirmacion | null>(null);
+  /** Servicio con el detalle abierto (uno a la vez: en el celular dos abiertos empujan los botones fuera de pantalla). */
+  const [abierto, setAbierto] = useState<number | null>(null);
+  const [detalles, setDetalles] = useState<Record<number, DetalleServicio>>({});
+
+  const alternarDetalle = async (id: number) => {
+    if (abierto === id) {
+      setAbierto(null);
+      return;
+    }
+    setAbierto(id);
+    if (detalles[id]?.datos) return;
+    setDetalles((d) => ({ ...d, [id]: { cargando: true } }));
+    try {
+      const r = await getDetalleServicioTripulacion(id);
+      setDetalles((d) => ({ ...d, [id]: "error" in r ? { cargando: false, error: r.error } : { cargando: false, datos: r } }));
+    } catch {
+      setDetalles((d) => ({ ...d, [id]: { cargando: false, error: MENSAJE_SIN_CONEXION } }));
+    }
+  };
 
   const activos = servicios.filter((s) => s.etapa === "PROGRAMADO" || s.etapa === "CURSO");
 
@@ -121,6 +160,27 @@ export function MisServicios({ servicios, modoAdmin = false }: MisServiciosProps
     }
   };
 
+  /** Servicio cuyo «volver al paso anterior» está abierto, con el motivo que se está escribiendo. */
+  const [devolviendo, setDevolviendo] = useState<{ servicioId: number; motivo: string } | null>(null);
+
+  const devolverPaso = (s: ServicioAsignado, motivo: string) =>
+    ejecutar(s, async () => {
+      const r = await devolverPasoServicio(s.id, s.etapa, motivo);
+      if (!r?.error) setDevolviendo(null);
+      return r;
+    });
+
+  /** Servicio cuyo «No se pudo atender» está abierto, con el motivo que se está escribiendo. */
+  const [fallando, setFallando] = useState<{ servicioId: number; motivo: string } | null>(null);
+  const puedeMarcarFallido = !modoAdmin && !portalOvem;
+
+  const marcarFallido = (s: ServicioAsignado, motivo: string) =>
+    ejecutar(s, async () => {
+      const r = await cambiarEtapaServicio(s.id, s.etapa, "FALLIDO", motivo);
+      if (!r?.error) setFallando(null);
+      return r;
+    });
+
   const avanzarPaso = (s: ServicioAsignado, campo: CampoPasoServicio, etapaNueva?: string) =>
     ejecutar(s, () => marcarPasoServicio(s.id, s.etapa, campo, etapaNueva));
 
@@ -130,10 +190,15 @@ export function MisServicios({ servicios, modoAdmin = false }: MisServiciosProps
   if (activos.length === 0) {
     return (
       <Card>
-        <CardContent className="py-8">
-          <p className="text-center text-muted-foreground">
-            {modoAdmin ? "No hay servicios programados ni en curso en este momento." : "No tienes servicios asignados en este momento."}
-          </p>
+        <CardContent className="px-4 py-3 text-sm text-muted-foreground">
+          {modoAdmin ? (
+            "No hay servicios programados ni en curso en este momento."
+          ) : (
+            // Los servicios llegan por la tripulación del móvil (migración 053): si Regulación no te armó en el móvil, no aparece nada.
+            <>
+              No tienes servicios asignados. ¿Esperabas uno? Pídele a Regulación que revise la tripulación del móvil de hoy.
+            </>
+          )}
         </CardContent>
       </Card>
     );
@@ -193,6 +258,8 @@ export function MisServicios({ servicios, modoAdmin = false }: MisServiciosProps
         const siguientePaso = pasos.find((p) => !s[p.campo]);
         const errorDeEsta = error?.servicioId === s.id ? error.mensaje : null;
         const cuando = programacionTexto(s.fecha_hora_programacion);
+        // Médico y auxiliar ven solo lo que les toca a ellos; lo de Regulación u OVEM no es suyo para resolver.
+        const faltan = puedeMarcarFallido ? camposFaltantesParaFinalizar(s.tipo_servicio, s, requeridos[s.tipo_servicio] ?? [], "TRIPULACION") : [];
 
         return (
           <Card key={s.id}>
@@ -240,20 +307,66 @@ export function MisServicios({ servicios, modoAdmin = false }: MisServiciosProps
                   })}
                 </div>
               )}
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
+              <button
+                type="button"
+                onClick={() => alternarDetalle(s.id)}
+                aria-expanded={abierto === s.id}
+                aria-controls={`detalle-servicio-${s.id}`}
+                className="flex min-h-11 w-full items-start justify-between gap-2 rounded-md text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <span className="min-w-0">
                   <CardTitle className="text-base">{s.tipo_servicio}</CardTitle>
+                  {porConfirmar(s, hoyBogota()) && (
+                    <span className="mt-1 inline-block rounded-full border border-amber-400 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900">
+                      Por confirmar
+                    </span>
+                  )}
                   {cuando && (
-                    <p suppressHydrationWarning className="mt-1 flex items-center gap-1 text-base font-semibold text-foreground">
+                    <span suppressHydrationWarning className="mt-1 flex items-center gap-1 text-base font-semibold text-foreground">
                       <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
                       {cuando}
-                    </p>
+                    </span>
                   )}
-                  <p className="text-sm text-muted-foreground truncate">{s.nombre_completo}</p>
-                </div>
-              </div>
+                  <span className="block truncate text-sm text-muted-foreground">{s.nombre_completo}</span>
+                  <span className="mt-1 block text-sm font-medium text-primary">
+                    {abierto === s.id ? "Ocultar paciente y diagnóstico" : "Ver paciente y diagnóstico"}
+                  </span>
+                </span>
+                {abierto === s.id ? (
+                  <ChevronUp className="mt-1 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="mt-1 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                )}
+              </button>
             </CardHeader>
             <CardContent className="space-y-4">
+              {abierto === s.id && (
+                <div id={`detalle-servicio-${s.id}`} className="space-y-2 rounded-md border bg-muted/40 p-3 text-sm">
+                  {detalles[s.id]?.cargando && <p className="text-muted-foreground">Cargando…</p>}
+                  {detalles[s.id]?.error && (
+                    <p role="alert" className="text-destructive">
+                      {detalles[s.id]?.error}
+                    </p>
+                  )}
+                  {detalles[s.id]?.datos && (
+                    <dl className="space-y-1 [overflow-wrap:anywhere]">
+                      {(
+                        [
+                          ["Paciente", detalles[s.id]!.datos!.nombre],
+                          ["Cédula", detalles[s.id]!.datos!.cedula],
+                          ["Diagnóstico", detalles[s.id]!.datos!.diagnostico],
+                          ["Notas de ubicación", detalles[s.id]!.datos!.notas],
+                        ] as const
+                      ).map(([rotulo, valor]) => (
+                        <div key={rotulo}>
+                          <dt className="inline text-muted-foreground">{rotulo}: </dt>
+                          <dd className="inline">{valor || <span className="text-muted-foreground">Sin registrar</span>}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                </div>
+              )}
               {(s.ciudad_origen || s.direccion_origen || s.ciudad_destino || s.direccion_destino) && (
                 <div className="space-y-2 text-sm">
                   {(
@@ -270,13 +383,23 @@ export function MisServicios({ servicios, modoAdmin = false }: MisServiciosProps
                           <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                           <p className="[overflow-wrap:anywhere]">
                             <span className="text-muted-foreground">{p.rotulo}: </span>
-                            {p.dir || p.ciudad}
+                            {textoParada(p.dir, p.ciudad)}
+                            {!p.dir && (
+                              <span className="ml-1 rounded bg-warning-soft px-1 text-warning-foreground">sin dirección: pídela a Regulación</span>
+                            )}
                           </p>
                         </div>
                         <EnlaceRuta href={urlRuta(p.dir, p.ciudad)} parada={p.rotulo.toLowerCase()} />
                       </div>
                     ))}
                 </div>
+              )}
+
+              {faltan.length > 0 && (
+                <p className="rounded-md border border-warning bg-warning-soft p-3 text-sm text-warning-foreground">
+                  <span className="font-semibold">Falta: {faltan.join(", ")}.</span> Sin esto el servicio no se puede finalizar.
+                  Complétalo con «Editar servicio» en la lista de servicios.
+                </p>
               )}
 
               {pasos.length > 0 ? (
@@ -325,6 +448,107 @@ export function MisServicios({ servicios, modoAdmin = false }: MisServiciosProps
                     boton(s, "finalizar", "Finalizar atención", true, () => avanzarEtapa(s, "FINALIZADO"))}
                 </div>
               )}
+
+              {(() => {
+                const atras = pasoADevolver(s);
+                if (!atras) return null;
+                const abierto = devolviendo?.servicioId === s.id;
+                if (!abierto) {
+                  return (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="h-auto w-full gap-2 py-3 text-muted-foreground"
+                      onClick={() => setDevolviendo({ servicioId: s.id, motivo: "" })}
+                    >
+                      <Undo2 className="h-4 w-4" aria-hidden="true" /> Me equivoqué: volver al paso anterior
+                    </Button>
+                  );
+                }
+                const ocupado = loadingId === s.id;
+                const motivo = devolviendo?.motivo ?? "";
+                return (
+                  <div className="space-y-2 rounded-md border p-3" role="group" aria-label="Volver al paso anterior">
+                    <p className="text-sm font-medium">
+                      {atras.hito ? `Se borra «${atras.hito}»` : "El servicio vuelve a programado"}
+                      {atras.hito && atras.etapaNueva ? " y el servicio vuelve a programado" : ""}. Cuéntanos qué pasó:
+                    </p>
+                    <Textarea
+                      value={motivo}
+                      onChange={(e) => setDevolviendo({ servicioId: s.id, motivo: e.target.value })}
+                      placeholder="Ej: toqué el botón sin querer"
+                      rows={2}
+                      autoFocus
+                    />
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button
+                        type="button"
+                        className="h-auto py-3"
+                        disabled={ocupado || motivo.trim().length < 5}
+                        onClick={() => devolverPaso(s, motivo)}
+                      >
+                        {ocupado ? "Guardando..." : "Volver atrás"}
+                      </Button>
+                      <Button type="button" variant="outline" className="h-auto py-3" disabled={ocupado} onClick={() => setDevolviendo(null)}>
+                        Cancelar
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {puedeMarcarFallido &&
+                (() => {
+                  if (fallando?.servicioId !== s.id) {
+                    return (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="h-auto w-full gap-2 py-3"
+                        disabled={loadingId === s.id}
+                        onClick={() => {
+                          setConfirmar(null);
+                          setFallando({ servicioId: s.id, motivo: "" });
+                        }}
+                      >
+                        <Ban className="h-4 w-4" aria-hidden="true" /> No se pudo atender
+                      </Button>
+                    );
+                  }
+                  const ocupado = loadingId === s.id;
+                  // Mismas reglas que aplica el servidor (el rol no cambia el límite del motivo).
+                  const falta = errorDeCambioEtapa(s.etapa, "FALLIDO", null, fallando.motivo);
+                  return (
+                    <div className="space-y-2 rounded-md border p-3" role="group" aria-label="No se pudo atender">
+                      <label htmlFor={`motivo-fallido-${s.id}`} className="block text-sm font-medium">
+                        El servicio quedará como FALLIDO y saldrá de tu lista. Cuéntanos por qué (mínimo {MOTIVO_MIN} caracteres):
+                      </label>
+                      <Textarea
+                        id={`motivo-fallido-${s.id}`}
+                        value={fallando.motivo}
+                        onChange={(e) => setFallando({ servicioId: s.id, motivo: e.target.value })}
+                        placeholder="Ej: no había nadie en la dirección"
+                        maxLength={MOTIVO_MAX}
+                        rows={2}
+                        autoFocus
+                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          className="h-auto py-3"
+                          disabled={ocupado || falta !== null}
+                          onClick={() => marcarFallido(s, fallando.motivo.trim())}
+                        >
+                          {ocupado ? "Guardando..." : "Marcar fallido"}
+                        </Button>
+                        <Button type="button" variant="outline" className="h-auto py-3" disabled={ocupado} onClick={() => setFallando(null)}>
+                          Cancelar
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })()}
 
               {errorDeEsta && (
                 <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">

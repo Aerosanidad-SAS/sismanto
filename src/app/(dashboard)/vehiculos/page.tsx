@@ -1,10 +1,12 @@
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { VehiculosTablaExpandible } from "@/components/vehiculos/vehiculos-tabla-expandible";
-import { getProfile } from "@/app/api/actions/auth";
+import { requireRole } from "@/app/api/actions/auth";
+import { rolesDeRuta } from "@/lib/navegacion";
 import { centroVisible, puedeCambiarEstadoOperativoVehiculo } from "@/lib/auth-utils";
 import { AlertasHojaDeVida } from "@/components/vehiculos/alertas-hoja-de-vida";
 import { hoyBogota } from "@/lib/fechas";
+import { puedeExportar } from "@/lib/exportar-listado";
 
 export const metadata = { title: "Vehículos" };
 
@@ -32,7 +34,7 @@ async function contarCostosEstimados(): Promise<number> {
 }
 
 export default async function VehiculosPage() {
-  const profile = await getProfile();
+  const profile = await requireRole(rolesDeRuta("/vehiculos"));
   const [vehicles, estimados] = await Promise.all([getVehicles(centroVisible(profile)?.codigo ?? null), contarCostosEstimados()]);
   const puedeEditarEstado = puedeCambiarEstadoOperativoVehiculo(profile?.role_codigo);
 
@@ -60,7 +62,11 @@ export default async function VehiculosPage() {
               ? " Si su rol lo permite, pulse el estado (OPERATIVO / FDS) para alternarlo."
               : ""}
           </p>
-          <VehiculosTablaExpandible vehicles={vehicles} puedeEditarEstado={puedeEditarEstado} />
+          <VehiculosTablaExpandible
+            vehicles={vehicles}
+            puedeEditarEstado={puedeEditarEstado}
+            puedeExportar={puedeExportar(profile?.role_codigo, "vehiculos")}
+          />
         </CardContent>
       </Card>
     </div>

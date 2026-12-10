@@ -1,15 +1,17 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { getDirectorioClientes } from "@/app/api/actions/directorios";
 import { getClientes } from "@/app/api/actions/clientes";
-import { getProfile } from "@/app/api/actions/auth";
+import { requireRole } from "@/app/api/actions/auth";
+import { rolesDeRuta } from "@/lib/navegacion";
 import { DirectorioTabla } from "@/components/directorio/directorio-tabla";
 import { ClientesTab, type ClienteRow } from "@/components/configuracion/clientes-tab";
 import { puedeDesactivarCliente, puedeEscribirClientes } from "@/lib/clientes-reglas";
+import { puedeExportar } from "@/lib/exportar-listado";
 
 export const metadata = { title: "Clientes" };
 
 export default async function ClientesPage() {
-  const profile = await getProfile();
+  const profile = await requireRole(rolesDeRuta("/clientes"));
   // Quien puede registrar y editar (Admin, Analista y Regulación, como en SISRES) ve la tabla con acciones; el resto,
   // el directorio de consulta.
   const puedeEscribir = puedeEscribirClientes(profile?.role_codigo);
@@ -25,7 +27,11 @@ export default async function ClientesPage() {
       <Card>
         <CardContent className="pt-6">
           {puedeEscribir ? (
-            <ClientesTab clientes={clientes as ClienteRow[]} puedeEliminar={puedeDesactivarCliente(profile?.role_codigo)} />
+            <ClientesTab
+              clientes={clientes as ClienteRow[]}
+              puedeEliminar={puedeDesactivarCliente(profile?.role_codigo)}
+              puedeExportar={puedeExportar(profile?.role_codigo, "clientes")}
+            />
           ) : (
             <DirectorioTabla
               filas={clientes as Record<string, string | number | null>[]}

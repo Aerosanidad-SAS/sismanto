@@ -6,7 +6,8 @@ import { getProfile } from "@/app/api/actions/auth";
 import { centroVisible } from "@/lib/auth-utils";
 import { leerTodo } from "@/lib/leer-todo";
 import { prefijoCiudad } from "@/lib/servicios-lista";
-import { condicionServiciosDeCentro } from "@/lib/servicios-centro";
+import { esDuracionValida } from "@/lib/duracion-valida";
+import { condicionServiciosVisibles } from "@/lib/servicios-centro-servidor";
 
 export interface EstadisticasServicios {
   total: number;
@@ -36,6 +37,8 @@ export async function getEstadisticasServicios(ciudad?: string): Promise<Estadis
         "etapa, tipo_servicio, fecha_hora_registro, ciudad_origen, oportunidad_atencion, tiempo_total_origen, tiempo_espera_destino, tiempo_total"
       )
       .gte("fecha_hora_registro", desdeIso)
+      // Hay registros históricos con día y mes invertidos que caen en el futuro.
+      .lte("fecha_hora_registro", new Date().toISOString())
       .is("cierre_automatico_at", null); // cierres de limpieza: horas asignadas, fuera de las estadísticas
     return (prefijo ? base.ilike("ciudad_registro", `${prefijo}%`) : base).order("id").range(d, h);
   });
@@ -59,10 +62,10 @@ export async function getEstadisticasServicios(ciudad?: string): Promise<Estadis
 
     if (s.ciudad_origen) porCiudadMap.set(s.ciudad_origen, (porCiudadMap.get(s.ciudad_origen) ?? 0) + 1);
 
-    if (s.oportunidad_atencion != null) { sumas.oportunidad += Number(s.oportunidad_atencion); sumas.nOportunidad++; }
-    if (s.tiempo_total_origen != null) { sumas.origen += Number(s.tiempo_total_origen); sumas.nOrigen++; }
-    if (s.tiempo_espera_destino != null) { sumas.destino += Number(s.tiempo_espera_destino); sumas.nDestino++; }
-    if (s.tiempo_total != null) { sumas.total += Number(s.tiempo_total); sumas.nTotal++; }
+    if (esDuracionValida(s.oportunidad_atencion)) { sumas.oportunidad += Number(s.oportunidad_atencion); sumas.nOportunidad++; }
+    if (esDuracionValida(s.tiempo_total_origen)) { sumas.origen += Number(s.tiempo_total_origen); sumas.nOrigen++; }
+    if (esDuracionValida(s.tiempo_espera_destino)) { sumas.destino += Number(s.tiempo_espera_destino); sumas.nDestino++; }
+    if (esDuracionValida(s.tiempo_total)) { sumas.total += Number(s.tiempo_total); sumas.nTotal++; }
   }
 
   const prom = (suma: number, n: number) => (n > 0 ? Math.round((suma / n) * 10) / 10 : 0);
@@ -118,7 +121,10 @@ export async function getEstadisticasServiciosPorCiudad(params?: {
   } else {
     ({ desde: desdeIso, hastaExclusivo: hastaExclusivoIso } = limitesInstante(sumarMeses(hoy, -6), hoy));
   }
-  const hace30dias = Date.parse(limitesInstante(sumarDias(hoy, -30), hoy).desde);
+  const { desde: desde30, hastaExclusivo: manana } = limitesInstante(sumarDias(hoy, -30), hoy);
+  const hace30dias = Date.parse(desde30);
+  // Un `hasta` futuro no debe contar registros con fecha futura.
+  if (Date.parse(hastaExclusivoIso) > Date.parse(manana)) hastaExclusivoIso = manana;
 
   const filas = await leerTodo((d, h) =>
     supabase
@@ -144,7 +150,7 @@ export async function getEstadisticasServiciosPorCiudad(params?: {
       porMesMap.set(mes, (porMesMap.get(mes) ?? 0) + 1);
     }
 
-    const tiempos = ultimos30.filter((s) => s.tiempo_total != null).map((s) => Number(s.tiempo_total));
+    const tiempos = ultimos30.filter((s) => esDuracionValida(s.tiempo_total)).map((s) => Number(s.tiempo_total));
     const tiempoTotalPromedio = tiempos.length > 0 ? Math.round((tiempos.reduce((a, b) => a + b, 0) / tiempos.length) * 10) / 10 : 0;
 
     return {
@@ -282,6 +288,7 @@ export async function getResumenOperativoDiario(params: {
   // Mismo alcance que la lista de servicios: Regulación cuenta lo de su centro,
   // si no, el resumen muestra cifras de servicios que ni puede abrir.
   const centro = centroVisible(await getProfile());
+  const condicionCentro = centro ? await condicionServiciosVisibles(centro.id, centro.codigo) : null;
   const filas = await leerTodo((d, h) => {
     let query = supabase
       .from("medical_services")
@@ -289,7 +296,7 @@ export async function getResumenOperativoDiario(params: {
       .gte("fecha_hora_registro", desdeIso)
       .lt("fecha_hora_registro", hastaExclusivoIso)
       .is("cierre_automatico_at", null);
-    if (centro) query = query.or(condicionServiciosDeCentro(centro));
+    if (condicionCentro) query = query.or(condicionCentro);
     return query.order("id").range(d, h);
   });
 

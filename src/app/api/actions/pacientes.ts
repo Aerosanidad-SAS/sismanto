@@ -18,6 +18,7 @@ import {
   condicionOrPalabra,
   palabrasBusquedaPacientes,
 } from "@/lib/pacientes-lista";
+import { esPaginaFueraDeRango, mensajeErrorLista } from "@/lib/errores-lista";
 
 /**
  * Una página de pacientes activos (100) con búsqueda en el servidor. Antes se
@@ -39,7 +40,8 @@ export async function buscarPacientes(q: string, pagina: number) {
     query = query.or(condicionOrPalabra(COLUMNAS_BUSQUEDA_PACIENTES, palabra));
   }
   const { data, count, error } = await query;
-  if (error) return { pacientes: [], total: 0, error: error.message as string };
+  if (esPaginaFueraDeRango(pagina, data?.length ?? 0, error)) return { pacientes: [], total: count ?? 0, fueraDeRango: true };
+  if (error) return { pacientes: [], total: 0, error: mensajeErrorLista(error) };
   return { pacientes: data ?? [], total: count ?? 0 };
 }
 
@@ -149,6 +151,9 @@ export async function crearPaciente(formData: PatientFormData) {
     })
     .select()
     .single();
+  // El chequeo de arriba solo ve los pacientes que el usuario puede leer (migración 135). Si la cédula existe pero es de
+  // otra ciudad, la restricción única de la base lo atrapa aquí, y el mensaje crudo no le dice nada útil al regulador.
+  if (error?.code === "23505") return { error: "Ya existe un paciente con ese documento" };
   if (error) return { error: error.message };
   // Se identifica por id, no por cédula ni nombre: la bitácora no debe copiar datos personales.
   await auditar("INSERTAR", "pacientes", data.id, "Paciente creado");

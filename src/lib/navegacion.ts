@@ -35,6 +35,7 @@ import {
   Trash2,
   Headset,
   LifeBuoy,
+  CalendarClock,
 } from "lucide-react";
 import type { UserRole } from "@/lib/auth-utils";
 
@@ -48,6 +49,19 @@ export type NavItem = {
   roles: UserRole[];
   hint: string;
 };
+
+/**
+ * Roles que el menú le da a una ruta. Las páginas lo usan en `requireRole(...)` para que lo que el menú oculta tampoco
+ * se abra escribiendo la URL (una sola lista, no dos que se descuadran). Una ruta que no está en el menú devuelve [],
+ * que bloquea a todos: mejor un error visible en pruebas que un hueco silencioso.
+ */
+export function rolesDeRuta(href: string): UserRole[] {
+  for (const g of NAV_GROUPS) {
+    const item = g.items.find((i) => i.href === href);
+    if (item) return item.roles;
+  }
+  return [];
+}
 
 // Navegación unificada Aeromanto + SISRES — jerarquía por dominio de trabajo
 // (ver NAVEGACION_UNIFICADA.md). Cada grupo solo se muestra si el rol del
@@ -65,13 +79,6 @@ export const NAV_GROUPS: { label: string | null; items: NavItem[] }[] = [
         // Operación" (sin barra de tabs, filtrado en page.tsx vía DASHBOARD_TAB_ROLES).
         roles: ["ADMIN", "GERENCIAL", "MANTENIMIENTO", "ANALISTA", "COORDINACION"],
         hint: "Resumen ejecutivo por pestañas: vehículos y operación, servicios, equipos biomédicos y financiero.",
-      },
-      {
-        name: "Tablero ejecutivo",
-        href: "/gerencial",
-        icon: TrendingUp,
-        roles: ["ADMIN", "GERENCIAL"],
-        hint: "Vista de alto nivel para Gerencia y Junta Directiva, por pestañas: vehículos y operación, servicios, equipos biomédicos y financiero.",
       },
       {
         // Sin cabecera de grupo propia: es el único ítem de trabajo del OVEM y debe verse primero.
@@ -144,6 +151,13 @@ export const NAV_GROUPS: { label: string | null; items: NavItem[] }[] = [
         icon: Truck,
         roles: ["ADMIN", "REGULACION", "MANTENIMIENTO", "ANALISTA"],
         hint: "Inventario y fichas de ambulancias; kilometraje y datos técnicos.",
+      },
+      {
+        name: "Plan preventivo",
+        href: "/proximos-mantenimientos",
+        icon: CalendarClock,
+        roles: ["ADMIN", "MANTENIMIENTO", "REGULACION"],
+        hint: "Qué mantenimiento sigue en cada vehículo y cuánto falta.",
       },
       {
         name: "Mantenimientos",
@@ -359,8 +373,15 @@ export const NAV_GROUPS: { label: string | null; items: NavItem[] }[] = [
         name: "Captación aeroportuaria",
         href: "/captacion",
         icon: Plane,
-        roles: ["ADMIN", "ANALISTA", "REGULACION", "MEDICO", "AUXILIAR_ENFERMERIA"],
+        roles: ["ADMIN", "ANALISTA", "COORDINACION", "REGULACION", "MEDICO", "AUXILIAR_ENFERMERIA"],
         hint: "Registra las atenciones en aeropuertos y genera el reporte SISPRO del mes.",
+      },
+      {
+        name: "Procedimientos y ambulancias externas",
+        href: "/captacion/procedimientos",
+        icon: Ambulance,
+        roles: ["ADMIN", "ANALISTA", "COORDINACION", "REGULACION", "MEDICO", "AUXILIAR_ENFERMERIA"],
+        hint: "Registra solo el procedimiento o la ambulancia externa, sin diligenciar la captación completa.",
       },
     ],
   },
