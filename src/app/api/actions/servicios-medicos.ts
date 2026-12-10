@@ -888,7 +888,9 @@ export async function marcarPasoServicio(
   if (nueva === "FINALIZADO") {
     const impide = await motivoParaNoFinalizar(supabase, idParsed.data);
     if (impide) {
-      aviso = `Quedó registrada la hora, pero el servicio sigue en curso. ${impide} Regulación lo completa y lo finaliza.`;
+      // La tripulación no edita el servicio: se quita la instrucción de editar, que es para Regulación.
+      const motivo = impide.replace(/\s*Edita el servicio[^.]*\./g, "");
+      aviso = `Quedó registrada la hora, pero el servicio sigue en curso. ${motivo} Regulación lo completa y lo finaliza.`;
     } else {
       const { data: fin, error: errorFin } = await supabase
         .from("medical_services")
