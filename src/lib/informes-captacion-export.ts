@@ -205,6 +205,12 @@ export function hojaPae(d: InformePae, periodo: string): Hoja {
     ["TOTAL", d.totalGeneral.EMPLEADOS, d.totalGeneral.PASAJEROS, d.totalGeneral.TOTAL],
     [],
     ["El total de cada empresa incluye todas sus captaciones (tripulantes, visitantes y demás), no solo empleados y pasajeros."],
+    ...(d.fueraCatalogo?.total
+      ? [segura([
+          `Atención: ${d.fueraCatalogo.total} captación(es) con aerolínea fuera del catálogo activo no entran en la tabla: ` +
+            Object.entries(d.fueraCatalogo.detalle).map(([n, c]) => `${n} (${c})`).join(", "),
+        ])]
+      : []),
   ];
 }
 
