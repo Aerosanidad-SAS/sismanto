@@ -563,6 +563,29 @@ async function camposRequeridosVacios(supabase: ReturnType<typeof createClient>,
   return mensajeCamposParaFinalizar(camposFaltantesParaFinalizar(tipo, (data ?? {}) as Record<string, unknown>, requeridos));
 }
 
+/**
+ * Por qué este servicio todavía no se puede finalizar, o null. Como en SISRES: sin la llegada y salida de cada tramo
+ * que su tipo exige no se finaliza (ensuciaría los indicadores de tiempos); tampoco sin los campos requeridos de su tipo,
+ * ni con el recorrido desordenado (finalizar lo fija, migración 055). Lo usan Regulación (`cambiarEtapaServicio`) y la
+ * tripulación al marcar el último paso (`marcarPasoServicio`).
+ */
+async function motivoParaNoFinalizar(supabase: ReturnType<typeof createClient>, id: number): Promise<string | null> {
+  const { data: fila } = await supabase
+    .from("medical_services")
+    .select(
+      "tipo_servicio, fecha_hora_programacion, fecha_hora_inicio_desplazamiento, fecha_hora_llegada_origen, fecha_hora_salida_origen, fecha_hora_llegada_intermedia, fecha_hora_salida_intermedia, fecha_hora_llegada_destino, fecha_hora_salida_destino"
+    )
+    .eq("id", id)
+    .maybeSingle<{ tipo_servicio: string } & FechasServicio & TiemposServicio>();
+  if (!fila) return null;
+  const falta = mensajeFaltantesParaFinalizar(fila.tipo_servicio, fila);
+  if (falta) return falta;
+  const sinLlenar = await camposRequeridosVacios(supabase, id, fila.tipo_servicio);
+  if (sinLlenar) return sinLlenar;
+  const desorden = errorDeCronologia(fila);
+  return desorden ? desorden + " Edita el servicio, corrige las horas y luego finalízalo." : null;
+}
+
 export async function crearServicioMedico(formData: MedicalServiceFormData, etapaInicial: string, confirmarChoque = false) {
   // Médico y auxiliar atienden los servicios que les asignan; no los registran (la RLS lo exige también, migración 160).
   const perfilCreador = await getProfile();
@@ -730,25 +753,9 @@ export async function cambiarEtapaServicio(id: number, etapaActual: string, etap
   if (errorEtapa) return { error: errorEtapa };
 
   const supabase = createClient();
-  // Como en SISRES: no se finaliza un servicio sin la llegada y salida de cada tramo que su tipo exige (ensuciaría los
-  // indicadores de tiempos). Allá finalizar solo se podía desde el formulario de edición, que validaba esto.
   if (nueva === "FINALIZADO") {
-    const { data: fila } = await supabase
-      .from("medical_services")
-      .select(
-        "tipo_servicio, fecha_hora_programacion, fecha_hora_inicio_desplazamiento, fecha_hora_llegada_origen, fecha_hora_salida_origen, fecha_hora_llegada_intermedia, fecha_hora_salida_intermedia, fecha_hora_llegada_destino, fecha_hora_salida_destino"
-      )
-      .eq("id", idParsed.data)
-      .maybeSingle<{ tipo_servicio: string } & FechasServicio & TiemposServicio>();
-    if (fila) {
-      const falta = mensajeFaltantesParaFinalizar(fila.tipo_servicio, fila);
-      if (falta) return { error: falta };
-      const sinLlenar = await camposRequeridosVacios(supabase, idParsed.data, fila.tipo_servicio);
-      if (sinLlenar) return { error: sinLlenar };
-      // Finalizar fija el servicio (migración 055): si el recorrido está desordenado, hay que corregirlo antes.
-      const desorden = errorDeCronologia(fila);
-      if (desorden) return { error: desorden + " Edita el servicio, corrige las horas y luego finalízalo." };
-    }
+    const impide = await motivoParaNoFinalizar(supabase, idParsed.data);
+    if (impide) return { error: impide };
   }
   // #343: pasar a CURSO es despachar. «Volver al paso anterior» (`devolverPasoServicio`) no pasa por aquí.
   if (nueva === "CURSO") {
@@ -863,7 +870,7 @@ export async function marcarPasoServicio(
   const supabase = createClient();
   const ahora = new Date().toISOString();
   const update: Record<string, string> = { [campoValido]: ahora, updated_at: ahora };
-  if (nueva) update.etapa = nueva;
+  if (nueva && nueva !== "FINALIZADO") update.etapa = nueva;
 
   const { data, error } = await supabase
     .from("medical_services")
@@ -875,17 +882,38 @@ export async function marcarPasoServicio(
   if (!data || data.length === 0) {
     return { error: `El servicio ya no está en ${actual}. Puede que otro usuario ya lo haya actualizado.` };
   }
-  if (nueva) await notificarEtapaServicio(supabase, data[0].id, nueva, data[0].tipo_servicio, data[0].patient_id);
+  // El último paso deja la hora registrada siempre; el servicio solo pasa a FINALIZADO si no le falta nada (lo demás lo
+  // completa Regulación y lo finaliza ella). Así la entrega del paciente no se pierde por un dato que no es del OVEM.
+  let aviso: string | undefined;
+  if (nueva === "FINALIZADO") {
+    const impide = await motivoParaNoFinalizar(supabase, idParsed.data);
+    if (impide) {
+      // La tripulación no edita el servicio: se quita la instrucción de editar, que es para Regulación.
+      const motivo = impide.replace(/\s*Edita el servicio[^.]*\./g, "");
+      aviso = `Quedó registrada la hora, pero el servicio sigue en curso. ${motivo} Regulación lo completa y lo finaliza.`;
+    } else {
+      const { data: fin, error: errorFin } = await supabase
+        .from("medical_services")
+        .update({ etapa: "FINALIZADO", updated_at: ahora } as never)
+        .eq("id", idParsed.data)
+        .eq("etapa", actual)
+        .select("id");
+      if (errorFin) return { error: errorFin.message };
+      if (!fin || fin.length === 0) return { error: `El servicio ya no está en ${actual}. Puede que otro usuario ya lo haya actualizado.` };
+    }
+  }
+  const etapaFinal = nueva && !aviso ? nueva : undefined;
+  if (etapaFinal) await notificarEtapaServicio(supabase, data[0].id, etapaFinal, data[0].tipo_servicio, data[0].patient_id);
   // Si lo marca el ADMIN (no la tripulación), el detalle lo dice: el actor de la bitácora ya es él.
   await auditar(
     "MODIFICAR",
     "servicios",
     data[0].id,
-    detalleConAtribucion(rol, `Paso ${campoValido}${nueva ? ` (etapa ${actual} → ${nueva})` : ""}`)
+    detalleConAtribucion(rol, `Paso ${campoValido}${etapaFinal ? ` (etapa ${actual} → ${etapaFinal})` : ""}${aviso ? " (no se finalizó: faltan datos)" : ""}`)
   );
   revalidatePath("/servicios");
   revalidatePath("/ovem");
-  return { success: true };
+  return { success: true, aviso };
 }
 
 /**
