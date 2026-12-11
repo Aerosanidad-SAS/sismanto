@@ -1,6 +1,6 @@
 # Cobertura E2E: caso del plan → prueba
 
-Fuente de los casos: `PLAN_PRUEBAS_REGULACION_OVEM.md` (IDs `O-`, `R-`, `X-`) y los planes de prueba existentes (IDs `A`, `G`).
+Fuente de los casos (los `R-383-nn` son IDs provisionales del issue #383; el plan no está en el repositorio): `PLAN_PRUEBAS_REGULACION_OVEM.md` (IDs `O-`, `R-`, `X-`) y los planes de prueba existentes (IDs `A`, `G`).
 **Oráculo:** quién fijó el resultado esperado. `observado` = lo vi en staging el 2026-10-21 y falta que Daniel lo confirme; `Daniel` = decisión escrita por él.
 **Estado:** `auto` (hay prueba), `pendiente` (falta escribirla), `manual` (no se automatiza; se anota fecha de la última prueba a mano).
 
@@ -21,6 +21,11 @@ Fuente de los casos: `PLAN_PRUEBAS_REGULACION_OVEM.md` (IDs `O-`, `R-`, `X-`) y 
 | O-25 a O-30 | Tanqueo, novedad, siniestro y cierre de turno | — | observado | pendiente |
 | R-06 a R-14 | FDS y tripulación (Programación del día como fuente única) | — | Daniel | pendiente |
 | R-15 a R-33 | Crear, asignar, choque, cancelar, filtros, edición de FINALIZADO | — | R-28 sin decidir | pendiente |
+| R-383-01 | Sala de control sin «Repetir tripulación de ayer» (#383) | `journeys/regulacion-confirmar-servicios.spec.ts` | Daniel | auto (REGULACION_MDE y REGULACION_BOG; solo lectura) |
+| R-383-02 | Diálogo «Tripulación» sin botón de repetir; cancelar no abre «Confirmar servicios programados» (#383) | `journeys/regulacion-confirmar-servicios.spec.ts` | Daniel | auto (solo lectura) |
+| R-383-03 | «Por confirmar» solo en servicios PROGRAMADO con vehículo, en sala de control y en la lista (#383) | `journeys/regulacion-confirmar-servicios.spec.ts` | Daniel | auto (solo lectura) |
+| R-383-04 | Guardar tripulación abre «Confirmar servicios programados»; «Confirmar» y «Confirmar todos» quitan la marca (#383) | — | Daniel | pendiente (cambia la tripulación real del móvil de prueba y suelta a personas de otros vehículos: falta una cuenta/persona reservada para pruebas) |
+| R-383-05 | Cambiar tripulación o móvil borra la confirmación y el servicio no se mueve solo (#383) | — | Daniel | pendiente (mismo motivo que R-383-04) |
 | X-01 a X-05 | Cruce Regulación ↔ OVEM con dos contextos | — | observado | pendiente |
 | X-10 | TAB simple: Regulación crea, el OVEM recorre los 5 pasos y finaliza | `journeys/traslados-regulacion-ovem.spec.ts` | Daniel | auto |
 | X-11 | TAB doble: 7 pasos (punto intermedio y regreso) | `journeys/traslados-regulacion-ovem.spec.ts` | Daniel | auto |
