@@ -28,6 +28,7 @@ type TiActaEntregaRow = {
   devolucion_recibe_nombre: string | null; firma_devolucion_recibe_ruta: string | null; firma_devolucion_recibe_hash: string | null;
   observaciones: string; firmas_png: Json; sisres_id: number | null;
   created_by: string | null; created_at: string; updated_at: string
+  numero_orden_sisres: string | null;
 }
 
 type TiDiagnosticoRow = {
@@ -1341,9 +1342,9 @@ export type Database = {
         Relationships: []
       }
       biomedical_maintenance: {
-        Row: { id: number; equipment_id: number; orden_numero: string | null; fecha_mantenimiento: string; tipo_mantenimiento: string | null; codigo_institucional: string | null; ubicacion: string | null; sanidad: string | null; chk_items: Json | null; chk_total: number | null; chk_marcados: number | null; descripcion_falla: string | null; obs_apto: boolean; obs_averiado: boolean; obs_reparacion: boolean; obs_baja: boolean; obs_partes: boolean; observaciones: string | null; repuesto: string | null; referencia_serial: string | null; cantidad: number | null; obs_reparaciones: string | null; realizo_nombre: string; realizo_cargo: string | null; reviso_nombre: string | null; reviso_cargo: string | null; created_by: string | null; created_at: string }
-        Insert: { id?: number; equipment_id: number; orden_numero?: string | null; fecha_mantenimiento: string; tipo_mantenimiento?: string | null; codigo_institucional?: string | null; ubicacion?: string | null; sanidad?: string | null; chk_items?: Json | null; chk_total?: number | null; chk_marcados?: number | null; descripcion_falla?: string | null; obs_apto?: boolean; obs_averiado?: boolean; obs_reparacion?: boolean; obs_baja?: boolean; obs_partes?: boolean; observaciones?: string | null; repuesto?: string | null; referencia_serial?: string | null; cantidad?: number | null; obs_reparaciones?: string | null; realizo_nombre: string; realizo_cargo?: string | null; reviso_nombre?: string | null; reviso_cargo?: string | null; created_by?: string | null; created_at?: string }
-        Update: { id?: number; equipment_id?: number; orden_numero?: string | null; fecha_mantenimiento?: string; tipo_mantenimiento?: string | null; codigo_institucional?: string | null; ubicacion?: string | null; sanidad?: string | null; chk_items?: Json | null; chk_total?: number | null; chk_marcados?: number | null; descripcion_falla?: string | null; obs_apto?: boolean; obs_averiado?: boolean; obs_reparacion?: boolean; obs_baja?: boolean; obs_partes?: boolean; observaciones?: string | null; repuesto?: string | null; referencia_serial?: string | null; cantidad?: number | null; obs_reparaciones?: string | null; realizo_nombre?: string; realizo_cargo?: string | null; reviso_nombre?: string | null; reviso_cargo?: string | null; created_by?: string | null; created_at?: string }
+        Row: { id: number; equipment_id: number; orden_numero: string | null; fecha_mantenimiento: string; tipo_mantenimiento: string | null; codigo_institucional: string | null; ubicacion: string | null; sanidad: string | null; chk_items: Json | null; chk_total: number | null; chk_marcados: number | null; descripcion_falla: string | null; obs_apto: boolean; obs_averiado: boolean; obs_reparacion: boolean; obs_baja: boolean; obs_partes: boolean; observaciones: string | null; repuesto: string | null; referencia_serial: string | null; cantidad: number | null; obs_reparaciones: string | null; realizo_nombre: string; realizo_cargo: string | null; reviso_nombre: string | null; reviso_cargo: string | null; created_by: string | null; created_at: string; evidencia_ruta: string | null }
+        Insert: { id?: number; equipment_id: number; orden_numero?: string | null; fecha_mantenimiento: string; tipo_mantenimiento?: string | null; codigo_institucional?: string | null; ubicacion?: string | null; sanidad?: string | null; chk_items?: Json | null; chk_total?: number | null; chk_marcados?: number | null; descripcion_falla?: string | null; obs_apto?: boolean; obs_averiado?: boolean; obs_reparacion?: boolean; obs_baja?: boolean; obs_partes?: boolean; observaciones?: string | null; repuesto?: string | null; referencia_serial?: string | null; cantidad?: number | null; obs_reparaciones?: string | null; realizo_nombre: string; realizo_cargo?: string | null; reviso_nombre?: string | null; reviso_cargo?: string | null; created_by?: string | null; created_at?: string; evidencia_ruta?: string | null }
+        Update: { id?: number; equipment_id?: number; orden_numero?: string | null; fecha_mantenimiento?: string; tipo_mantenimiento?: string | null; codigo_institucional?: string | null; ubicacion?: string | null; sanidad?: string | null; chk_items?: Json | null; chk_total?: number | null; chk_marcados?: number | null; descripcion_falla?: string | null; obs_apto?: boolean; obs_averiado?: boolean; obs_reparacion?: boolean; obs_baja?: boolean; obs_partes?: boolean; observaciones?: string | null; repuesto?: string | null; referencia_serial?: string | null; cantidad?: number | null; obs_reparaciones?: string | null; realizo_nombre?: string; realizo_cargo?: string | null; reviso_nombre?: string | null; reviso_cargo?: string | null; created_by?: string | null; created_at?: string; evidencia_ruta?: string | null }
         Relationships: [
           {
             foreignKeyName: "biomedical_maintenance_equipment_id_fkey"
@@ -1409,15 +1410,15 @@ export type Database = {
         Relationships: []
       }
       wa_campaigns: {
-        Row: { id: number; nombre: string; plantilla: string; idioma: string; estado: string; media_tipo: string | null; media_id: string | null; media_nombre: string | null; total_destinatarios: number; total_enviados: number; total_fallidos: number; total_entregados: number; total_leidos: number; created_by: string | null; created_at: string; updated_at: string }
-        Insert: { id?: number; nombre: string; plantilla: string; idioma?: string; estado?: string; media_tipo?: string | null; media_id?: string | null; media_nombre?: string | null; total_destinatarios?: number; total_enviados?: number; total_fallidos?: number; total_entregados?: number; total_leidos?: number; created_by?: string | null; created_at?: string; updated_at?: string }
-        Update: { id?: number; nombre?: string; plantilla?: string; idioma?: string; estado?: string; media_tipo?: string | null; media_id?: string | null; media_nombre?: string | null; total_destinatarios?: number; total_enviados?: number; total_fallidos?: number; total_entregados?: number; total_leidos?: number; created_by?: string | null; created_at?: string; updated_at?: string }
+        Row: { id: number; nombre: string; plantilla: string; idioma: string; estado: string; media_tipo: string | null; media_id: string | null; media_nombre: string | null; total_destinatarios: number; total_enviados: number; total_fallidos: number; total_entregados: number; total_leidos: number; created_by: string | null; created_at: string; updated_at: string; sisres_id: number | null }
+        Insert: { id?: number; nombre: string; plantilla: string; idioma?: string; estado?: string; media_tipo?: string | null; media_id?: string | null; media_nombre?: string | null; total_destinatarios?: number; total_enviados?: number; total_fallidos?: number; total_entregados?: number; total_leidos?: number; created_by?: string | null; created_at?: string; updated_at?: string; sisres_id?: number | null }
+        Update: { id?: number; nombre?: string; plantilla?: string; idioma?: string; estado?: string; media_tipo?: string | null; media_id?: string | null; media_nombre?: string | null; total_destinatarios?: number; total_enviados?: number; total_fallidos?: number; total_entregados?: number; total_leidos?: number; created_by?: string | null; created_at?: string; updated_at?: string; sisres_id?: number | null }
         Relationships: []
       }
       wa_campaign_recipients: {
-        Row: { id: number; campaign_id: number; telefono: string; nombre: string | null; parametros: Json | null; estado: string; wamid: string | null; error: string | null; sent_at: string | null; entregado_at: string | null; leido_at: string | null; estado_meta: string | null; created_at: string }
-        Insert: { id?: number; campaign_id: number; telefono: string; nombre?: string | null; parametros?: Json | null; estado?: string; wamid?: string | null; error?: string | null; sent_at?: string | null; entregado_at?: string | null; leido_at?: string | null; estado_meta?: string | null; created_at?: string }
-        Update: { id?: number; campaign_id?: number; telefono?: string; nombre?: string | null; parametros?: Json | null; estado?: string; wamid?: string | null; error?: string | null; sent_at?: string | null; created_at?: string }
+        Row: { id: number; campaign_id: number; telefono: string; nombre: string | null; parametros: Json | null; estado: string; wamid: string | null; error: string | null; sent_at: string | null; entregado_at: string | null; leido_at: string | null; estado_meta: string | null; created_at: string; sisres_id: number | null }
+        Insert: { id?: number; campaign_id: number; telefono: string; nombre?: string | null; parametros?: Json | null; estado?: string; wamid?: string | null; error?: string | null; sent_at?: string | null; entregado_at?: string | null; leido_at?: string | null; estado_meta?: string | null; created_at?: string; sisres_id?: number | null }
+        Update: { id?: number; campaign_id?: number; telefono?: string; nombre?: string | null; parametros?: Json | null; estado?: string; wamid?: string | null; error?: string | null; sent_at?: string | null; created_at?: string; sisres_id?: number | null }
         Relationships: [
           {
             foreignKeyName: "wa_campaign_recipients_campaign_id_fkey"
@@ -1452,10 +1453,16 @@ export type Database = {
         Update: { id?: number; sisres_id?: number | null; categoria?: string; prioridad?: string; asunto?: string; descripcion?: string; adjunto_path?: string | null; estado?: string; solicitante_id?: string; nombre_solicitante?: string; celular_contacto?: string; registrado_por_id?: string | null; nombre_registrado_por?: string | null; sede?: string; area?: string; tecnico_id?: string | null; nombre_tecnico?: string | null; solucion?: string | null; created_at?: string; fecha_primer_contacto?: string | null; fecha_resuelto?: string | null; fecha_cierre?: string | null }
         Relationships: []
       }
+      sisres_archivo: {
+        Row: { id: number; tabla: string; clave: string; fila: Json; cargado_at: string }
+        Insert: { tabla: string; clave: string; fila: Json; cargado_at?: string }
+        Update: { tabla?: string; clave?: string; fila?: Json; cargado_at?: string }
+        Relationships: []
+      }
       ticket_historial: {
-        Row: { id: number; ticket_id: number; tipo_evento: string; estado_anterior: string | null; estado_nuevo: string | null; nota: string | null; usuario_id: string | null; nombre_usuario: string; created_at: string }
-        Insert: { id?: number; ticket_id: number; tipo_evento: string; estado_anterior?: string | null; estado_nuevo?: string | null; nota?: string | null; usuario_id?: string | null; nombre_usuario: string; created_at?: string }
-        Update: { id?: number; ticket_id?: number; tipo_evento?: string; estado_anterior?: string | null; estado_nuevo?: string | null; nota?: string | null; usuario_id?: string | null; nombre_usuario?: string; created_at?: string }
+        Row: { id: number; sisres_id: number | null; ticket_id: number; tipo_evento: string; estado_anterior: string | null; estado_nuevo: string | null; nota: string | null; usuario_id: string | null; nombre_usuario: string; created_at: string }
+        Insert: { id?: number; sisres_id?: number | null; ticket_id: number; tipo_evento: string; estado_anterior?: string | null; estado_nuevo?: string | null; nota?: string | null; usuario_id?: string | null; nombre_usuario: string; created_at?: string }
+        Update: { id?: number; sisres_id?: number | null; ticket_id?: number; tipo_evento?: string; estado_anterior?: string | null; estado_nuevo?: string | null; nota?: string | null; usuario_id?: string | null; nombre_usuario?: string; created_at?: string }
         Relationships: [
           {
             foreignKeyName: "ticket_historial_ticket_id_fkey"
