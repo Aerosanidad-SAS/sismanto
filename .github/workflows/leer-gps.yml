@@ -1,0 +1,37 @@
+# Lee ProTrack365 y guarda el estado de cada vehículo (issue #337). Vercel Hobby solo permite crons diarios, así que
+# el disparo es esta Action cada 5 min (el mínimo de GitHub; en la práctica puede atrasarse unos minutos). Las Actions
+# programadas solo corren desde la rama por defecto (main).
+#
+# Configurar en el repo (Settings → Secrets and variables → Actions):
+#   secret  CRON_SECRET   el mismo valor que CRON_SECRET en Vercel
+#   var     GPS_CRON_URL  URL completa, p. ej. https://<dominio>/api/cron/leer-gps  (no es un secreto)
+name: Leer GPS
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: leer-gps
+  cancel-in-progress: false
+
+jobs:
+  leer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Llamar al cron
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          GPS_CRON_URL: ${{ vars.GPS_CRON_URL }}
+        run: |
+          if [ -z "$CRON_SECRET" ] || [ -z "$GPS_CRON_URL" ]; then
+            echo "::warning::Falta el secret CRON_SECRET o la variable GPS_CRON_URL; no se hace nada."
+            exit 0
+          fi
+          code=$(curl -sS -o resp.json -w "%{http_code}" --max-time 90 -X POST -H "Authorization: Bearer $CRON_SECRET" "$GPS_CRON_URL")
+          echo "HTTP $code"
+          cat resp.json
+          echo
+          [ "$code" = "200" ]
