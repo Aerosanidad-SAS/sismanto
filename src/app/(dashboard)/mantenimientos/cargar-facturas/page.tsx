@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getProfile } from "@/app/api/actions/auth";
 import { createClient } from "@/lib/supabase/server";
+import { listarPendientesFactura } from "@/app/api/actions/pendientes-factura";
 import { InvoiceUploader } from "./invoice-uploader";
 
 async function getFormCatalogs() {
@@ -30,7 +31,7 @@ export default async function CargarFacturasPage() {
     redirect("/");
   }
 
-  const { vehicles, categories } = await getFormCatalogs();
+  const [{ vehicles, categories }, { pendientes }] = await Promise.all([getFormCatalogs(), listarPendientesFactura()]);
 
   return (
     <div className="space-y-6">
@@ -42,7 +43,7 @@ export default async function CargarFacturasPage() {
         </p>
       </div>
 
-      <InvoiceUploader vehicles={vehicles} categories={categories} />
+      <InvoiceUploader vehicles={vehicles} categories={categories} pendientes={pendientes} />
     </div>
   );
 }
