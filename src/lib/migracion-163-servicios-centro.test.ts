@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-// La 161 asigna centro a los servicios históricos desde el vehículo (#341). No se puede correr contra la base en CI, así que
+// La 163 asigna centro a los servicios históricos desde el vehículo (#341). No se puede correr contra la base en CI, así que
 // estas pruebas fijan lo que el issue pide de la migración: aditiva, sin TRG540, sin el ruido de la auditoría, registrada.
-const ARCHIVO = "161_servicios_historicos_centro_desde_vehiculo.sql";
+const ARCHIVO = "163_servicios_historicos_centro_desde_vehiculo.sql";
 const sql = readFileSync(`scripts/migrations/${ARCHIVO}`, "utf8");
 // Solo el SQL ejecutable, sin los comentarios `--` (que explican y mencionan DELETE, TRG540, etc.).
 const codigo = sql
@@ -12,7 +12,7 @@ const codigo = sql
   .filter((l) => !l.trimStart().startsWith("--"))
   .join("\n");
 
-describe("migración 161: centro de los servicios históricos desde el vehículo", () => {
+describe("migración 163: centro de los servicios históricos desde el vehículo", () => {
   it("toma el centro de vehicles.centro_operativo y solo toca servicios sin centro con vehículo", () => {
     assert.match(codigo, /UPDATE medical_services ms\s+SET operational_center_id = oc\.id/);
     assert.match(codigo, /oc\.codigo = v\.centro_operativo::text/);
@@ -51,7 +51,7 @@ describe("migración 161: centro de los servicios históricos desde el vehículo
     const registro = readFileSync("scripts/apply-database.ts", "utf8");
     const a = registro.indexOf('"scripts/migrations/160_medico_auxiliar_servicios.sql"');
     const b = registro.indexOf(`"scripts/migrations/${ARCHIVO}"`);
-    assert.ok(a >= 0 && b > a, "la 161 debe ir registrada justo después de la 160");
+    assert.ok(a >= 0 && b > a, "la 163 debe ir registrada después de la 160");
     assert.equal(registro.split(`"scripts/migrations/${ARCHIVO}"`).length - 1, 1);
   });
 });

@@ -1,5 +1,5 @@
 -- ============================================================
--- Migración 161: centro operativo de los servicios históricos, tomado del vehículo (issue #341)
+-- Migración 163: centro operativo de los servicios históricos, tomado del vehículo (issue #341)
 --
 -- ~41.500 servicios del histórico de SISRES quedaron sin `operational_center_id`. La política de lectura de la 127 los recorta
 -- por `ciudad_registro`, pero esa ciudad no siempre es la de quien operó el servicio (48 servicios «MEDELLÍN» los atendieron
@@ -57,7 +57,7 @@ BEGIN
 
   SELECT count(*) INTO pendientes_con_movil
     FROM medical_services WHERE operational_center_id IS NULL AND vehicle_id IS NOT NULL;
-  RAISE NOTICE '161: % servicios históricos con centro asignado desde su vehículo; % siguen sin centro con vehículo (TRG540 y vehículos sin centro válido)',
+  RAISE NOTICE '163: % servicios históricos con centro asignado desde su vehículo; % siguen sin centro con vehículo (TRG540 y vehículos sin centro válido)',
     asignados, pendientes_con_movil;
 END
 $$;
