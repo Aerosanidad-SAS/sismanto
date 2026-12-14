@@ -68,6 +68,16 @@ export function centroVisible(
   return { id: profile.operational_center_id, codigo: profile.centro_codigo as CentroOperativo };
 }
 
+/**
+ * Quién registra servicios nuevos. Médico y auxiliar no: atienden los que les asignan (decisión de Daniel, 2026-12-09).
+ * Debe coincidir con la política medical_services_insert (migración 160).
+ */
+export const ROLES_CREAN_SERVICIO: readonly UserRole[] = ["ADMIN", "REGULACION", "ANALISTA"];
+
+export function puedeCrearServicio(role: UserRole | string | undefined | null): boolean {
+  return ROLES_CREAN_SERVICIO.includes(role as UserRole);
+}
+
 /** Roles que pueden alternar OPERATIVO ↔ FUERA_DE_SERVICIO desde la UI (despacho). */
 export function puedeCambiarEstadoOperativoVehiculo(role: UserRole | string | undefined | null): boolean {
   return role === "ADMIN" || role === "REGULACION" || role === "MANTENIMIENTO";

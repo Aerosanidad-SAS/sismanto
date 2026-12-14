@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Undo2, MapPin, CheckCircle2, Circle, Clock, Navigation, ChevronDown, ChevronUp, Ban } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { camposFaltantesParaFinalizar } from "@/lib/servicio-campos-requeridos";
 
 interface ServicioAsignado {
   id: number;
@@ -44,6 +45,8 @@ interface MisServiciosProps {
   modoAdmin?: boolean;
   /** Vista del portal OVEM. Fuera de él (y sin `modoAdmin`) quien mira es Médico o Auxiliar y puede marcar FALLIDO. */
   portalOvem?: boolean;
+  /** Campos requeridos para finalizar, por tipo de servicio (Configuración → Campos requeridos). */
+  requeridos?: Record<string, string[]>;
 }
 
 /** Paso pendiente de confirmar: los que abren o cierran una etapa piden un segundo toque. */
@@ -113,7 +116,7 @@ function EnlaceRuta({ href, parada }: { href: string | null; parada: string }) {
   );
 }
 
-export function MisServicios({ servicios, modoAdmin = false, portalOvem = false }: MisServiciosProps) {
+export function MisServicios({ servicios, modoAdmin = false, portalOvem = false, requeridos = {} }: MisServiciosProps) {
   const router = useRouter();
   const [loadingId, setLoadingId] = useState<number | null>(null);
   /** El error vive pegado a la tarjeta que falló, no arriba de la lista (fuera de pantalla en el celular). */
@@ -142,14 +145,18 @@ export function MisServicios({ servicios, modoAdmin = false, portalOvem = false 
   const activos = servicios.filter((s) => s.etapa === "PROGRAMADO" || s.etapa === "CURSO");
 
   /** Ejecuta la acción de servidor; si la red falla (lanza) o el servidor responde error, deja el aviso en la tarjeta. */
-  const ejecutar = async (s: ServicioAsignado, accion: () => Promise<{ error?: string } | undefined>) => {
+  const ejecutar = async (s: ServicioAsignado, accion: () => Promise<{ error?: string; aviso?: string } | undefined>) => {
     setLoadingId(s.id);
     setError(null);
     setConfirmar(null);
     try {
       const result = await accion();
       if (result?.error) setError({ servicioId: s.id, mensaje: result.error });
-      else router.refresh();
+      else {
+        // Guardó, pero no pudo finalizar: el aviso dice qué le falta y quién lo completa.
+        if (result?.aviso) setError({ servicioId: s.id, mensaje: result.aviso });
+        router.refresh();
+      }
     } catch {
       setError({ servicioId: s.id, mensaje: MENSAJE_SIN_CONEXION });
     } finally {
@@ -187,15 +194,14 @@ export function MisServicios({ servicios, modoAdmin = false, portalOvem = false 
   if (activos.length === 0) {
     return (
       <Card>
-        <CardContent className="py-8">
-          <p className="text-center text-muted-foreground">
-            {modoAdmin ? "No hay servicios programados ni en curso en este momento." : "No tienes servicios asignados en este momento."}
-          </p>
-          {!modoAdmin && (
+        <CardContent className="px-4 py-3 text-sm text-muted-foreground">
+          {modoAdmin ? (
+            "No hay servicios programados ni en curso en este momento."
+          ) : (
             // Los servicios llegan por la tripulación del móvil (migración 053): si Regulación no te armó en el móvil, no aparece nada.
-            <p className="mt-2 text-center text-sm text-muted-foreground">
-              ¿Esperabas uno? Pídele a Regulación que revise que estés en la tripulación del móvil de hoy.
-            </p>
+            <>
+              No tienes servicios asignados. ¿Esperabas uno? Pídele a Regulación que revise la tripulación del móvil de hoy.
+            </>
           )}
         </CardContent>
       </Card>
@@ -256,6 +262,8 @@ export function MisServicios({ servicios, modoAdmin = false, portalOvem = false 
         const siguientePaso = pasos.find((p) => !s[p.campo]);
         const errorDeEsta = error?.servicioId === s.id ? error.mensaje : null;
         const cuando = programacionTexto(s.fecha_hora_programacion);
+        // Médico y auxiliar ven solo lo que les toca a ellos; lo de Regulación u OVEM no es suyo para resolver.
+        const faltan = puedeMarcarFallido ? camposFaltantesParaFinalizar(s.tipo_servicio, s, requeridos[s.tipo_servicio] ?? [], "TRIPULACION") : [];
 
         return (
           <Card key={s.id}>
@@ -389,6 +397,13 @@ export function MisServicios({ servicios, modoAdmin = false, portalOvem = false 
                       </div>
                     ))}
                 </div>
+              )}
+
+              {faltan.length > 0 && (
+                <p className="rounded-md border border-warning bg-warning-soft p-3 text-sm text-warning-foreground">
+                  <span className="font-semibold">Falta: {faltan.join(", ")}.</span> Sin esto el servicio no se puede finalizar.
+                  Complétalo con «Editar servicio» en la lista de servicios.
+                </p>
               )}
 
               {pasos.length > 0 ? (

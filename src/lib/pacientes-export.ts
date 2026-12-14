@@ -11,11 +11,11 @@ export const EXPORT_PACIENTES_MAX_FILAS = 50000;
 
 /**
  * Quién puede bajar el listado completo. En SISRES es el permiso configurable
- * `act_exportar_pacientes`; acá se fija por rol entre los que ya ven todos los
- * pacientes (patients_select), sin MEDICO/AUXILIAR_ENFERMERIA/VISTA porque es
- * un volcado masivo de datos personales.
+ * `act_exportar_pacientes`. Es un volcado masivo de datos personales: solo
+ * Administrador y Coordinación (Daniel, 2026-12-09; antes también Regulación y
+ * Analista). Lo aplica el servidor (`exportarPacientes`), no solo el botón.
  */
-export const ROLES_EXPORTAR_PACIENTES = ["ADMIN", "REGULACION", "COORDINACION", "ANALISTA"] as const;
+export const ROLES_EXPORTAR_PACIENTES = ["ADMIN", "COORDINACION"] as const;
 
 export interface PacienteExport {
   id: number;
