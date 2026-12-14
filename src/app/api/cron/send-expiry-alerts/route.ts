@@ -41,11 +41,12 @@ export async function POST(request: NextRequest): Promise<Response> {
   const supabase = createAdminClient();
   const hoy = hoyBogota();
 
-  // ── 1. Candidatos: documentos de todos los vehículos + plan de mantenimiento en alerta ──
+  // ── 1. Candidatos: documentos y mantenimiento de los vehículos OPERATIVOS (los inhabilitados no avisan) ──
   const [{ data: vehiculos, error: errVeh }, { data: filasMtto, error: errMtto }] = await Promise.all([
     supabase
       .from("vehicles")
-      .select("id, placa, vencimiento_soat, vencimiento_tecnicomecanica, vencimiento_rtm, fecha_pase_aeroportuario"),
+      .select("id, placa, vencimiento_soat, vencimiento_tecnicomecanica, vencimiento_rtm, fecha_pase_aeroportuario")
+      .eq("estado_actual", "OPERATIVO"),
     supabase
       .from("vehicle_maintenance_alerts")
       .select("vehicle_id, placa, plan_item_id, descripcion, categoria, km_restantes, dias_restantes, km_ultimo, ultimo_mantenimiento, nivel_alerta")
@@ -54,9 +55,11 @@ export async function POST(request: NextRequest): Promise<Response> {
   if (errVeh) return NextResponse.json({ error: errVeh.message }, { status: 500 });
   if (errMtto) return NextResponse.json({ error: errMtto.message }, { status: 500 });
 
+  const operativos = new Set(((vehiculos ?? []) as { id: string }[]).map((v) => v.id));
   const candidatas: Alerta[] = [
     ...((vehiculos ?? []) as VehiculoVencimientos[]).flatMap((v) => alertasDocumentosVehiculo(v, hoy)),
     ...((filasMtto ?? []) as FilaMantenimiento[])
+      .filter((f) => operativos.has(f.vehicle_id))
       .map((f) => alertaMantenimientoFila(f, hoy))
       .filter((a): a is NonNullable<typeof a> => a !== null),
   ];
