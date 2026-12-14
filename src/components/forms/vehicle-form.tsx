@@ -76,6 +76,7 @@ export function VehicleForm({ centros, vehicle, onSuccess, onCancel }: VehicleFo
           costo_tecnomecanica_anual: vehicle.costo_tecnomecanica_anual ?? undefined,
           costo_poliza_anual: vehicle.costo_poliza_anual ?? undefined,
           centro_operativo_id: vehicle.centro_operativo_id || centros[0]?.id || 0,
+          tipo_plan: vehicle.tipo_plan ?? "KM",
         }
       : {
           placa: "",
@@ -102,11 +103,13 @@ export function VehicleForm({ centros, vehicle, onSuccess, onCancel }: VehicleFo
           costo_tecnomecanica_anual: undefined,
           costo_poliza_anual: undefined,
           centro_operativo_id: centros[0]?.id || 0,
+          tipo_plan: "KM",
         },
   });
 
   const centroId = watch("centro_operativo_id");
   const tipoCombustible = watch("tipo_combustible");
+  const tipoPlan = watch("tipo_plan");
   const tipoRefrigerante = watch("tipo_refrigerante");
   const aceiteUsado = watch("aceite_usado");
 
@@ -204,6 +207,19 @@ export function VehicleForm({ centros, vehicle, onSuccess, onCancel }: VehicleFo
                 {errors.centro_operativo_id.message}
               </p>
             )}
+          </div>
+          <div>
+            <Label htmlFor="tipo_plan">Plan de mantenimiento</Label>
+            <Select value={tipoPlan} onValueChange={(v) => setValue("tipo_plan", v as VehicleFormData["tipo_plan"])}>
+              <SelectTrigger id="tipo_plan" className="mt-1">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="KM">Por kilómetros</SelectItem>
+                <SelectItem value="TIEMPO">Por tiempo</SelectItem>
+                <SelectItem value="SIN_SEGUIMIENTO">Sin seguimiento</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
       </div>

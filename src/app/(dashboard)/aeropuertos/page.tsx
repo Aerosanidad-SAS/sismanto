@@ -9,6 +9,9 @@ import { listarAeropuertos } from "@/app/api/actions/aeropuertos";
 import { AeropuertosPaginacion } from "@/components/aeropuertos/aeropuertos-paginacion";
 import { codigoAeropuerto, leerBusquedaAeropuertos, tipoAeropuertoLegible } from "@/lib/aeropuertos";
 import { formatNumber } from "@/lib/utils";
+import { puedeExportar } from "@/lib/exportar-listado";
+import { BotonExportarExcel } from "@/components/comun/boton-exportar-excel";
+import { exportarAeropuertos } from "@/app/api/actions/exportar-listados";
 
 export const metadata = { title: "Aeropuertos" };
 
@@ -18,7 +21,7 @@ export default async function AeropuertosPage(
   }
 ) {
   const searchParams = await props.searchParams;
-  await requireRole(["ADMIN", "MEDICO", "ANALISTA", "VISTA"]);
+  const profile = await requireRole(["ADMIN", "MEDICO", "ANALISTA", "VISTA"]);
   const { q, pais, pagina } = leerBusquedaAeropuertos(searchParams);
   const { aeropuertos, total, error } = await listarAeropuertos(q, pais, pagina);
 
@@ -54,6 +57,11 @@ export default async function AeropuertosPage(
             <p className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-700" role="alert">
               No se pudo cargar el catálogo: {error}
             </p>
+          )}
+
+          {puedeExportar(profile.role_codigo, "aeropuertos") && (
+            // `bind` y no una función en línea: desde el servidor solo se pueden pasar acciones de servidor.
+            <BotonExportarExcel exportar={exportarAeropuertos.bind(null, { q, pais })} />
           )}
 
           <div className="overflow-x-auto rounded-md border">

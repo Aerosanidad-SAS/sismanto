@@ -46,6 +46,7 @@ export interface Vehicle {
   tipo_llantas?: string | null;
   combustible?: string | null;
   tipo_combustible?: string | null;
+  tipo_plan?: "KM" | "TIEMPO" | "SIN_SEGUIMIENTO";
   tipo_bombillos?: string | null;
   bombilleria_farolas?: string | null;
   bombilleria_stops?: string | null;
@@ -353,6 +354,7 @@ export interface MaintenancePlanItem {
   alerta_naranja_dias: number;
   alerta_roja_dias: number;
   activo: boolean;
+  requiere: 'COMBUSTION' | 'DIESEL' | 'ELECTRICO' | null;
 }
 
 export interface VehicleMaintenanceLog {

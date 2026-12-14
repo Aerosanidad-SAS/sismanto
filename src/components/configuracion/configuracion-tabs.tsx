@@ -10,6 +10,7 @@ import { ServiciosTab } from "./servicios-tab";
 import { ClientesTab, type ClienteRow } from "./clientes-tab";
 import { MarcaTab } from "./marca-tab";
 import { PreoperacionalTab } from "./preoperacional-tab";
+import { CamposRequeridosTab } from "./campos-requeridos-tab";
 import type { OperationalCenter, Supplier } from "@/types";
 
 interface ConfiguracionTabsProps {
@@ -33,6 +34,8 @@ const tabItems = [
 ];
 /** Solo el ADMIN edita la lista maestra del preoperacional (las políticas RLS también lo exigen). */
 const TAB_PREOPERACIONAL = { id: "preoperacional", label: "Preoperacional" };
+/** Solo ADMIN: qué campos debe tener un servicio para finalizarse (guardarCamposRequeridosServicio también lo exige). */
+const TAB_CAMPOS_REQUERIDOS = { id: "campos-requeridos", label: "Campos requeridos" };
 
 export function ConfiguracionTabs({
   vehicles,
@@ -43,7 +46,7 @@ export function ConfiguracionTabs({
   logoUrl,
   esAdmin,
 }: ConfiguracionTabsProps) {
-  const tabs = esAdmin ? [...tabItems, TAB_PREOPERACIONAL] : tabItems;
+  const tabs = esAdmin ? [...tabItems, TAB_PREOPERACIONAL, TAB_CAMPOS_REQUERIDOS] : tabItems;
   const [tab, setTab] = useTabParam(
     tabs.map((t) => t.id),
     "vehiculos"
@@ -91,6 +94,11 @@ export function ConfiguracionTabs({
       {esAdmin && (
         <TabsContent value="preoperacional">
           <PreoperacionalTab />
+        </TabsContent>
+      )}
+      {esAdmin && (
+        <TabsContent value="campos-requeridos">
+          <CamposRequeridosTab />
         </TabsContent>
       )}
     </Tabs>

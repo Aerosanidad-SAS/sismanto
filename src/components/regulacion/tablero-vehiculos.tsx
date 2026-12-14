@@ -375,7 +375,7 @@ function Tarjeta({ f }: { f: FilaTablero }) {
  * su avance, el próximo y la acción. Solo lectura y sin temporizador propio: `BarraTablero` refresca la página cada 30 s. El
  * filtro (Todos, En servicio, Libres, Con alertas) vive en el cliente.
  */
-export function TableroVehiculosCard({ tablero }: { tablero: TableroVehiculos }) {
+export function TableroVehiculosCard({ tablero, puedeProgramar }: { tablero: TableroVehiculos; puedeProgramar: boolean }) {
   const [filtro, setFiltro] = useState<FiltroFlota>("todos");
   const { filas } = tablero;
   const conteo = contarFlota(filas);
@@ -426,9 +426,15 @@ export function TableroVehiculosCard({ tablero }: { tablero: TableroVehiculos })
         </p>
 
         {filas.length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">
-            No hay vehículos programados hoy en tu centro. Asigna los conductores en la programación diaria de esta página.
-          </p>
+          <div className="flex flex-col items-center gap-3 py-10 text-center">
+            <p className="text-sm text-muted-foreground">No hay vehículos programados hoy en tu centro.</p>
+            {puedeProgramar && (
+              <Button asChild>
+                {/* Ruta sin parámetros: si se estaba viendo otro día, la programación vuelve a hoy. */}
+                <Link href="/regulacion#programacion-diaria">Asignar vehículos</Link>
+              </Button>
+            )}
+          </div>
         ) : visibles.length === 0 ? (
           <p className="py-10 text-center text-sm text-muted-foreground">Ningún vehículo coincide con este filtro.</p>
         ) : (

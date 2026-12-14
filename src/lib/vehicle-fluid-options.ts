@@ -9,6 +9,7 @@ export const opcionesTipoCombustible: string[] = [
   "Diésel EURO V",
   "GLP",
   "GNV",
+  "Eléctrico",
   "Híbrido / eléctrico (N/A)",
 ];
 

@@ -306,6 +306,9 @@ export function OvemPortal({
 
   /* ─── Carga del preoperacional de hoy + borrador local (MOV-04) ─── */
   useEffect(() => {
+    // A jump confirmed for one vehicle must never count for another.
+    setKmConfirmado(null);
+    setSaltoServidor(null);
     if (!vehicleId || flow !== "preoperacional") {
       setDailyCheckDone(false);
       setDailyCheckId(null);

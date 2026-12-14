@@ -81,13 +81,6 @@ export const NAV_GROUPS: { label: string | null; items: NavItem[] }[] = [
         hint: "Resumen ejecutivo por pestañas: vehículos y operación, servicios, equipos biomédicos y financiero.",
       },
       {
-        name: "Tablero ejecutivo",
-        href: "/gerencial",
-        icon: TrendingUp,
-        roles: ["ADMIN", "GERENCIAL"],
-        hint: "Vista de alto nivel para Gerencia y Junta Directiva, por pestañas: vehículos y operación, servicios, equipos biomédicos y financiero.",
-      },
-      {
         // Sin cabecera de grupo propia: es el único ítem de trabajo del OVEM y debe verse primero.
         name: "Portal OVEM",
         href: "/ovem",
@@ -163,7 +156,7 @@ export const NAV_GROUPS: { label: string | null; items: NavItem[] }[] = [
         name: "Plan preventivo",
         href: "/proximos-mantenimientos",
         icon: CalendarClock,
-        roles: ["ADMIN", "MANTENIMIENTO", "REGULACION"],
+        roles: ["ADMIN", "MANTENIMIENTO", "REGULACION", "COORDINACION"],
         hint: "Qué mantenimiento sigue en cada vehículo y cuánto falta.",
       },
       {

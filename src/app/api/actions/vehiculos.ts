@@ -128,6 +128,7 @@ export async function crearVehiculo(formData: VehicleFormData) {
     costo_poliza_anual: fd.costo_poliza_anual ?? null,
     centro_operativo: centro?.codigo || "OTRO",
     centro_operativo_id: fd.centro_operativo_id,
+    tipo_plan: fd.tipo_plan ?? "KM",
     estado_actual: "OPERATIVO",
   }).select("id").single();
 
@@ -185,10 +186,11 @@ export async function actualizarVehiculo(id: string, formData: VehicleFormData) 
       notas: fd.notas || null,
       vencimiento_soat: fd.vencimiento_soat || null,
       vencimiento_tecnicomecanica: fd.vencimiento_tecnicomecanica || null,
-      // Los costos anuales no los toca quien está limitado a su centro (Regulación).
+      // Los costos anuales y el tipo de plan no los toca quien está limitado a su centro (Regulación).
       ...(centroPropio
         ? {}
         : {
+            tipo_plan: fd.tipo_plan,
             costo_soat_anual: fd.costo_soat_anual ?? null,
             costo_tecnomecanica_anual: fd.costo_tecnomecanica_anual ?? null,
             costo_poliza_anual: fd.costo_poliza_anual ?? null,

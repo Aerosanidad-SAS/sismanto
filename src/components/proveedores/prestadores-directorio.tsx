@@ -11,19 +11,11 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DirectorioTabla } from "@/components/directorio/directorio-tabla";
 import { actualizarPrestador, crearPrestador } from "@/app/api/actions/prestadores";
-import { AREAS_PRESTADOR, prestadorSchema, type PrestadorFormData } from "@/lib/prestadores";
+import { AREAS_PRESTADOR, COLUMNAS_DIRECTORIO_PRESTADORES, prestadorSchema, type PrestadorFormData } from "@/lib/prestadores";
+import { BotonExportarExcel } from "@/components/comun/boton-exportar-excel";
+import { exportarProveedores } from "@/app/api/actions/exportar-listados";
 
 type Fila = Record<string, string | number | boolean | null>;
-
-const COLUMNAS = [
-  { campo: "nombre", titulo: "Nombre" },
-  { campo: "numero", titulo: "Documento" },
-  { campo: "area", titulo: "Área" },
-  { campo: "ciudad", titulo: "Ciudad" },
-  { campo: "telefono1", titulo: "Teléfono" },
-  { campo: "correo", titulo: "Correo" },
-  { campo: "estado", titulo: "Estado" },
-];
 
 // Los filtros que agregó SISRES a mostrarProveedores.php (2026-08-28), más el estado.
 const FILTROS = [
@@ -46,7 +38,7 @@ const CAMPOS_TEXTO: { name: keyof PrestadorFormData; label: string; type?: strin
 const CLASE_SELECT = "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm";
 const texto = (v: unknown) => (v === null || v === undefined ? "" : String(v));
 
-export function PrestadoresDirectorio({ filas, puedeEditar }: { filas: Fila[]; puedeEditar: boolean }) {
+export function PrestadoresDirectorio({ filas, puedeEditar, puedeExportar = false }: { filas: Fila[]; puedeEditar: boolean; puedeExportar?: boolean }) {
   const router = useRouter();
   const [abierto, setAbierto] = useState(false);
   const [editando, setEditando] = useState<Fila | null>(null);
@@ -104,7 +96,10 @@ export function PrestadoresDirectorio({ filas, puedeEditar }: { filas: Fila[]; p
       )}
       <DirectorioTabla
         filas={filas}
-        columnas={COLUMNAS}
+        columnas={COLUMNAS_DIRECTORIO_PRESTADORES}
+        herramientas={
+          puedeExportar ? ({ q, seleccion }) => <BotonExportarExcel exportar={() => exportarProveedores({ q, seleccion })} /> : undefined
+        }
         filtros={FILTROS}
         // La migración de SISRES trajo ~1.300 filas inactivas (personas y registros administrativos): por defecto no estorban.
         // «Estado: todas» o «INACTIVO» las muestra.

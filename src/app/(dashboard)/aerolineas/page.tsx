@@ -3,6 +3,9 @@ import { requireRole, getProfile } from "@/app/api/actions/auth";
 import { getAerolineas } from "@/app/api/actions/aerolineas";
 import { AerolineasTabla } from "@/components/aeropuertos/aerolineas-tabla";
 import { ROLES_ADMIN_AEROLINEAS } from "@/lib/aeropuertos";
+import { puedeExportar } from "@/lib/exportar-listado";
+import { BotonExportarExcel } from "@/components/comun/boton-exportar-excel";
+import { exportarAerolineas } from "@/app/api/actions/exportar-listados";
 
 export const metadata = { title: "Aerolíneas" };
 
@@ -22,7 +25,8 @@ export default async function AerolineasPage() {
           <CardTitle>Listado de aerolíneas</CardTitle>
           <CardDescription>Solo Administración y Analista pueden crear, editar o desactivar</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          {puedeExportar(profile?.role_codigo, "aerolineas") && <BotonExportarExcel exportar={exportarAerolineas} />}
           <AerolineasTabla aerolineas={aerolineas} puedeAdministrar={puedeAdministrar} />
         </CardContent>
       </Card>

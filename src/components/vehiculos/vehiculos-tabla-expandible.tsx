@@ -19,14 +19,19 @@ import type { Vehicle } from "@/types";
 import { VehicleEstadoBadge } from "@/components/vehiculos/vehicle-estado-badge";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { BotonExportarExcel } from "@/components/comun/boton-exportar-excel";
+import { exportarVehiculos } from "@/app/api/actions/exportar-listados";
 
 export function VehiculosTablaExpandible({
   vehicles: todos,
   puedeEditarEstado = false,
+  puedeExportar = false,
 }: {
   vehicles: Vehicle[];
   /** ADMIN, REGULACION o MANTENIMIENTO: el badge de estado es clicable. */
   puedeEditarEstado?: boolean;
+  /** Muestra «Exportar Excel» (ROLES_EXPORTAR; la acción lo vuelve a comprobar). */
+  puedeExportar?: boolean;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState("");
@@ -64,6 +69,7 @@ export function VehiculosTablaExpandible({
         <p className="text-sm text-muted-foreground" role="status">
           {vehicles.length} de {todos.length} vehículos
         </p>
+        {puedeExportar && <BotonExportarExcel exportar={() => exportarVehiculos({ q: busqueda })} />}
       </div>
 
       {vehicles.length === 0 && (

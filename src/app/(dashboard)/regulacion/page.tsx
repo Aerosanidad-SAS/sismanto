@@ -132,7 +132,10 @@ export default async function RegulacionPage(
       <SolicitudesNoApto solicitudes={solicitudesNoApto} puedeResolver={profile.role_codigo === "ADMIN"} />
 
       {/* Como en el diseño «Sala de control»: primero la flota (qué vehículo hace qué) y debajo los servicios del día. */}
-      <TableroVehiculosCard tablero={tableroVehiculos} />
+      <TableroVehiculosCard
+        tablero={tableroVehiculos}
+        puedeProgramar={profile.role_codigo === "ADMIN" || profile.role_codigo === "REGULACION"}
+      />
 
       <ServiciosDelDia
         antiguosSinCerrar={tablero.antiguosSinCerrar}
@@ -150,7 +153,9 @@ export default async function RegulacionPage(
         <MantenimientoCard mantenimiento={tablero.mantenimiento} />
       </div>
 
-      <ProgramacionDiaria datos={programacion} />
+      <div id="programacion-diaria" className="scroll-mt-4">
+        <ProgramacionDiaria datos={programacion} />
+      </div>
 
       <div>
         <div className="mb-3 flex flex-wrap items-center gap-2">

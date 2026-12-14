@@ -92,6 +92,7 @@ export const vehicleSchema = z.object({
   costo_tecnomecanica_anual: z.coerce.number().nonnegative().optional().nullable(),
   costo_poliza_anual: z.coerce.number().nonnegative().optional().nullable(),
   centro_operativo_id: z.number().int().positive('Debe seleccionar un centro de operaciones'),
+  tipo_plan: z.enum(['KM', 'TIEMPO', 'SIN_SEGUIMIENTO']).optional(),
 });
 
 export type VehicleFormData = z.infer<typeof vehicleSchema>;
