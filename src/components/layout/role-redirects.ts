@@ -3,7 +3,7 @@ import { rutaDeRespaldo, rutaOculta } from "@/lib/permisos";
 
 const MANTENIMIENTO_BLOCKED = ["/kpis", "/consumo", "/combustible", "/configuracion", "/regulacion", "/admin", "/ovem"];
 const GERENCIAL_ALLOWED = ["/", "/kpis", "/consumo", "/combustible", "/estadisticas", "/ai-chat", "/ai-insights", "/gerencial", "/soporte"];
-const COORDINACION_ALLOWED = ["/", "/servicios", "/capacitaciones", "/pacientes", "/equipos", "/comunicaciones", "/estadisticas", "/ai-insights", "/soporte", "/captacion"];
+const COORDINACION_ALLOWED = ["/", "/proximos-mantenimientos", "/servicios", "/capacitaciones", "/pacientes", "/equipos", "/comunicaciones", "/estadisticas", "/ai-insights", "/soporte", "/captacion"];
 
 const startsWithAny = (pathname: string, bases: string[]) =>
   bases.some((b) => pathname === b || pathname.startsWith(`${b}/`));
