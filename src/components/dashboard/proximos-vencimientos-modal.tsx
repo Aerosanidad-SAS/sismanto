@@ -31,6 +31,7 @@ interface ProximosVencimientosModalProps {
   total: number;
   soat: VencimientoDocumentoItem[];
   tecnicomecanica: VencimientoDocumentoItem[];
+  pase: VencimientoDocumentoItem[];
   polizas: VencimientoPolizaItem[];
 }
 
@@ -73,6 +74,7 @@ export function ProximosVencimientosModal({
   total,
   soat,
   tecnicomecanica,
+  pase,
   polizas,
 }: ProximosVencimientosModalProps) {
   const [open, setOpen] = useState(false);
@@ -82,7 +84,7 @@ export function ProximosVencimientosModal({
       <KpiCard
         title="Próximos vencimientos"
         icon={Calendar}
-        help={<HelpTrigger text="Cantidad de vehículos con SOAT o técnico-mecánica que vencen en los próximos 30 días. Haz clic para ver el detalle." />}
+        help={<HelpTrigger text="Cantidad de vehículos con SOAT, técnico-mecánica o pase aeroportuario que vencen en los próximos 30 días. Haz clic para ver el detalle." />}
       >
         <Button
           type="button"
@@ -93,7 +95,7 @@ export function ProximosVencimientosModal({
         >
           <div className="min-w-0">
             <KpiValue>{total}</KpiValue>
-            <KpiCaption>SOAT / técnico-mec. en 30 días</KpiCaption>
+            <KpiCaption>SOAT, técnico-mec. o pase en 30 días</KpiCaption>
           </div>
         </Button>
       </KpiCard>
@@ -108,9 +110,10 @@ export function ProximosVencimientosModal({
           </DialogHeader>
 
           <Tabs defaultValue="soat" className="w-full">
-            <TabsList className="grid h-auto w-full grid-cols-3">
+            <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-4">
               <TabsTrigger value="soat">SOAT</TabsTrigger>
               <TabsTrigger value="tecnicomecanica">Tecnicomecánica</TabsTrigger>
+              <TabsTrigger value="pase">Pase aeroportuario</TabsTrigger>
               <TabsTrigger value="polizas">Pólizas</TabsTrigger>
             </TabsList>
 
@@ -123,6 +126,10 @@ export function ProximosVencimientosModal({
                 rows={tecnicomecanica}
                 emptyText="No hay técnico-mecánicas próximas a vencer en los próximos 30 días."
               />
+            </TabsContent>
+
+            <TabsContent value="pase" className="space-y-2">
+              <TablaDocumentos rows={pase} emptyText="No hay pases aeroportuarios próximos a vencer en los próximos 30 días." />
             </TabsContent>
 
             <TabsContent value="polizas" className="space-y-3">

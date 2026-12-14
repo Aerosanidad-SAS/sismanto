@@ -233,6 +233,8 @@ interface ServiciosTablaProps {
   movilesOcupados?: string[];
   clientes: string[];
   puedeEditar: boolean;
+  /** Puede registrar servicios nuevos («Nuevo servicio»). Médico y auxiliar editan los suyos, pero no crean. */
+  puedeCrear: boolean;
   /** Médicos activos disponibles para asignar directo a un servicio (sin vehículo/OVEM) — típico de Medicina Domiciliaria con prestador externo. */
   medicosDisponibles: PersonaTripulacion[];
   /** OVEM y auxiliares activos del centro: para armar la tripulación de un móvil desde el formulario («Asignar tripulación»). */
@@ -284,6 +286,7 @@ export function ServiciosTabla({
   movilesOcupados = [],
   clientes,
   puedeEditar,
+  puedeCrear,
   medicosDisponibles,
   ovemsDisponibles = [],
   auxiliaresDisponibles = [],
@@ -564,7 +567,7 @@ export function ServiciosTabla({
     }
     if (nuevoDesdeUrl.current) return;
     nuevoDesdeUrl.current = true;
-    if (puedeEditar) abrirNuevo();
+    if (puedeCrear) abrirNuevo();
     const params = new URLSearchParams(searchParams.toString());
     params.delete("nuevo");
     const qs = params.toString();
@@ -1664,7 +1667,7 @@ export function ServiciosTabla({
         <div className="min-w-0">{barra}</div>
         <div className="flex flex-wrap items-center gap-2">
           {acciones}
-          {puedeEditar && <Button onClick={() => abrirNuevo()}>Nuevo servicio</Button>}
+          {puedeCrear && <Button onClick={() => abrirNuevo()}>Nuevo servicio</Button>}
         </div>
       </div>
 
