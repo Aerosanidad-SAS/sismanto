@@ -1,5 +1,6 @@
 "use server";
 
+import { programarPushTripulacion } from "@/lib/avisos-push";
 import { revalidatePath } from "next/cache";
 import { auditar } from "@/lib/auditoria";
 import { esDia, hoyBogota, limitesInstante, sumarDias, type Dia } from "@/lib/fechas";
@@ -463,6 +464,7 @@ async function moverServiciosAlOvemDelDia(
     reasignados += n;
     if (ovem === null) sinOvem += n;
   }
+  if (reasignados > 0) programarPushTripulacion();
   // Si se movió menos de lo previsto (falló un update, o un servicio inició o cambió de vehículo entre la lectura y la
   // escritura) hay que decirlo: lo leído ya viene recortado por la RLS, así que esto no es por servicios de otro centro.
   return { reasignados, sinOvem, fallo: reasignados < cambios.length };

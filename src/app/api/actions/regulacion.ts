@@ -5,6 +5,7 @@ import { quitarConfirmacion } from "@/lib/servicios-confirmacion";
 import { camposTripulacionDestino, serviciosMovibles, tripulacionVigente } from "@/lib/cambio-vehiculo";
 import { createClient } from "@/lib/supabase/server";
 import { auditar } from "@/lib/auditoria";
+import { programarPushTripulacion } from "@/lib/avisos-push";
 import { getProfile, requireRole } from "./auth";
 import { centroVisible } from "@/lib/auth-utils";
 import { condicionServiciosVisibles } from "@/lib/servicios-centro-servidor";
@@ -304,6 +305,7 @@ export async function reasignarServiciosAVehiculo(vehicleOrigenId: string, vehic
   }
 
   await auditar("MODIFICAR", "servicios", vehicleOrigenId, `Reasignados ${movidos} servicios sin iniciar de ${origen.placa} a ${destino.placa}`);
+  programarPushTripulacion();
   revalidatePath("/regulacion");
   revalidatePath("/servicios");
   return { success: true as const, movidos };

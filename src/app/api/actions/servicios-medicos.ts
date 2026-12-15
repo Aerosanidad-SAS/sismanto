@@ -18,6 +18,7 @@ import { textoDiagnostico } from "@/lib/servicio-detalle";
 import { confirmacionAlCrear } from "@/lib/servicios-confirmacion";
 import { z } from "zod";
 import { auditar } from "@/lib/auditoria";
+import { programarPushTripulacion } from "@/lib/avisos-push";
 import { hoyBogota, sumarDias } from "@/lib/fechas";
 import { tipoImagenPorContenido } from "@/lib/imagen-contenido";
 import { CAMPOS_PACIENTE_EN_SERVICIO, celdasPacienteEnServicio, exportaDatosPaciente, type PacienteExport } from "@/lib/pacientes-export";
@@ -677,6 +678,7 @@ export async function crearServicioMedico(
     data.id,
     `Servicio creado (${data.tipo_servicio}, etapa ${etapa})${tardio ? `. Registro tardío: ${motivoTardio}` : ""}`
   );
+  programarPushTripulacion();
   revalidatePath("/servicios");
   return { success: true, data };
 }
@@ -749,6 +751,7 @@ export async function actualizarServicioMedico(id: number, formData: MedicalServ
     return { error: "No tiene permiso para editar este servicio — si ya está FINALIZADO, solo Regulación, Analista o Administrador pueden modificarlo." };
   }
   await auditar("MODIFICAR", "servicios", idParsed.data, "Servicio actualizado");
+  programarPushTripulacion();
   revalidatePath("/servicios");
   return { success: true };
 }
@@ -801,6 +804,7 @@ export async function cambiarEtapaServicio(id: number, etapaActual: string, etap
   }
   await notificarEtapaServicio(supabase, data[0].id, nueva, data[0].tipo_servicio, data[0].patient_id);
   await auditar("MODIFICAR", "servicios", data[0].id, `Etapa: ${actual} → ${nueva}${motivo?.trim() ? `. Motivo: ${motivo.trim()}` : ""}`);
+  programarPushTripulacion();
   revalidatePath("/servicios");
   return { success: true };
 }
@@ -839,6 +843,7 @@ export async function cambiarEtapaVarios(
     if ("error" in res && res.error) fallidos.push({ id, error: res.error });
     else aplicados++;
   }
+  programarPushTripulacion();
   return { aplicados, fallidos };
 }
 
