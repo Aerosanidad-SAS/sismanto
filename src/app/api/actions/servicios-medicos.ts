@@ -39,6 +39,7 @@ import {
   type ServicioEnChoque,
 } from "@/lib/servicios-choque";
 import { filaDeActualizacion } from "@/lib/servicios-actualizacion";
+import { errorMotivoRegistroTardio, esRegistroTardio } from "@/lib/registro-tardio";
 import { idsUnicos, trozos, unirPacienteYMovil } from "@/lib/servicios-relaciones";
 import {
   EXPORT_MAX_FILAS,
@@ -586,7 +587,12 @@ async function motivoParaNoFinalizar(supabase: ReturnType<typeof createClient>, 
   return desorden ? desorden + " Edita el servicio, corrige las horas y luego finalízalo." : null;
 }
 
-export async function crearServicioMedico(formData: MedicalServiceFormData, etapaInicial: string, confirmarChoque = false) {
+export async function crearServicioMedico(
+  formData: MedicalServiceFormData,
+  etapaInicial: string,
+  confirmarChoque = false,
+  motivoRegistroTardio: string | null = null
+) {
   // Médico y auxiliar atienden los servicios que les asignan; no los registran (la RLS lo exige también, migración 160).
   const perfilCreador = await getProfile();
   if (!perfilCreador || !puedeCrearServicio(perfilCreador.role_codigo)) {
@@ -619,6 +625,14 @@ export async function crearServicioMedico(formData: MedicalServiceFormData, etap
   const { data: userData } = await supabase.auth.getUser();
   const profile = await getProfile();
   const fila = aFilaServicio(parsed.data);
+  // Registro tardío (migración 164): si el servicio ya pasó, queda marcado y con motivo. El formulario usa la misma regla; si
+  // por desfase de reloj no pidió el motivo, `pideMotivoTardio` le dice que lo muestre.
+  const tardio = esRegistroTardio(fila, etapa);
+  const motivoTardio = tardio ? (motivoRegistroTardio ?? "").trim() : null;
+  if (tardio) {
+    const errorMotivo = errorMotivoRegistroTardio(motivoTardio);
+    if (errorMotivo) return { error: errorMotivo, pideMotivoTardio: true as const };
+  }
   // #387: la misma regla del formulario, para que no se salte llamando la acción a mano.
   const ciudadRegistro = await ciudadRegistroAlCrear({
     ciudad: fila.ciudad_registro,
@@ -648,6 +662,8 @@ export async function crearServicioMedico(formData: MedicalServiceFormData, etap
       etapa,
       operational_center_id: await centroDelServicio(supabase, fila.vehicle_id, profile?.operational_center_id ?? null),
       created_by: userData.user?.id ?? null,
+      registro_tardio: tardio,
+      motivo_registro_tardio: motivoTardio,
       // #383: creado ya con móvil y tripulación completos, no hay que volver a confirmarlo.
       ...confirmacionAlCrear({ ...fila, etapa }, profile),
     })
@@ -655,7 +671,12 @@ export async function crearServicioMedico(formData: MedicalServiceFormData, etap
     .single();
   if (error) return { error: error.message };
   await notificarEtapaServicio(supabase, data.id, etapa, data.tipo_servicio, data.patient_id);
-  await auditar("INSERTAR", "servicios", data.id, `Servicio creado (${data.tipo_servicio}, etapa ${etapa})`);
+  await auditar(
+    "INSERTAR",
+    "servicios",
+    data.id,
+    `Servicio creado (${data.tipo_servicio}, etapa ${etapa})${tardio ? `. Registro tardío: ${motivoTardio}` : ""}`
+  );
   revalidatePath("/servicios");
   return { success: true, data };
 }
