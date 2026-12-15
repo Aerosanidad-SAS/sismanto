@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/app/api/actions/auth";
 import { cerrarPendientesFactura } from "@/app/api/actions/pendientes-factura";
 import { revalidatePath } from "next/cache";
+import { revisarCargaSobreFdc } from "@/lib/vehiculos-circulacion";
+import { auditar } from "@/lib/auditoria";
 
 export interface ExtractedItem {
   descripcion: string;
@@ -153,7 +155,7 @@ export async function aprobarFacturaMantenimiento(
   data: AprobarFacturaData,
   forzar = false
 ): Promise<{ success?: boolean; idManto?: number; error?: string; aviso?: string; duplicado?: DuplicadoInfo }> {
-  await requireRole(["ADMIN", "ANALISTA", "MANTENIMIENTO"]);
+  const perfil = await requireRole(["ADMIN", "ANALISTA", "MANTENIMIENTO"]);
 
   if (!data.vehicleId) return { error: "Debe seleccionar un vehículo." };
   if (!data.fecha) return { error: "La fecha es requerida." };
@@ -162,6 +164,11 @@ export async function aprobarFacturaMantenimiento(
   if (!data.proveedor) return { error: "El proveedor es requerido." };
 
   const supabase = createClient();
+
+  // FDC (159): sobre un vendido solo carga el ADMIN (override con el botón del formulario), y queda en la auditoría.
+  const fdc = await revisarCargaSobreFdc(supabase, data.vehicleId, perfil.role_codigo);
+  if ("error" in fdc) return { error: fdc.error };
+  if (fdc.override) await auditar("MODIFICAR", "vehiculos", data.vehicleId, `Override de Administrador: factura sobre ${fdc.placa ?? "un vehículo"} fuera de circulación`);
 
   // ── Detección de duplicados (omitible con forzar=true) ────────────────────
   if (!forzar) {

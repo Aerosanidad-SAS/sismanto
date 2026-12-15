@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { auditar } from "@/lib/auditoria";
 import { fuelLogSchema, metricasConsumoParamsSchema } from "@/lib/validations";
 import { isReferenceSparkCombustionPlaca, normalizePlaca } from "@/lib/fleet-reference-plates";
+import { revisarCargaSobreFdc } from "@/lib/vehiculos-circulacion";
+import { getProfile } from "@/app/api/actions/auth";
 
 type ConsumoScope = "operativa" | "referencia" | "todas";
 const DEFAULT_OSK397_KM_PER_GAL = 35;
@@ -293,6 +295,10 @@ export async function registrarCombustible(data: {
 
   const supabase = createClient();
   const row = parsed.data;
+  // FDC (159): sobre un vendido solo carga el ADMIN, y queda en la auditoría.
+  const fdc = await revisarCargaSobreFdc(supabase, row.vehicleId, (await getProfile())?.role_codigo);
+  if ("error" in fdc) return { error: fdc.error };
+  if (fdc.override) await auditar("MODIFICAR", "vehiculos", row.vehicleId, `Override de Administrador: combustible sobre ${fdc.placa ?? "un vehículo"} fuera de circulación`);
   const { error } = await supabase.from("fuel_logs").insert({
     vehicle_id: row.vehicleId,
     fecha: row.fecha,

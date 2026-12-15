@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { cronAutorizado } from "@/lib/cron-auth";
 import { downloadFile, moveAndRenameFile, getReviewFolderId } from "@/lib/graph/client";
 import { extractInvoice, buildFileName } from "@/lib/invoice/extractor";
+import { enCirculacion } from "@/lib/vehiculos-circulacion";
 
 export const maxDuration = 300; // Vercel Pro max; cap at 60 on Hobby
 
@@ -99,9 +100,26 @@ export async function POST(request: NextRequest): Promise<Response> {
       const plate = extracted.vehicle_plate!.toUpperCase().replace(/\s/g, "");
       const { data: vehicle } = await supabase
         .from("vehicles")
-        .select("id, onedrive_folder_id")
+        .select("id, onedrive_folder_id, fuera_circulacion_desde")
         .ilike("placa", plate)
-        .maybeSingle();
+        .maybeSingle<{ id: string; onedrive_folder_id: string | null; fuera_circulacion_desde: string | null }>();
+
+      // FDC (159): una factura de un vendido no se aprueba sola; queda en revisión para que el ADMIN decida.
+      if (vehicle && !enCirculacion(vehicle)) {
+        await moveAndRenameFile(itemId, await getReviewFolderId(), `REVISAR_${plate}_${fileName}`);
+        await supabase
+          .from("invoice_jobs")
+          .update({
+            status:         "needs_review",
+            extracted_data: extracted,
+            vehicle_plate:  plate,
+            processed_at:   new Date().toISOString(),
+            error_message:  "Vehículo fuera de circulación: solo el Administrador puede aprobarla",
+          } as never)
+          .eq("id", job.id);
+        results.push({ id: job.id, status: "needs_review", plate });
+        continue;
+      }
 
       // ── 4. Insert maintenance record ──────────────────────────────────────
       const { data: record, error: insertErr } = await supabase

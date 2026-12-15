@@ -1,6 +1,7 @@
 import { requireRole } from "@/app/api/actions/auth";
 import { listarPendientesFactura } from "@/app/api/actions/pendientes-factura";
 import { createClient } from "@/lib/supabase/server";
+import { soloEnCirculacion } from "@/lib/vehiculos-circulacion";
 import { PendientesPanel } from "./pendientes-panel";
 
 export const metadata = { title: "Pendientes de factura" };
@@ -8,7 +9,7 @@ export const metadata = { title: "Pendientes de factura" };
 export default async function PendientesFacturaPage() {
   await requireRole(["ADMIN", "MANTENIMIENTO"]);
   const [{ data: vehicles }, { pendientes, error }] = await Promise.all([
-    createClient().from("vehicles").select("id, placa").order("placa"),
+    soloEnCirculacion(createClient().from("vehicles").select("id, placa")).order("placa"),
     listarPendientesFactura(),
   ]);
 

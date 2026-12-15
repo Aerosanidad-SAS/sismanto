@@ -4,6 +4,7 @@ import { getProfile } from "@/app/api/actions/auth";
 import { isAdminLike } from "@/lib/auth-utils";
 import { ConfiguracionTabs } from "@/components/configuracion/configuracion-tabs";
 import { getCompanyBranding } from "@/app/api/actions/company-settings";
+import { soloEnCirculacion } from "@/lib/vehiculos-circulacion";
 
 export const metadata = { title: "Configuración" };
 
@@ -16,10 +17,8 @@ async function getConfiguracionData() {
       { data: proveedores },
       { data: clientes },
     ] = await Promise.all([
-      supabase
-        .from("vehicles")
-        .select("*, operational_centers(id, nombre, codigo)")
-        .order("placa"),
+      // FDC (159): los vendidos se consultan en /vehiculos → «Fuera de circulación».
+      soloEnCirculacion(supabase.from("vehicles").select("*, operational_centers(id, nombre, codigo)")).order("placa"),
       supabase
         .from("operational_centers")
         .select("*")

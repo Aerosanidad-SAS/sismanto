@@ -3,13 +3,14 @@ import { getProfile } from "@/app/api/actions/auth";
 import { getJobsForReview } from "@/app/api/actions/invoice-jobs";
 import { createClient } from "@/lib/supabase/server";
 import { ReviewJobList } from "./review-job-list";
+import { incluirFdcEnSelector, soloEnCirculacion } from "@/lib/vehiculos-circulacion";
+import { IncluirFdcToggle } from "@/components/vehiculos/incluir-fdc-toggle";
 
-async function getVehicles() {
+async function getVehicles(incluirFdc: boolean) {
   const supabase = createClient();
-  const { data } = await supabase
-    .from("vehicles")
-    .select("id, placa")
-    .order("placa");
+  // FDC (159): sin facturas nuevas sobre un vendido, salvo que el ADMIN lo pida con el botón (override).
+  const base = supabase.from("vehicles").select("id, placa");
+  const { data } = await (incluirFdc ? base : soloEnCirculacion(base)).order("placa");
   return (data ?? []) as { id: string; placa: string }[];
 }
 
@@ -23,15 +24,16 @@ async function getCategories() {
   return (data ?? []) as { id: number; nombre: string; grupo_padre: string | null }[];
 }
 
-export default async function InvoicesReviewPage() {
+export default async function InvoicesReviewPage(props: { searchParams: Promise<{ fdc?: string }> }) {
   const profile = await getProfile();
   if (!profile || !["ADMIN", "MANTENIMIENTO"].includes(profile.role_codigo)) {
     redirect("/");
   }
 
+  const incluirFdc = incluirFdcEnSelector(profile.role_codigo, (await props.searchParams).fdc);
   const [{ data: jobs, error }, vehicles, categories] = await Promise.all([
     getJobsForReview(),
-    getVehicles(),
+    getVehicles(incluirFdc),
     getCategories(),
   ]);
 
@@ -49,6 +51,8 @@ export default async function InvoicesReviewPage() {
           {error}
         </div>
       )}
+
+      {profile.role_codigo === "ADMIN" ? <IncluirFdcToggle ruta="/invoices/review" incluido={incluirFdc} /> : null}
 
       <ReviewJobList
         jobs={jobs ?? []}

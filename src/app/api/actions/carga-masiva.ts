@@ -10,6 +10,7 @@ import {
   filaVehiculoImportSchema,
   filaProveedorImportSchema,
 } from "@/lib/validations";
+import { enCirculacion, mensajeCargaSobreFdc } from "@/lib/vehiculos-circulacion";
 
 export interface FilaMantenimiento {
   placa: string;
@@ -86,7 +87,11 @@ export async function importarMantenimientos(
   const supabase = createClient();
   const resultado: ResultadoCarga = { exitosos: 0, errores: [], omitidos: [] };
 
-  const { data: vehicles } = await supabase.from("vehicles").select("id, placa");
+  // FDC (159): la carga masiva no escribe sobre vendidos; el ADMIN los carga uno a uno con el override del formulario.
+  const { data: vehiclesData } = await supabase.from("vehicles").select("id, placa, fuera_circulacion_desde");
+  const vehiclesTodos = (vehiclesData || []) as { id: string; placa: string; fuera_circulacion_desde: string | null }[];
+  const vehicles = vehiclesTodos.filter((v) => enCirculacion(v));
+  const placasFdc = new Set(vehiclesTodos.filter((v) => !enCirculacion(v)).map((v) => v.placa.trim().toUpperCase().replace(/\s+/g, "")));
   const { data: categorias } = await supabase
     .from("maintenance_categories")
     .select("id, nombre");
@@ -155,7 +160,7 @@ export async function importarMantenimientos(
         if (!vehicleId) {
           erroresLote.push({
             fila: filaNum,
-            error: `Vehículo con placa "${placa}" no encontrado`,
+            error: placasFdc.has(placa) ? mensajeCargaSobreFdc(placa) : `Vehículo con placa "${placa}" no encontrado`,
             datos: fila,
           });
           continue;
@@ -240,7 +245,11 @@ export async function importarCombustible(filas: FilaCombustible[]): Promise<Res
   const supabase = createClient();
   const resultado: ResultadoCarga = { exitosos: 0, errores: [], omitidos: [] };
 
-  const { data: vehicles } = await supabase.from("vehicles").select("id, placa");
+  // FDC (159): la carga masiva no escribe sobre vendidos; el ADMIN los carga uno a uno con el override del formulario.
+  const { data: vehiclesData } = await supabase.from("vehicles").select("id, placa, fuera_circulacion_desde");
+  const vehiclesTodos = (vehiclesData || []) as { id: string; placa: string; fuera_circulacion_desde: string | null }[];
+  const vehicles = vehiclesTodos.filter((v) => enCirculacion(v));
+  const placasFdc = new Set(vehiclesTodos.filter((v) => !enCirculacion(v)).map((v) => v.placa.trim().toUpperCase().replace(/\s+/g, "")));
   const vehicleMap = new Map(
     (vehicles || []).map((v) => [v.placa.trim().toUpperCase().replace(/\s+/g, ""), v.id])
   );
@@ -272,7 +281,7 @@ export async function importarCombustible(filas: FilaCombustible[]): Promise<Res
         if (!vehicleId) {
           erroresLote.push({
             fila: filaNum,
-            error: `Vehículo con placa "${placa}" no encontrado`,
+            error: placasFdc.has(placa) ? mensajeCargaSobreFdc(placa) : `Vehículo con placa "${placa}" no encontrado`,
             datos: fila,
           });
           continue;

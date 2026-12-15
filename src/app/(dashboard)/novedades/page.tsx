@@ -7,6 +7,7 @@ import { NovedadesTabla } from "@/components/novedades/novedades-tabla";
 import { NuevaNovedadBoton } from "@/components/novedades/nueva-novedad-boton";
 import { SolicitudesNoApto } from "@/components/regulacion/solicitudes-no-apto";
 import { getSolicitudesNoAptoPendientes } from "@/app/api/actions/solicitudes-no-apto";
+import { soloEnCirculacion } from "@/lib/vehiculos-circulacion";
 
 export const metadata = { title: "Novedades" };
 
@@ -42,7 +43,7 @@ async function getNovedades(centroCodigo: string | null) {
 /** Vehículos para el botón «Nueva novedad»: los del centro de quien consulta (todos, si no tiene centro). */
 async function getVehiculosParaNovedad(centroCodigo: string | null): Promise<{ id: string; placa: string }[]> {
   try {
-    let query = createClient().from("vehicles").select("id, placa").order("placa");
+    let query = soloEnCirculacion(createClient().from("vehicles").select("id, placa")).order("placa");
     if (centroCodigo) query = query.eq("centro_operativo", centroCodigo);
     const { data } = await query;
     return (data ?? []) as { id: string; placa: string }[];

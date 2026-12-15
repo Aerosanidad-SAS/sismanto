@@ -3,12 +3,16 @@ import { getProfile } from "@/app/api/actions/auth";
 import { createClient } from "@/lib/supabase/server";
 import { listarPendientesFactura } from "@/app/api/actions/pendientes-factura";
 import { InvoiceUploader } from "./invoice-uploader";
+import { incluirFdcEnSelector, soloEnCirculacion } from "@/lib/vehiculos-circulacion";
+import { IncluirFdcToggle } from "@/components/vehiculos/incluir-fdc-toggle";
 
-async function getFormCatalogs() {
+async function getFormCatalogs(incluirFdc: boolean) {
   try {
     const supabase = createClient();
+    // FDC (159): sin facturas nuevas sobre un vendido, salvo que el ADMIN lo pida con el botón (override).
+    const base = supabase.from("vehicles").select("id, placa");
     const [{ data: vehicles }, { data: categories }] = await Promise.all([
-      supabase.from("vehicles").select("id, placa").order("placa"),
+      (incluirFdc ? base : soloEnCirculacion(base)).order("placa"),
       supabase
         .from("maintenance_categories")
         .select("id, nombre, grupo_padre")
@@ -25,13 +29,14 @@ async function getFormCatalogs() {
   }
 }
 
-export default async function CargarFacturasPage() {
+export default async function CargarFacturasPage(props: { searchParams: Promise<{ fdc?: string }> }) {
   const profile = await getProfile();
   if (!profile || !["ADMIN", "MANTENIMIENTO"].includes(profile.role_codigo)) {
     redirect("/");
   }
 
-  const [{ vehicles, categories }, { pendientes }] = await Promise.all([getFormCatalogs(), listarPendientesFactura()]);
+  const incluirFdc = incluirFdcEnSelector(profile.role_codigo, (await props.searchParams).fdc);
+  const [{ vehicles, categories }, { pendientes }] = await Promise.all([getFormCatalogs(incluirFdc), listarPendientesFactura()]);
 
   return (
     <div className="space-y-6">
@@ -42,6 +47,8 @@ export default async function CargarFacturasPage() {
           revises y apruebes antes de guardar.
         </p>
       </div>
+
+      {profile.role_codigo === "ADMIN" ? <IncluirFdcToggle ruta="/mantenimientos/cargar-facturas" incluido={incluirFdc} /> : null}
 
       <InvoiceUploader vehicles={vehicles} categories={categories} pendientes={pendientes} />
     </div>

@@ -5,12 +5,16 @@ import { getProfile } from "@/app/api/actions/auth";
 import { MaintenanceForm } from "@/components/forms/maintenance-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormSkeleton } from "@/components/layout/skeletons";
+import { incluirFdcEnSelector, soloEnCirculacion } from "@/lib/vehiculos-circulacion";
+import { IncluirFdcToggle } from "@/components/vehiculos/incluir-fdc-toggle";
 
-async function getFormData() {
+async function getFormData(incluirFdc: boolean) {
   try {
     const supabase = createClient();
+    // FDC (159): sin costos nuevos sobre un vendido, salvo que el ADMIN lo pida con el botón (override).
+    const base = supabase.from("vehicles").select("id, placa");
     const [{ data: vehicles }, { data: categories }, { data: proveedores }] = await Promise.all([
-      supabase.from("vehicles").select("id, placa").order("placa"),
+      (incluirFdc ? base : soloEnCirculacion(base)).order("placa"),
       supabase
         .from("maintenance_categories")
         .select("id, nombre, grupo_padre, activo")
@@ -25,13 +29,14 @@ async function getFormData() {
   }
 }
 
-export default async function NuevoMantenimientoPage() {
+export default async function NuevoMantenimientoPage(props: { searchParams: Promise<{ fdc?: string }> }) {
   const profile = await getProfile();
   if (!profile || !["ADMIN", "ANALISTA", "MANTENIMIENTO"].includes(profile.role_codigo)) {
     redirect("/");
   }
 
-  const { vehicles, categories, proveedores } = await getFormData();
+  const incluirFdc = incluirFdcEnSelector(profile.role_codigo, (await props.searchParams).fdc);
+  const { vehicles, categories, proveedores } = await getFormData(incluirFdc);
 
   const categoriasAgrupadas = categories.reduce((acc, cat) => {
     const grupo = cat.grupo_padre || "Otros";
@@ -46,6 +51,8 @@ export default async function NuevoMantenimientoPage() {
         <h1 className="text-3xl">Nuevo Mantenimiento</h1>
         <p className="mt-2 text-muted-foreground">Registre un nuevo mantenimiento para un vehículo</p>
       </div>
+
+      {profile.role_codigo === "ADMIN" ? <IncluirFdcToggle ruta="/mantenimientos/nuevo" incluido={incluirFdc} /> : null}
 
       <Card>
         <CardHeader>

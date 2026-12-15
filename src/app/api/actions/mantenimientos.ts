@@ -15,6 +15,7 @@ import {
   SOPORTE_TAMANO_MAXIMO,
   tipoSoportePorContenido,
 } from "@/lib/soporte-mantenimiento";
+import { revisarCargaSobreFdc } from "@/lib/vehiculos-circulacion";
 
 async function getUltimoKilometraje(vehicleId: string): Promise<number> {
   const supabase = createClient();
@@ -58,6 +59,14 @@ export async function crearMantenimiento(formData: MaintenanceFormData) {
     const { data: existente } = await supabase.storage.from(SOPORTE_BUCKET).list(carpeta, { search: nombre, limit: 1 });
     if (!existente?.some((o) => o.name === nombre)) return { error: "Soporte inválido. Súbelo de nuevo." };
   }
+
+  // FDC (159): sobre un vendido solo carga el ADMIN (override con el botón del formulario), y queda en la auditoría.
+  const fdc = await revisarCargaSobreFdc(supabase, payload.vehicleId, perfil.role_codigo);
+  if ("error" in fdc) {
+    await quitarSoporte();
+    return { error: fdc.error };
+  }
+  if (fdc.override) await auditar("MODIFICAR", "vehiculos", payload.vehicleId, `Override de Administrador: mantenimiento sobre ${fdc.placa ?? "un vehículo"} fuera de circulación`);
 
   try {
     // 1. Validar que el kilometraje sea >= al último registrado

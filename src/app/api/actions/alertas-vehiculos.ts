@@ -5,6 +5,7 @@ import { getProfile } from "@/app/api/actions/auth";
 import { centroVisible } from "@/lib/auth-utils";
 import { hoyBogota } from "@/lib/fechas";
 import { alertasDocumentosVehiculos, type AlertaVehiculo } from "@/lib/alertas-vehiculos";
+import { soloEnCirculacion } from "@/lib/vehiculos-circulacion";
 
 /** Quién ve la campana: los roles que ya ven la flota. Para los demás no hay campana (no es un error). */
 const ROLES_CAMPANA = ["ADMIN", "REGULACION", "ANALISTA", "COORDINACION", "MANTENIMIENTO"];
@@ -22,9 +23,10 @@ export async function getAlertasDocumentosVehiculos(): Promise<{ visible: boolea
 
   const supabase = createClient();
   const centro = centroVisible(profile);
-  let query = supabase
-    .from("vehicles")
-    .select("placa, vencimiento_soat, vencimiento_rtm, vencimiento_tecnicomecanica, fecha_pase_aeroportuario")
+  // FDC (159): un vendido no tiene alertas de documentos.
+  let query = soloEnCirculacion(
+    supabase.from("vehicles").select("placa, vencimiento_soat, vencimiento_rtm, vencimiento_tecnicomecanica, fecha_pase_aeroportuario")
+  )
     .order("placa")
     .limit(1000);
   if (centro) query = query.eq("centro_operativo", centro.codigo);

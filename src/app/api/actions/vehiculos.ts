@@ -314,6 +314,15 @@ export async function eliminarVehiculo(id: string) {
     };
   }
 
+  // FDC (159): un vehículo que salió de la empresa conserva su rastro; no se borra (la FK de la bitácora lo impide).
+  const { count: movimientosCirculacion } = await (supabase as any)
+    .from("vehicle_circulacion_historial")
+    .select("id", { count: "exact", head: true })
+    .eq("vehicle_id", idParsed.data);
+  if (movimientosCirculacion && movimientosCirculacion > 0) {
+    return { error: "No se puede eliminar: el vehículo tiene historial de circulación (retiros o reintegros)." };
+  }
+
   const { error } = await supabase.from("vehicles").delete().eq("id", idParsed.data);
   if (error) return { error: error.message };
   await auditar("ELIMINAR", "vehiculos", idParsed.data, "Vehículo eliminado");

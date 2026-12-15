@@ -12,6 +12,7 @@ import {
   type FilaMantenimiento,
   type VehiculoVencimientos,
 } from "@/lib/notifications/expiry-digest";
+import { soloEnCirculacion } from "@/lib/vehiculos-circulacion";
 
 // Solo consulta y unos pocos envíos de correo — muy por debajo del límite de Hobby.
 export const maxDuration = 30;
@@ -43,9 +44,10 @@ export async function POST(request: NextRequest): Promise<Response> {
 
   // ── 1. Candidatos: documentos de todos los vehículos + plan de mantenimiento en alerta ──
   const [{ data: vehiculos, error: errVeh }, { data: filasMtto, error: errMtto }] = await Promise.all([
-    supabase
-      .from("vehicles")
-      .select("id, placa, vencimiento_soat, vencimiento_tecnicomecanica, vencimiento_rtm, fecha_pase_aeroportuario"),
+    // FDC (159): ni documentos ni plan preventivo de un vendido.
+    soloEnCirculacion(
+      supabase.from("vehicles").select("id, placa, vencimiento_soat, vencimiento_tecnicomecanica, vencimiento_rtm, fecha_pase_aeroportuario")
+    ),
     supabase
       .from("vehicle_maintenance_alerts")
       .select("vehicle_id, placa, plan_item_id, descripcion, categoria, km_restantes, dias_restantes, km_ultimo, ultimo_mantenimiento, nivel_alerta")
@@ -53,10 +55,14 @@ export async function POST(request: NextRequest): Promise<Response> {
   ]);
   if (errVeh) return NextResponse.json({ error: errVeh.message }, { status: 500 });
   if (errMtto) return NextResponse.json({ error: errMtto.message }, { status: 500 });
+  // La vista no sabe de FDC: con la clave de servicio se ve toda la flota, así que lo que no está en la lista de
+  // vehículos en circulación es un vendido.
+  const enCirculacionIds = new Set(((vehiculos ?? []) as { id: string }[]).map((v) => v.id));
 
   const candidatas: Alerta[] = [
     ...((vehiculos ?? []) as VehiculoVencimientos[]).flatMap((v) => alertasDocumentosVehiculo(v, hoy)),
     ...((filasMtto ?? []) as FilaMantenimiento[])
+      .filter((f) => enCirculacionIds.has(f.vehicle_id))
       .map((f) => alertaMantenimientoFila(f, hoy))
       .filter((a): a is NonNullable<typeof a> => a !== null),
   ];

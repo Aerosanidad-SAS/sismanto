@@ -3,7 +3,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/app/api/actions/auth";
 import { costosPorVehiculo } from "@/lib/costos-vehiculo";
-import { isReferenceSparkCombustionPlaca } from "@/lib/fleet-reference-plates";
 import { hoyBogota, type Dia } from "@/lib/fechas";
 import {
   costoPorKm,
@@ -16,6 +15,7 @@ import {
   type ResumenCombustible,
   type ResumenHojasDeVida,
 } from "@/lib/kpis-mantenimiento";
+import { enCirculacion, enCirculacionEl, enCirculacionElDia } from "@/lib/vehiculos-circulacion";
 
 export interface KpisMantenimiento {
   preoperacional: CumplimientoPreoperacional | null;
@@ -43,27 +43,31 @@ export async function getKpisMantenimiento(desde: Dia, hasta: Dia): Promise<Kpis
   const hoy = hoyBogota();
 
   const vehiculos = async (): Promise<Fila[]> => {
-    const { data, error } = await supabase.from("vehicles").select("*");
+    // Flota del periodo (159): un vendido cuenta hasta el día anterior a su salida, no después.
+    const { data, error } = await enCirculacionElDia(supabase.from("vehicles").select("*"), desde);
     if (error) throw new Error(error.message);
-    return ((data ?? []) as Fila[]).filter((v) => !isReferenceSparkCombustionPlaca(v.placa));
+    return (data ?? []) as Fila[];
   };
   const flota = await seguro("flota", vehiculos);
   const idsFlota = new Set((flota ?? []).map((v) => v.id as string));
+  const salida = new Map((flota ?? []).map((v) => [v.id as string, { fuera_circulacion_desde: v.fuera_circulacion_desde as string | null }]));
+  const delPeriodo = (f: Fila) => idsFlota.has(f.vehicle_id) && enCirculacionEl(salida.get(f.vehicle_id), String(f.fecha));
 
   const [preoperacional, combustible, hojasDeVida, porKm] = await Promise.all([
     seguro("preoperacional", async () => {
       const { data, error } = await supabase.from("daily_checks").select("vehicle_id, fecha, checklist_ok").gte("fecha", desde).lte("fecha", hasta).limit(20000);
       if (error) throw new Error(error.message);
-      const filas = ((data ?? []) as Fila[]).filter((f) => idsFlota.has(f.vehicle_id));
+      const filas = ((data ?? []) as Fila[]).filter(delPeriodo);
       const operativa = (flota ?? []).filter((v) => v.estado_actual === "OPERATIVO").length;
       return cumplimientoPreoperacional(filas as any, operativa);
     }),
     seguro("combustible", async () => {
-      const { data, error } = await supabase.from("fuel_logs").select("vehicle_id, galones, costo, km_sospechoso").gte("fecha", desde).lte("fecha", hasta).limit(20000);
+      const { data, error } = await supabase.from("fuel_logs").select("vehicle_id, fecha, galones, costo, km_sospechoso").gte("fecha", desde).lte("fecha", hasta).limit(20000);
       if (error) throw new Error(error.message);
-      return resumenCombustible(((data ?? []) as Fila[]).filter((f) => idsFlota.has(f.vehicle_id)) as any);
+      return resumenCombustible(((data ?? []) as Fila[]).filter(delPeriodo) as any);
     }),
-    seguro("hojas de vida", async () => resumenHojasDeVida((flota ?? []) as any, hoy)),
+    // Hojas de vida = foto de hoy: solo la flota que sigue en la empresa.
+    seguro("hojas de vida", async () => resumenHojasDeVida((flota ?? []).filter((v) => enCirculacion(v as any)) as any, hoy)),
     seguro("costo por km", async () => {
       const [costos, lecturas] = await Promise.all([
         costosPorVehiculo(supabase, { desde, hasta }),

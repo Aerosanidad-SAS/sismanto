@@ -22,6 +22,7 @@ import { registrarHallazgosPreoperacional } from "@/lib/preoperacional-hallazgos
 import { abogadoDeclarado, MIN_FOTOS_DOCUMENTOS, normalizarCedula, normalizarPlaca } from "@/lib/siniestro-datos";
 import { siniestroPideNoApto } from "@/lib/solicitud-no-apto";
 import { crearSolicitudNoApto, tieneNoAptoPendiente } from "./solicitudes-no-apto";
+import { errorSiFueraDeCirculacion, revisarCargaSobreFdc } from "@/lib/vehiculos-circulacion";
 
 /** Día de Colombia, igual que daily_checks y supply_checks. Las políticas RLS lo comparan con `hoy_bogota()` (migración 088), no con CURRENT_DATE (UTC). */
 function hoyOvem() {
@@ -133,6 +134,9 @@ export async function submitDailyCheck(data: {
   if (await tieneNoAptoPendiente(row.vehicleId)) {
     return { error: "Este vehículo tiene una solicitud de NO APTO pendiente de aval — no se puede operar hasta que se resuelva." };
   }
+  // FDC (159): un vehículo vendido no tiene preoperacional (la base de datos también lo rechaza).
+  const fdc = await errorSiFueraDeCirculacion(createClient(), row.vehicleId);
+  if (fdc) return { error: fdc };
 
   // El día lo pone el servidor: un preoperacional es de hoy, no de la fecha que mande el navegador (migración 090).
   const fecha = hoyOvem();
@@ -276,6 +280,8 @@ export async function updateKilometrajeOdometer(
   if (profile.role_codigo === "OVEM") {
     const { data: v } = await supabase.from("vehicles").select("id").eq("id", vid).maybeSingle();
     if (!v) return { error: "Vehículo no encontrado" };
+    const fdc = await errorSiFueraDeCirculacion(supabase, vid);
+    if (fdc) return { error: fdc };
   }
   const { data: ultimo } = await supabase
     .from("mileage_logs")
@@ -434,6 +440,10 @@ export async function submitOvemFuelLog(data: {
   });
   if (errorKm) return { error: `Kilometraje: ${errorKm}` };
   const supabase = createClient();
+  // FDC (159): el portal no ofrece vendidos; si llega uno, solo pasa el ADMIN (y queda en la auditoría).
+  const fdc = await revisarCargaSobreFdc(supabase, row.vehicleId, profile.role_codigo);
+  if ("error" in fdc) return { error: fdc.error };
+  if (fdc.override) await auditar("MODIFICAR", "vehiculos", row.vehicleId, `Override de Administrador: tanqueo sobre ${fdc.placa ?? "un vehículo"} fuera de circulación`);
   const { error } = await supabase.from("fuel_logs").insert({
     vehicle_id: row.vehicleId,
     fecha: row.fecha,

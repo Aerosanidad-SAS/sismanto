@@ -10,6 +10,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getProfile, requireRole } from "./auth";
 import { cambiarOperadoresDelDia } from "./programacion";
 import { tieneNoAptoPendiente } from "./solicitudes-no-apto";
+import { enCirculacion, errorSiFueraDeCirculacion, mensajeFueraDeCirculacion } from "@/lib/vehiculos-circulacion";
 
 // Tipado laxo a propósito: el cliente de Supabase colapsa a `never` en este repo (ver CLAUDE.md).
 type Fila = Record<string, any>;
@@ -41,8 +42,10 @@ export async function solicitarAsignacionVehiculo(vehicleId: string) {
     return { error: "Este vehículo tiene una solicitud de NO APTO pendiente de aval: no se le puede asignar a nadie." };
   }
   const supabase = createClient() as any;
-  const { data: veh } = await supabase.from("vehicles").select("id, placa").eq("id", vehicleId).maybeSingle();
+  const { data: veh } = await supabase.from("vehicles").select("id, placa, fuera_circulacion_desde").eq("id", vehicleId).maybeSingle();
   if (!veh) return { error: "No encontramos ese vehículo." };
+  // FDC (159): antes de reemplazar la solicitud anterior, para no perderla por un vehículo que no se puede pedir.
+  if (!enCirculacion(veh)) return { error: mensajeFueraDeCirculacion(veh.placa) };
 
   // Una pendiente por persona: la anterior se reemplaza (borrarla requiere la clave de servicio; no hay política de DELETE).
   await (createAdminClient() as any).from("vehicle_solicitudes_asignacion").delete().eq("user_id", profile.user_id).eq("estado", "PENDIENTE");
@@ -119,6 +122,9 @@ export async function resolverSolicitudAsignacion(id: number, decision: Decision
     const hoy = hoyBogota();
     const bloqueo = motivoNoConfirmable({ fechaSolicitud: sol.fecha, hoy, noAptoPendiente: await tieneNoAptoPendiente(sol.vehicle_id) });
     if (bloqueo) return { error: bloqueo };
+    // FDC (159): la escritura va con la clave de servicio, que los triggers dejan pasar; se valida aquí.
+    const fdc = await errorSiFueraDeCirculacion(admin, sol.vehicle_id);
+    if (fdc) return { error: fdc };
     // Primero se completa el día desde los titulares: si no, guardar solo a quien llega dejaría por fuera a los titulares.
     const { error: eDia } = await (createClient() as any).rpc("materializar_operacion_dia", { p_fecha: hoy });
     if (eDia) {

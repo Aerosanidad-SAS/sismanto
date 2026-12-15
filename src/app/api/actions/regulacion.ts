@@ -15,6 +15,7 @@ import { perfilFormularioServicio, toggleVehicleStatusSchema, vehicleAssignmentS
 import { tieneNoAptoPendiente } from "./solicitudes-no-apto";
 import { z } from "zod";
 import { inicioVentanaAbiertos } from "@/lib/servicios-abiertos";
+import { enCirculacion, errorSiFueraDeCirculacion, idsFueraDeCirculacion, quitarFueraDeCirculacion, soloEnCirculacion } from "@/lib/vehiculos-circulacion";
 
 export async function toggleVehicleStatus(vehicleId: string, nuevoEstado: "OPERATIVO" | "FUERA_DE_SERVICIO") {
   const profile = await requireRole(["ADMIN", "ANALISTA", "REGULACION", "MANTENIMIENTO"]);
@@ -26,6 +27,9 @@ export async function toggleVehicleStatus(vehicleId: string, nuevoEstado: "OPERA
 
   const otroCentro = await errorSiVehiculoDeOtroCentro(supabase, profile, parsed.data.vehicleId);
   if (otroCentro) return { error: otroCentro };
+  // FDC (159): un vendido no se alterna entre operativo y FDS.
+  const fdc = await errorSiFueraDeCirculacion(supabase, parsed.data.vehicleId);
+  if (fdc) return { error: fdc };
 
   // Leer estado anterior para el historial
   const { data: vehicleActual } = await supabase
@@ -244,11 +248,11 @@ export async function reasignarServiciosAVehiculo(vehicleOrigenId: string, vehic
 
   const supabase = createClient() as any;
   const centro = centroVisible(await getProfile());
-  const { data: vehiculos } = await supabase.from("vehicles").select("id, placa, estado_actual, centro_operativo").in("id", [vehicleOrigenId, vehicleDestinoId]);
+  const { data: vehiculos } = await supabase.from("vehicles").select("id, placa, estado_actual, centro_operativo, fuera_circulacion_desde").in("id", [vehicleOrigenId, vehicleDestinoId]);
   const origen = (vehiculos ?? []).find((v: any) => v.id === vehicleOrigenId);
   const destino = (vehiculos ?? []).find((v: any) => v.id === vehicleDestinoId);
   if (!origen || !destino) return { error: "No se encontró alguno de los vehículos." };
-  if (destino.estado_actual !== "OPERATIVO") return { error: `La ${destino.placa} no está operativa: elige otro vehículo de destino.` };
+  if (destino.estado_actual !== "OPERATIVO" || !enCirculacion(destino)) return { error: `La ${destino.placa} no está operativa: elige otro vehículo de destino.` };
   if (centro && (origen.centro_operativo !== centro.codigo || destino.centro_operativo !== centro.codigo)) {
     return { error: "Solo puedes mover servicios entre vehículos de tu centro." };
   }
@@ -314,10 +318,9 @@ export async function getFleetWithAssignments() {
   const hoy = hoyBogota();
   const centro = centroVisible(await getProfile());
 
-  let vehiclesQuery = supabase
-    .from("vehicles")
-    .select("id, placa, marca, modelo, estado_actual, centro_operativo")
-    .order("placa");
+  let vehiclesQuery = soloEnCirculacion(
+    supabase.from("vehicles").select("id, placa, marca, modelo, estado_actual, centro_operativo")
+  ).order("placa");
   if (centro) vehiclesQuery = vehiclesQuery.eq("centro_operativo", centro.codigo);
   const { data: vehicles } = await vehiclesQuery;
 
@@ -434,10 +437,9 @@ export async function getTableroRegulacion() {
   }));
 
   // Vencimientos de documentos del vehículo (vencidos o dentro de la ventana).
-  let vehiculosQuery = supabase
-    .from("vehicles")
-    .select("placa, vencimiento_soat, vencimiento_rtm, vencimiento_tecnicomecanica, fecha_pase_aeroportuario")
-    .order("placa");
+  let vehiculosQuery = soloEnCirculacion(
+    supabase.from("vehicles").select("placa, vencimiento_soat, vencimiento_rtm, vencimiento_tecnicomecanica, fecha_pase_aeroportuario")
+  ).order("placa");
   if (centro) vehiculosQuery = vehiculosQuery.eq("centro_operativo", centro.codigo);
   const { data: vehiculos } = await vehiculosQuery;
 
@@ -454,14 +456,16 @@ export async function getTableroRegulacion() {
   // Mantenimiento del plan: vencido (ROJA) o próximo (NARANJA).
   let alertasQuery = supabase
     .from("vehicle_maintenance_alerts")
-    .select("placa, descripcion, nivel_alerta, km_restantes, dias_restantes")
+    .select("vehicle_id, placa, descripcion, nivel_alerta, km_restantes, dias_restantes")
     .in("nivel_alerta", ["ROJA", "NARANJA"])
     .order("nivel_alerta", { ascending: false })
     .order("placa");
   if (centro) alertasQuery = alertasQuery.eq("centro_operativo", centro.codigo);
-  const { data: alertas } = await alertasQuery;
+  const [{ data: alertasTodas }, fdc] = await Promise.all([alertasQuery, idsFueraDeCirculacion(supabase)]);
+  // La vista no sabe de FDC (159): sin plan preventivo para un vendido.
+  const alertas = quitarFueraDeCirculacion((alertasTodas ?? []) as any[], fdc.ids);
 
-  const mantenimiento: MantenimientoPendiente[] = ((alertas ?? []) as any[]).map((a) => ({
+  const mantenimiento: MantenimientoPendiente[] = alertas.map((a) => ({
     placa: a.placa,
     descripcion: a.descripcion,
     nivel: a.nivel_alerta,
