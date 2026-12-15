@@ -46,7 +46,7 @@ function contextoAudio(): AudioContext | null {
     return null;
   }
 }
-function beep(frecuencia: number, inicio: number, duracion: number, volumen: number, forma: OscillatorType = "sine") {
+export function beep(frecuencia: number, inicio: number, duracion: number, volumen: number, forma: OscillatorType = "sine") {
   const ctxAudio = contextoAudio();
   if (!ctxAudio) return;
   const osc = ctxAudio.createOscillator();

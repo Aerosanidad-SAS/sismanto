@@ -32,7 +32,8 @@ export async function updateSession(request: NextRequest) {
 
   const path = request.nextUrl.pathname;
   // /firmar/<token>: enlace del correo de firma remota (el token es la credencial; no hay sesión).
-  const isPublic = path === "/login" || path === "/pending" || path === "/recuperar" || path.startsWith("/api/") || path.startsWith("/firmar/") || path.startsWith("/seguimiento/");
+  // /sw.js y /manifest.webmanifest: el navegador los pide para instalar la app y los avisos push (migración 165).
+  const isPublic = path === "/sw.js" || path === "/manifest.webmanifest" || path === "/login" || path === "/pending" || path === "/recuperar" || path.startsWith("/api/") || path.startsWith("/firmar/") || path.startsWith("/seguimiento/");
 
   if (!user && !isPublic) {
     const url = request.nextUrl.clone();
