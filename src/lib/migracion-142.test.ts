@@ -23,7 +23,7 @@ test("cada copia en caliente tiene su ítem en frío y respeta si estaba desacti
   for (const d of calientes) {
     const frio = d.replace(" (motor caliente)", "");
     assert.ok(mapa.includes(frio), frio);
-    assert.ok(m142.match(/ci\.descripcion IN \((.+)\)\n/)?.[1].includes(`'${frio}'`), frio);
+    assert.ok(m142.match(/ci\.descripcion IN \((.+)\)\r?\n/)?.[1].includes(`'${frio}'`), frio);
   }
   assert.match(m142, /ci\.cantidad_esperada, 0, ci\.activo, ci\.lista/);
 });

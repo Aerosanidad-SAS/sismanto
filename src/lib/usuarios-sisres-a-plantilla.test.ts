@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import path from "node:path";
 import { test } from "node:test";
 
 import type { FilaUsuario } from "./etl-usuarios";
@@ -257,7 +258,7 @@ test("revisarColumnasSisres: avisa de columnas que faltan (separador «;») y de
 test("evaluarCarpetaDeSalida: dentro del repo, la propia raíz y las carpetas sincronizadas", () => {
   const raiz = "/home/yo/proyecto";
   assert.equal(evaluarCarpetaDeSalida("/home/yo/proyecto", raiz).dentroDelRepo, true);
-  assert.equal(evaluarCarpetaDeSalida("/home/yo/proyecto/docs", raiz).dentroDelRepo, true);
+  assert.equal(evaluarCarpetaDeSalida(raiz + path.sep + "docs", raiz).dentroDelRepo, true);
   // Un hermano con el mismo prefijo NO está dentro del repo.
   assert.equal(evaluarCarpetaDeSalida("/home/yo/proyecto-otro/salida", raiz).dentroDelRepo, false);
   assert.equal(evaluarCarpetaDeSalida("/tmp/salida", raiz).dentroDelRepo, false);
