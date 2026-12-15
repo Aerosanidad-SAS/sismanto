@@ -15,6 +15,8 @@ import {
 } from "@/app/api/actions/extract-invoice";
 import type { ExtractedInvoiceData, AprobarFacturaData, DuplicadoInfo } from "@/app/api/actions/extract-invoice";
 import { formatCurrency } from "@/lib/utils";
+import { formatoDia } from "@/lib/fechas";
+import type { PendienteFactura } from "@/app/api/actions/pendientes-factura";
 
 interface Vehicle { id: string; placa: string }
 interface Category { id: number; nombre: string; grupo_padre: string | null }
@@ -28,6 +30,7 @@ interface QueueItem {
   extracted?: ExtractedInvoiceData;
   error?: string;
   savedId?: number;
+  aviso?: string;
   duplicado?: DuplicadoInfo;
   pendingApproveData?: AprobarFacturaData; // guardado mientras el usuario confirma duplicado
 }
@@ -55,12 +58,14 @@ function InvoicePreviewForm({
   item,
   vehicles,
   categories,
+  pendientes,
   onApprove,
   onDiscard,
 }: {
   item: QueueItem;
   vehicles: Vehicle[];
   categories: Category[];
+  pendientes: PendienteFactura[];
   onApprove: (data: AprobarFacturaData) => void;
   onDiscard: () => void;
 }) {
@@ -83,6 +88,8 @@ function InvoicePreviewForm({
   const [tfs, setTfs] = useState("0");
   const [notas, setNotas] = useState(ext.notas_extraccion || "");
   const [validationError, setValidationError] = useState("");
+  const [cierra, setCierra] = useState<number[]>([]);
+  const delVehiculo = pendientes.filter((p) => p.vehicle_id === vehicleId);
 
   const handleApprove = () => {
     if (!vehicleId) return setValidationError("Selecciona el vehículo.");
@@ -102,6 +109,8 @@ function InvoicePreviewForm({
       kilometrajeActual: Number(km) || 0,
       tiempoFueraServicioHoras: Number(tfs) || 0,
       notasAdicionales: notas || undefined,
+      // Solo los del vehículo elegido: si se cambió la placa, lo marcado antes no cuenta.
+      pendienteIds: cierra.filter((id) => delVehiculo.some((p) => p.id === id)),
     });
   };
 
@@ -250,6 +259,22 @@ function InvoicePreviewForm({
         />
       </div>
 
+      {delVehiculo.length > 0 && (
+        <fieldset className="space-y-2 rounded-lg border p-3">
+          <legend className="px-1 text-sm font-medium">¿Esta factura cierra algún trabajo anotado?</legend>
+          {delVehiculo.map((p) => (
+            <label key={p.id} className="flex min-h-9 items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={cierra.includes(p.id)}
+                onChange={(e) => setCierra((c) => (e.target.checked ? [...c, p.id] : c.filter((id) => id !== p.id)))}
+              />
+              <span>{formatoDia(p.fecha)} · {p.descripcion}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+
       {validationError && (
         <p role="alert" className="text-sm text-destructive">{validationError}</p>
       )}
@@ -274,6 +299,7 @@ function QueueItemCard({
   item,
   vehicles,
   categories,
+  pendientes,
   onApprove,
   onDiscard,
   onRetry,
@@ -281,6 +307,7 @@ function QueueItemCard({
   item: QueueItem;
   vehicles: Vehicle[];
   categories: Category[];
+  pendientes: PendienteFactura[];
   onApprove: (uid: string, data: AprobarFacturaData, forzar?: boolean) => void;
   onDiscard: (uid: string) => void;
   onRetry: (uid: string) => void;
@@ -361,6 +388,7 @@ function QueueItemCard({
             item={item}
             vehicles={vehicles}
             categories={categories}
+            pendientes={pendientes}
             onApprove={(data) => onApprove(item.uid, data)}
             onDiscard={() => onDiscard(item.uid)}
           />
@@ -382,6 +410,7 @@ function QueueItemCard({
           <p className="text-sm text-green-600">
             Mantenimiento #{item.savedId} guardado correctamente.
           </p>
+          {item.aviso && <p role="alert" className="text-sm text-destructive">{item.aviso}</p>}
         </CardContent>
       )}
     </Card>
@@ -393,9 +422,11 @@ function QueueItemCard({
 export function InvoiceUploader({
   vehicles,
   categories,
+  pendientes,
 }: {
   vehicles: Vehicle[];
   categories: Category[];
+  pendientes: PendienteFactura[];
 }) {
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const processingRef = useRef(false);
@@ -449,7 +480,7 @@ export function InvoiceUploader({
     } else if (result.error) {
       updateItem(uid, { status: "preview", error: result.error });
     } else {
-      updateItem(uid, { status: "done", savedId: result.idManto });
+      updateItem(uid, { status: "done", savedId: result.idManto, aviso: result.aviso });
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -528,6 +559,7 @@ export function InvoiceUploader({
             item={item}
             vehicles={vehicles}
             categories={categories}
+            pendientes={pendientes}
             onApprove={(uid, data, forzar) => handleApprove(uid, data, forzar)}
             onDiscard={handleDiscard}
             onRetry={handleRetry}

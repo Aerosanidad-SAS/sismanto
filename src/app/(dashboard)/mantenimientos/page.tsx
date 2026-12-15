@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { formatNumber } from "@/lib/utils";
-import { Plus, Upload } from "lucide-react";
+import { ClipboardList, Plus, Upload } from "lucide-react";
 import { MantenimientoFiltrosForm } from "@/components/mantenimientos/mantenimiento-filtros";
 import { MantenimientosTabla } from "@/components/mantenimientos/mantenimientos-tabla";
 import { requireRole } from "@/app/api/actions/auth";
@@ -112,7 +112,7 @@ export default async function MantenimientosPage(
   }
 ) {
   const searchParams = await props.searchParams;
-  await requireRole(["ADMIN", "MANTENIMIENTO", "ANALISTA"]);
+  const perfil = await requireRole(["ADMIN", "MANTENIMIENTO", "ANALISTA"]);
   const p = Number(searchParams.mPagina);
   const pagina = Number.isInteger(p) && p > 0 ? p : 1;
   const [{ filas: mantenimientos, total, error: errorLista, fueraDeRango }, categories] = await Promise.all([
@@ -139,7 +139,15 @@ export default async function MantenimientosPage(
             Historial completo — filtre por placa, fechas, categoría, tipo, proveedor y factura.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {["ADMIN", "MANTENIMIENTO"].includes(perfil.role_codigo) && (
+            <Link href="/mantenimientos/pendientes">
+              <Button variant="outline">
+                <ClipboardList className="mr-2 h-4 w-4" />
+                Anotar trabajo
+              </Button>
+            </Link>
+          )}
           <Link href="/mantenimientos/cargar-facturas">
             <Button variant="outline">
               <Upload className="mr-2 h-4 w-4" />
