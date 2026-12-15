@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getProfile } from "@/app/api/actions/auth";
 import { createClient } from "@/lib/supabase/server";
+import { listarPendientesFactura } from "@/app/api/actions/pendientes-factura";
 import { InvoiceUploader } from "./invoice-uploader";
 import { incluirFdcEnSelector, soloEnCirculacion } from "@/lib/vehiculos-circulacion";
 import { IncluirFdcToggle } from "@/components/vehiculos/incluir-fdc-toggle";
@@ -35,7 +36,7 @@ export default async function CargarFacturasPage(props: { searchParams: Promise<
   }
 
   const incluirFdc = incluirFdcEnSelector(profile.role_codigo, (await props.searchParams).fdc);
-  const { vehicles, categories } = await getFormCatalogs(incluirFdc);
+  const [{ vehicles, categories }, { pendientes }] = await Promise.all([getFormCatalogs(incluirFdc), listarPendientesFactura()]);
 
   return (
     <div className="space-y-6">
@@ -49,7 +50,7 @@ export default async function CargarFacturasPage(props: { searchParams: Promise<
 
       {profile.role_codigo === "ADMIN" ? <IncluirFdcToggle ruta="/mantenimientos/cargar-facturas" incluido={incluirFdc} /> : null}
 
-      <InvoiceUploader vehicles={vehicles} categories={categories} />
+      <InvoiceUploader vehicles={vehicles} categories={categories} pendientes={pendientes} />
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/app/api/actions/auth";
+import { cerrarPendientesFactura } from "@/app/api/actions/pendientes-factura";
 import { revalidatePath } from "next/cache";
 import { revisarCargaSobreFdc } from "@/lib/vehiculos-circulacion";
 import { auditar } from "@/lib/auditoria";
@@ -27,6 +28,7 @@ export interface ExtractedInvoiceData {
 }
 
 export interface AprobarFacturaData {
+  pendienteIds?: number[];
   vehicleId: string;
   fecha: string;
   tipo: "PREVENTIVO" | "CORRECTIVO";
@@ -152,7 +154,7 @@ export interface DuplicadoInfo {
 export async function aprobarFacturaMantenimiento(
   data: AprobarFacturaData,
   forzar = false
-): Promise<{ success?: boolean; idManto?: number; error?: string; duplicado?: DuplicadoInfo }> {
+): Promise<{ success?: boolean; idManto?: number; error?: string; aviso?: string; duplicado?: DuplicadoInfo }> {
   const perfil = await requireRole(["ADMIN", "ANALISTA", "MANTENIMIENTO"]);
 
   if (!data.vehicleId) return { error: "Debe seleccionar un vehículo." };
@@ -230,8 +232,15 @@ export async function aprobarFacturaMantenimiento(
     );
   }
 
+  // El mantenimiento ya quedó guardado: si el cierre falla se avisa, no se devuelve error (reintentar lo duplicaría).
+  const cierre = data.pendienteIds?.length ? await cerrarPendientesFactura(data.pendienteIds, record.id_manto) : null;
+
   revalidatePath("/mantenimientos");
   revalidatePath("/");
 
-  return { success: true, idManto: record.id_manto };
+  return {
+    success: true,
+    idManto: record.id_manto,
+    aviso: cierre?.error ? `El pendiente sigue abierto: ${cierre.error}` : undefined,
+  };
 }
