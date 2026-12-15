@@ -88,3 +88,69 @@ export async function posicionProtrack(cuenta: string, apiKey: string, imei: str
   }
   return { error: "ProTrack365 no devolvió la posición del vehículo" };
 }
+
+/** Un registro de /api/track atribuido a su IMEI (la API lo devuelve en `imei`). */
+export interface PosicionDeImei {
+  imei: string;
+  posicion: PosicionGps;
+}
+
+/** IMEIs por llamada. SIN VERIFICAR contra la API real: el issue #337 pide comprobar si acepta `imeis=a,b,c` y su máximo. */
+export const LOTE_IMEIS = 20;
+
+/**
+ * Posiciones de varios IMEI con las menos llamadas posibles. Pide `imeis=` en lotes separados por comas y atribuye
+ * cada registro por su campo `imei`. Si la API no acepta la lista (o un registro no trae `imei` y el lote tiene más de
+ * uno, así que no se sabe de quién es), repite ese lote IMEI por IMEI: nunca asigna una posición a un vehículo por
+ * suposición. Devuelve solo las posiciones obtenidas; los IMEI que no responden simplemente no aparecen.
+ */
+export async function posicionesProtrack(
+  cuenta: string,
+  apiKey: string,
+  imeis: string[],
+): Promise<{ posiciones: PosicionDeImei[] } | { error: string }> {
+  const validos = [...new Set(imeis.filter((i) => /^\d{8,20}$/.test(i)))];
+  const posiciones: PosicionDeImei[] = [];
+  for (let i = 0; i < validos.length; i += LOTE_IMEIS) {
+    const lote = validos.slice(i, i + LOTE_IMEIS);
+    let registros: unknown[] | null = null;
+    for (const forzar of [false, true]) {
+      const t = await tokenProtrack(cuenta, apiKey, forzar);
+      if ("error" in t) return t;
+      const data = await pedirJson(`${API}/api/track?access_token=${encodeURIComponent(t.token)}&imeis=${lote.join(",")}`);
+      if (data && Number(data.code) === 0) {
+        registros = Array.isArray(data.record) ? data.record : [];
+        break;
+      }
+    }
+    const atribuidas = registros ? atribuirRegistros(lote, registros) : null;
+    if (atribuidas) {
+      posiciones.push(...atribuidas);
+      continue;
+    }
+    for (const imei of lote) {
+      const r = await posicionProtrack(cuenta, apiKey, imei);
+      if ("posicion" in r) posiciones.push({ imei, posicion: r.posicion });
+    }
+  }
+  return { posiciones };
+}
+
+/** Asigna cada registro a su IMEI; null si no se puede hacer sin adivinar (para repetir el lote uno a uno). */
+export function atribuirRegistros(lote: string[], registros: unknown[]): PosicionDeImei[] | null {
+  const salida: PosicionDeImei[] = [];
+  for (const registro of registros) {
+    const r = registro as Record<string, unknown> | null;
+    const imei = r && typeof r === "object" && r.imei != null ? String(r.imei) : null;
+    if (imei === null) {
+      if (lote.length !== 1) return null;
+      const posicion = leerPosicion(registro);
+      if (posicion) salida.push({ imei: lote[0], posicion });
+      continue;
+    }
+    if (!lote.includes(imei)) continue;
+    const posicion = leerPosicion(registro);
+    if (posicion) salida.push({ imei, posicion });
+  }
+  return salida;
+}
