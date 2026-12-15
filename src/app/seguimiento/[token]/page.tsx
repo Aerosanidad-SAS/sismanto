@@ -13,7 +13,7 @@ export default async function SeguimientoPublicoPage(props: { params: Promise<{ 
       <Card className="w-full max-w-3xl border-border shadow-md">
         <CardHeader>
           <CardTitle className="text-2xl">Su ambulancia va en camino</CardTitle>
-          <CardDescription>Aerosanidad S.A.S. · La ubicación se actualiza sola cada 30 segundos.</CardDescription>
+          <CardDescription>Aerosanidad S.A.S. · La ubicación se actualiza sola cada minuto.</CardDescription>
         </CardHeader>
         <CardContent>
           <MapaSeguimiento cargar={getSeguimientoPublico.bind(null, params.token)} />
