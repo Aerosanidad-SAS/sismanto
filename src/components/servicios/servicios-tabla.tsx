@@ -84,6 +84,7 @@ import {
 import type { PacienteTypeahead } from "@/app/api/actions/pacientes";
 import { toast } from "@/components/ui/toaster";
 import { errorDeCambioEtapa, esEtapaCerrada, esEtapaNegativa, MOTIVO_MAX, puedeReabrir } from "@/lib/servicios-etapas";
+import { CAMPOS_HORA_TARDIO, errorMotivoRegistroTardio, esRegistroTardio } from "@/lib/registro-tardio";
 import { opcionesConValorActual, opcionesDeFabrica, type OpcionesServicio } from "@/lib/servicios-opciones";
 import { textoChoque, type ServicioEnChoque } from "@/lib/servicios-choque";
 import { direccionesFaltantes, faltasParaDespachar } from "@/lib/servicios-direccion";
@@ -332,6 +333,9 @@ export function ServiciosTabla({
   // etapa real de un servicio ya existente.
   const [etapaInicial, setEtapaInicial] = useState<string>(ETAPA_DEFECTO);
   const [yaOcurrido, setYaOcurrido] = useState(false);
+  // Registro tardío (migración 164): el servicio ya pasó cuando se digita; pide motivo. `pideMotivoTardio` lo fuerza el servidor.
+  const [motivoTardio, setMotivoTardio] = useState("");
+  const [pideMotivoTardio, setPideMotivoTardio] = useState(false);
   const [creadoMsg, setCreadoMsg] = useState<string | null>(null);
   const [aviso, setAviso] = useState<{ titulo: string; mensaje: string } | null>(null);
   // Otro servicio abierto usa el mismo vehículo o tripulante a esa hora: se pide confirmar antes de guardar.
@@ -379,6 +383,11 @@ export function ServiciosTabla({
   const aislamientoSeleccionado = watch("requiere_aislamiento");
   const finalidadSeleccionada = watch("finalidad_traslado");
   const aceptaIpsSeleccionado = watch("acepta_ips");
+  const horasReales = watch(CAMPOS_HORA_TARDIO);
+  const registroTardio =
+    !editando &&
+    (pideMotivoTardio ||
+      esRegistroTardio(Object.fromEntries(CAMPOS_HORA_TARDIO.map((c, i) => [c, horasReales[i]])), etapaInicial));
   const departamentoOrigenSeleccionado = watch("departamento_origen");
   const departamentoDestinoSeleccionado = watch("departamento_destino");
   const perimetroSeleccionado = watch("perimetro");
@@ -517,6 +526,8 @@ export function ServiciosTabla({
     setCieLabel("");
     setEtapaInicial(ETAPA_DEFECTO);
     setYaOcurrido(false);
+    setMotivoTardio("");
+    setPideMotivoTardio(false);
     // Ciudad de origen por defecto = ciudad del usuario logueado (Fase D).
     // Ahora que ciudad depende de un departamento elegido, hace falta
     // encontrar a qué departamento pertenece esa ciudad para dejar los dos
@@ -616,6 +627,8 @@ export function ServiciosTabla({
     setCieLabel("");
     setEtapaInicial(ETAPA_DEFECTO);
     setYaOcurrido(false);
+    setMotivoTardio("");
+    setPideMotivoTardio(false);
     setCreadoMsg(null);
     const str = (k: string) => (s[k] ? String(s[k]) : "");
     // La base guarda en UTC: el formulario se precarga en hora de Colombia.
@@ -735,6 +748,15 @@ export function ServiciosTabla({
       }
       values = { ...values, ciudad_registro: ciudad };
     }
+    if (registroTardio) {
+      const errorMotivo = errorMotivoRegistroTardio(motivoTardio);
+      if (errorMotivo) {
+        setCreadoMsg(null);
+        setError(errorMotivo);
+        document.getElementById("motivo_registro_tardio")?.focus();
+        return;
+      }
+    }
     setGuardando(true);
     setError(null);
     setCreadoMsg(null);
@@ -753,8 +775,9 @@ export function ServiciosTabla({
     }
     const res = editando
       ? await actualizarServicioMedico(editando.id, values, confirmarChoque)
-      : await crearServicioMedico(values, etapaInicial, confirmarChoque);
+      : await crearServicioMedico(values, etapaInicial, confirmarChoque, registroTardio ? motivoTardio : null);
     setGuardando(false);
+    if ("pideMotivoTardio" in res && res.pideMotivoTardio) setPideMotivoTardio(true);
     if ("choque" in res && res.choque) {
       setChoque({ lista: res.choque, values, crearOtro });
       return;
@@ -1012,6 +1035,23 @@ export function ServiciosTabla({
                   </div>
                 ) : (
                   <p className="text-xs text-muted-foreground">El servicio se registra en etapa {ETAPA_DEFECTO}.</p>
+                )}
+                {registroTardio && (
+                  <div className="space-y-1">
+                    <Label htmlFor="motivo_registro_tardio">Motivo del registro tardío *</Label>
+                    <Textarea
+                      id="motivo_registro_tardio"
+                      value={motivoTardio}
+                      maxLength={MOTIVO_MAX}
+                      rows={2}
+                      placeholder="Ej.: se cayó internet en la central y se anotó en papel"
+                      onChange={(e) => setMotivoTardio(e.target.value)}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Las horas de este servicio ya pasaron. Queda marcado como registro tardío y los informes lo cuentan en
+                      la fecha en que se prestó.
+                    </p>
+                  </div>
                 )}
               </section>
             )}
