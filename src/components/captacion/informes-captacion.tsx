@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FileSpreadsheet, Loader2, Printer } from "lucide-react";
+import { FileDown, FileSpreadsheet, Loader2, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -98,6 +98,36 @@ export function InformesCaptacion({ filtros, informeInicial, aeropuertos, acm, a
     }
   }
 
+  // PDF del informe que se está viendo, con los filtros ya aplicados: es el formato que se envía (no editable).
+  const [generandoPdf, setGenerandoPdf] = useState(false);
+  const [errorPdf, setErrorPdf] = useState("");
+  async function descargarPdf() {
+    if (generandoPdf) return;
+    setGenerandoPdf(true);
+    setErrorPdf("");
+    try {
+      const p = new URLSearchParams({ informe, desde: filtros.desde, hasta: filtros.hasta });
+      if (filtros.aeropuerto) p.set("aeropuerto", filtros.aeropuerto);
+      const res = await fetch(`/api/captacion/informes/pdf?${p}`);
+      if (!res.ok) {
+        const cuerpo = await res.json().catch(() => null);
+        setErrorPdf(cuerpo?.error ?? "No se pudo generar el PDF. Inténtalo de nuevo.");
+        return;
+      }
+      const nombre = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? `informe-${informe}.pdf`;
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = nombre;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setErrorPdf("No se pudo generar el PDF. Revisa tu conexión e inténtalo de nuevo.");
+    } finally {
+      setGenerandoPdf(false);
+    }
+  }
+
   const periodo = `Del ${formatoDia(filtros.desde)} al ${formatoDia(filtros.hasta)} — ${filtros.aeropuerto || "todos los aeropuertos"}`;
 
   return (
@@ -129,6 +159,10 @@ export function InformesCaptacion({ filtros, informeInicial, aeropuertos, acm, a
           </datalist>
         </div>
         <Button onClick={aplicar}>Filtrar</Button>
+        <Button variant="outline" onClick={descargarPdf} aria-busy={generandoPdf} disabled={generandoPdf}>
+          {generandoPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : <FileDown className="mr-2 h-4 w-4" aria-hidden />}
+          {generandoPdf ? "Generando PDF…" : `Descargar PDF ${ROTULO_INFORME[informe]}`}
+        </Button>
         <Button variant="outline" onClick={() => window.print()}>
           <Printer className="mr-2 h-4 w-4" />
           Imprimir
@@ -137,6 +171,12 @@ export function InformesCaptacion({ filtros, informeInicial, aeropuertos, acm, a
           <Link href="/captacion">Volver a captaciones</Link>
         </Button>
       </div>
+
+      {errorPdf && (
+        <p className="text-sm text-destructive print:hidden" role="alert">
+          {errorPdf}
+        </p>
+      )}
 
       <section aria-labelledby="inf-exportar-titulo" className="space-y-2 rounded-md border border-border p-3 print:hidden">
         <h2 id="inf-exportar-titulo" className="text-sm font-semibold">
@@ -428,6 +468,15 @@ function InformePaeVista({ d }: { d: InformePae }) {
           </tr>
         </tbody>
       </table>
+      {d.fueraCatalogo.total > 0 && (
+        <p className="mt-2 text-sm text-amber-700 dark:text-amber-400" role="note">
+          {d.fueraCatalogo.total} captación(es) con aerolínea fuera del catálogo activo no entran en la tabla:{" "}
+          {Object.entries(d.fueraCatalogo.detalle)
+            .map(([nombre, n]) => `${nombre} (${n})`)
+            .join(", ")}
+          . Regístrala(s) en el catálogo de aerolíneas o corrige el nombre en la captación.
+        </p>
+      )}
       <p className="mt-2 text-xs text-muted-foreground">
         El total de cada empresa incluye todas sus captaciones (tripulantes, visitantes y demás), no solo empleados y pasajeros.
       </p>
