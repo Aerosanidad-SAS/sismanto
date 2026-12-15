@@ -1,11 +1,12 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/app/api/actions/auth";
 import { auditar } from "@/lib/auditoria";
 import { ROLES_CONFIGURABLES, rolPuedeOcultar } from "@/lib/permisos";
+import { modulosOcultosDeRol, TAG_MODULOS_OCULTOS } from "@/lib/catalogos-cache";
 
 // Módulos del menú ocultos por rol (Administración → Permisos). Esquema y RLS: migración 107.
 
@@ -15,12 +16,11 @@ type Fila = { role_codigo: string; href: string };
 export async function getMisModulosOcultos(): Promise<string[]> {
   const profile = await getProfile();
   if (!profile || profile.role_codigo === "ADMIN") return [];
-  const { data, error } = await createClient()
-    .from("rol_modulo_oculto")
-    .select("href")
-    .eq("role_codigo", profile.role_codigo);
-  if (error) return [];
-  return ((data ?? []) as unknown as Pick<Fila, "href">[]).map((f) => f.href);
+  try {
+    return await modulosOcultosDeRol(profile.role_codigo);
+  } catch {
+    return [];
+  }
 }
 
 /** Módulos ocultos de todos los roles configurables. Solo ADMIN. */
@@ -74,5 +74,6 @@ export async function guardarModulosOcultos(rol: string, ocultos: string[]) {
     lista.length > 0 ? `Módulos ocultos para ${parsed.data.rol}: ${lista.join(", ")}` : `${parsed.data.rol} ve todos sus módulos`
   );
   revalidatePath("/admin/permisos");
+  revalidateTag(TAG_MODULOS_OCULTOS);
   return { success: true as const, ocultos: lista };
 }
