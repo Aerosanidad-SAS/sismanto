@@ -7,32 +7,35 @@ import { createClient } from "@/lib/supabase/server";
 import { esEndpointPushValido } from "@/lib/web-push";
 import { getProfile } from "./auth";
 
-export interface AvisoTripulacion {
+export interface AvisoUsuario {
   id: number;
-  servicio_id: number;
+  modulo: string;
   tipo: string;
+  titulo: string;
   texto: string;
+  enlace: string | null;
+  urgente: boolean;
   created_at: string;
 }
 
 /** Avisos sin leer de quien consulta (la RLS de la 165 solo deja ver los propios). */
-export async function getMisAvisos(): Promise<AvisoTripulacion[]> {
+export async function getMisAvisos(): Promise<AvisoUsuario[]> {
   const supabase = createClient();
   const { data, error } = await supabase
-    .from("avisos_tripulacion")
-    .select("id, servicio_id, tipo, texto, created_at")
+    .from("avisos_usuario")
+    .select("id, modulo, tipo, titulo, texto, enlace, urgente, created_at")
     .is("leido_at", null)
     .order("created_at", { ascending: false })
     .limit(20);
   if (error) return [];
-  return (data ?? []) as AvisoTripulacion[];
+  return (data ?? []) as AvisoUsuario[];
 }
 
 export async function marcarAvisosLeidos(ids: number[]) {
   const parsed = z.array(z.number().int().positive()).max(100).safeParse(ids);
   if (!parsed.success || parsed.data.length === 0) return { error: "Avisos inválidos" };
   const supabase = createClient();
-  const { error } = await supabase.from("avisos_tripulacion").update({ leido_at: new Date().toISOString() } as never).in("id", parsed.data);
+  const { error } = await supabase.from("avisos_usuario").update({ leido_at: new Date().toISOString() } as never).in("id", parsed.data);
   return error ? { error: error.message } : { success: true };
 }
 

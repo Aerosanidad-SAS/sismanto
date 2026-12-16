@@ -1,12 +1,14 @@
 -- ============================================================
--- Migración 165: avisos a la tripulación cuando le asignan, le quitan o le cancelan un servicio
+-- Migración 165: avisos a cada usuario (con sonido y push), empezando por la tripulación cuando le asignan, le quitan o le
+-- cancelan un servicio. La tabla es genérica: cualquier módulo (p. ej. FARMACIA) deja avisos con `modulo`, `titulo` y `enlace`.
 --
 -- Hoy el OVEM, el médico y el auxiliar se enteran de un servicio nuevo solo si abren la app y miran. Esta migración deja un
--- aviso por persona en avisos_tripulacion; la app lo muestra con sonido y, si la persona activó las notificaciones en su
+-- aviso por persona en avisos_usuario; la app lo muestra con sonido y, si la persona activó las notificaciones en su
 -- celular, el servidor le manda un push (suscripciones en push_suscripciones).
 --
---   · avisos_tripulacion: lo llena SOLO el trigger de medical_services (SECURITY DEFINER). Cada quien ve y marca como leídos
---     únicamente los suyos. tipo:
+--   · avisos_usuario: la llenan el trigger de medical_services (SECURITY DEFINER, modulo SERVICIOS) y el servidor con la clave
+--     de servicio (`crearAvisos` en src/lib/avisos-push.ts) para otros módulos. Cada quien ve y marca como leídos únicamente
+--     los suyos. `titulo` es lo que sale en la pantalla bloqueada: nunca lleva datos del paciente. Tipos de SERVICIOS:
 --       - ASIGNADO: la persona entra como ovem_user_id, medico_user_id o auxiliar_user_id de un servicio PROGRAMADO o CURSO
 --         (al crearlo o al cambiar la tripulación, por cualquier camino: formulario, Regulación, programación del día).
 --       - RETIRADO: sale de la tripulación de un servicio que seguía abierto.
@@ -21,35 +23,39 @@
 -- Aditiva: dos tablas nuevas y un trigger AFTER sobre medical_services. No modifica filas existentes.
 --
 -- Rollback: DROP TRIGGER IF EXISTS trg_medical_services_avisos_tripulacion ON medical_services;
--- DROP FUNCTION IF EXISTS fn_medical_services_avisos_tripulacion(); DROP TABLE IF EXISTS avisos_tripulacion;
+-- DROP FUNCTION IF EXISTS fn_medical_services_avisos_tripulacion(); DROP TABLE IF EXISTS avisos_usuario;
 -- DROP TABLE IF EXISTS push_suscripciones;
 -- ============================================================
 
-CREATE TABLE IF NOT EXISTS avisos_tripulacion (
+CREATE TABLE IF NOT EXISTS avisos_usuario (
   id               BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   user_id          UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  servicio_id      INTEGER NOT NULL REFERENCES medical_services(id) ON DELETE CASCADE,
-  tipo             TEXT NOT NULL CHECK (tipo IN ('ASIGNADO', 'RETIRADO', 'CANCELADO')),
+  modulo           TEXT NOT NULL DEFAULT 'SERVICIOS' CHECK (modulo IN ('SERVICIOS', 'FARMACIA')),
+  tipo             TEXT NOT NULL CHECK (tipo ~ '^[A-Z_]{3,40}$'),
+  titulo           TEXT NOT NULL CHECK (char_length(titulo) BETWEEN 3 AND 60),
   texto            TEXT NOT NULL,
+  enlace           TEXT CHECK (enlace IS NULL OR enlace ~ '^/[^/]'),
+  urgente          BOOLEAN NOT NULL DEFAULT false,
+  servicio_id      INTEGER REFERENCES medical_services(id) ON DELETE CASCADE,
   leido_at         TIMESTAMPTZ,
   push_enviado_at  TIMESTAMPTZ,
   created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX IF NOT EXISTS idx_avisos_tripulacion_pendientes ON avisos_tripulacion (user_id, created_at DESC) WHERE leido_at IS NULL;
-CREATE INDEX IF NOT EXISTS idx_avisos_tripulacion_sin_push ON avisos_tripulacion (created_at) WHERE push_enviado_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_avisos_usuario_pendientes ON avisos_usuario (user_id, created_at DESC) WHERE leido_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_avisos_usuario_sin_push ON avisos_usuario (created_at) WHERE push_enviado_at IS NULL;
 
-ALTER TABLE avisos_tripulacion ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON avisos_tripulacion FROM anon, authenticated;
-GRANT SELECT ON avisos_tripulacion TO authenticated;
-GRANT UPDATE (leido_at) ON avisos_tripulacion TO authenticated;
+ALTER TABLE avisos_usuario ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON avisos_usuario FROM anon, authenticated;
+GRANT SELECT ON avisos_usuario TO authenticated;
+GRANT UPDATE (leido_at) ON avisos_usuario TO authenticated;
 
-DROP POLICY IF EXISTS avisos_tripulacion_select ON avisos_tripulacion;
-CREATE POLICY avisos_tripulacion_select ON avisos_tripulacion
+DROP POLICY IF EXISTS avisos_usuario_select ON avisos_usuario;
+CREATE POLICY avisos_usuario_select ON avisos_usuario
   FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()));
 
-DROP POLICY IF EXISTS avisos_tripulacion_update ON avisos_tripulacion;
-CREATE POLICY avisos_tripulacion_update ON avisos_tripulacion
+DROP POLICY IF EXISTS avisos_usuario_update ON avisos_usuario;
+CREATE POLICY avisos_usuario_update ON avisos_usuario
   FOR UPDATE TO authenticated USING (user_id = (SELECT auth.uid())) WITH CHECK (user_id = (SELECT auth.uid()));
 
 CREATE TABLE IF NOT EXISTS push_suscripciones (
@@ -93,24 +99,24 @@ BEGIN
 
   BEGIN
     IF TG_OP = 'UPDATE' AND NEW.etapa = 'CANCELADO' AND abierto_antes THEN
-      INSERT INTO avisos_tripulacion (user_id, servicio_id, tipo, texto)
-      SELECT DISTINCT u, NEW.id, 'CANCELADO', 'Servicio cancelado: ' || detalle FROM unnest(antes || despues) AS u;
+      INSERT INTO avisos_usuario (user_id, servicio_id, tipo, titulo, texto)
+      SELECT DISTINCT u, NEW.id, 'CANCELADO', 'Servicio cancelado', 'Servicio cancelado: ' || detalle FROM unnest(antes || despues) AS u;
       RETURN NULL;
     END IF;
 
     IF abierto THEN
-      INSERT INTO avisos_tripulacion (user_id, servicio_id, tipo, texto)
-      SELECT DISTINCT u, NEW.id, 'ASIGNADO', 'Te asignaron un servicio: ' || detalle
+      INSERT INTO avisos_usuario (user_id, servicio_id, tipo, titulo, texto, urgente)
+      SELECT DISTINCT u, NEW.id, 'ASIGNADO', 'Servicio asignado', 'Te asignaron un servicio: ' || detalle, true
       FROM unnest(despues) AS u WHERE NOT (u = ANY (antes)) AND u IS DISTINCT FROM auth.uid();
     END IF;
 
     IF abierto_antes THEN
-      INSERT INTO avisos_tripulacion (user_id, servicio_id, tipo, texto)
-      SELECT DISTINCT u, NEW.id, 'RETIRADO', 'Ya no estás en este servicio: ' || detalle
+      INSERT INTO avisos_usuario (user_id, servicio_id, tipo, titulo, texto)
+      SELECT DISTINCT u, NEW.id, 'RETIRADO', 'Cambio de servicio', 'Ya no estás en este servicio: ' || detalle
       FROM unnest(antes) AS u WHERE NOT (u = ANY (despues));
     END IF;
   EXCEPTION WHEN OTHERS THEN
-    RAISE WARNING 'avisos_tripulacion: no se pudo crear el aviso del servicio %: %', NEW.id, SQLERRM;
+    RAISE WARNING 'avisos_usuario: no se pudo crear el aviso del servicio %: %', NEW.id, SQLERRM;
   END;
   RETURN NULL;
 END;

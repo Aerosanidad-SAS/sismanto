@@ -1300,10 +1300,10 @@ export type Database = {
         Update: { id?: number; cedula?: string; tipo_documento?: string; nombre1?: string; nombre2?: string | null; apellido1?: string; apellido2?: string | null; fecha_nacimiento?: string | null; direccion?: string | null; barrio?: string | null; localidad?: string | null; departamento?: string | null; ciudad?: string | null; rh?: string | null; sexo?: string | null; estatura?: string | null; eps?: string | null; celular?: string | null; correo?: string | null; activo?: boolean; created_by?: string | null; created_at?: string; updated_at?: string }
         Relationships: []
       }
-      avisos_tripulacion: {
-        Row: { id: number; user_id: string; servicio_id: number; tipo: string; texto: string; leido_at: string | null; push_enviado_at: string | null; created_at: string }
-        Insert: { id?: number; user_id: string; servicio_id: number; tipo: string; texto: string; leido_at?: string | null; push_enviado_at?: string | null; created_at?: string }
-        Update: { id?: number; user_id?: string; servicio_id?: number; tipo?: string; texto?: string; leido_at?: string | null; push_enviado_at?: string | null; created_at?: string }
+      avisos_usuario: {
+        Row: { id: number; user_id: string; modulo: string; tipo: string; titulo: string; texto: string; enlace: string | null; urgente: boolean; servicio_id: number | null; leido_at: string | null; push_enviado_at: string | null; created_at: string }
+        Insert: { id?: number; user_id: string; modulo?: string; tipo: string; titulo: string; texto: string; enlace?: string | null; urgente?: boolean; servicio_id?: number | null; leido_at?: string | null; push_enviado_at?: string | null; created_at?: string }
+        Update: { id?: number; user_id?: string; modulo?: string; tipo?: string; titulo?: string; texto?: string; enlace?: string | null; urgente?: boolean; servicio_id?: number | null; leido_at?: string | null; push_enviado_at?: string | null; created_at?: string }
         Relationships: []
       }
       push_suscripciones: {

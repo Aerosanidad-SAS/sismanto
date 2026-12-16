@@ -10,7 +10,7 @@ import {
   getMisAvisos,
   guardarSuscripcionPush,
   marcarAvisosLeidos,
-  type AvisoTripulacion,
+  type AvisoUsuario,
 } from "@/app/api/actions/avisos-tripulacion";
 
 /**
@@ -52,7 +52,7 @@ async function suscribir(): Promise<boolean> {
 
 export function AvisosTripulacion() {
   const router = useRouter();
-  const [avisos, setAvisos] = useState<AvisoTripulacion[]>([]);
+  const [avisos, setAvisos] = useState<AvisoUsuario[]>([]);
   const vistos = useRef<Set<number> | null>(null);
   const [permiso, setPermiso] = useState<NotificationPermission | "no-soportado">("no-soportado");
   const [descartado, setDescartado] = useState(true);
@@ -114,7 +114,7 @@ export function AvisosTripulacion() {
             <BellRing className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
             <ul className="min-w-0 flex-1 space-y-1 text-sm">
               {avisos.slice(0, 3).map((a) => (
-                <li key={a.id} className={a.tipo === "ASIGNADO" ? "font-semibold" : undefined}>
+                <li key={a.id} className={a.urgente ? "font-semibold" : undefined}>
                   {a.texto}
                 </li>
               ))}
