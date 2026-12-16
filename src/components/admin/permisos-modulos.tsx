@@ -22,6 +22,7 @@ const NOMBRE_ROL: Partial<Record<UserRole, string>> = {
   MEDICO: "Médico",
   AUXILIAR_ENFERMERIA: "Auxiliar de enfermería",
   VISTA: "Vista",
+  FARMACIA: "Farmacia",
   TECNICO: "Técnico",
   AEROPUERTO: "Aeropuerto",
 };
