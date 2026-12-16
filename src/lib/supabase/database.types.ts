@@ -1306,6 +1306,72 @@ export type Database = {
         Update: { id?: number; user_id?: string; modulo?: string; tipo?: string; titulo?: string; texto?: string; enlace?: string | null; urgente?: boolean; servicio_id?: number | null; leido_at?: string | null; push_enviado_at?: string | null; created_at?: string }
         Relationships: []
       }
+      farmacia_principios_control: {
+        Row: { id: number; clave: string; nombre: string; alias: string[]; grupo: string; nota: string | null }
+        Insert: { id?: number; clave: string; nombre: string; alias?: string[]; grupo: string; nota?: string | null }
+        Update: { id?: number; clave?: string; nombre?: string; alias?: string[]; grupo?: string; nota?: string | null }
+        Relationships: []
+      }
+      farmacia_propiedades: {
+        Row: { codigo: string; nombre: string; descripcion: string | null; activo: boolean }
+        Insert: { codigo: string; nombre: string; descripcion?: string | null; activo?: boolean }
+        Update: { codigo?: string; nombre?: string; descripcion?: string | null; activo?: boolean }
+        Relationships: []
+      }
+      farmacia_items: {
+        Row: { id: number; clave: string; nombre: string; categoria: string | null; principio_control_id: number | null; activo: boolean; created_at: string }
+        Insert: { id?: number; clave: string; nombre: string; categoria?: string | null; principio_control_id?: number | null; activo?: boolean; created_at?: string }
+        Update: { id?: number; clave?: string; nombre?: string; categoria?: string | null; principio_control_id?: number | null; activo?: boolean; created_at?: string }
+        Relationships: []
+      }
+      farmacia_item_propiedades: {
+        Row: { item_id: number; propiedad: string }
+        Insert: { item_id: number; propiedad: string }
+        Update: { item_id?: number; propiedad?: string }
+        Relationships: []
+      }
+      farmacia_listas: {
+        Row: { codigo: string; nombre: string }
+        Insert: { codigo: string; nombre: string }
+        Update: { codigo?: string; nombre?: string }
+        Relationships: []
+      }
+      farmacia_lista_items: {
+        Row: { lista: string; item_id: number; minimo: number | null; orden: number }
+        Insert: { lista: string; item_id: number; minimo?: number | null; orden?: number }
+        Update: { lista?: string; item_id?: number; minimo?: number | null; orden?: number }
+        Relationships: []
+      }
+      farmacia_ubicaciones: {
+        Row: { id: number; tipo: 'VEHICULO' | 'MALETIN_MEDICO' | 'SERVICIO_AEROPUERTO' | 'KIT_AEREO' | 'BODEGA'; nombre: string; lista: string | null; vehicle_id: string | null; user_id: string | null; operational_center_id: number | null; activo: boolean; created_at: string }
+        Insert: { id?: number; tipo: 'VEHICULO' | 'MALETIN_MEDICO' | 'SERVICIO_AEROPUERTO' | 'KIT_AEREO' | 'BODEGA'; nombre: string; lista?: string | null; vehicle_id?: string | null; user_id?: string | null; operational_center_id?: number | null; activo?: boolean; created_at?: string }
+        Update: { id?: number; tipo?: 'VEHICULO' | 'MALETIN_MEDICO' | 'SERVICIO_AEROPUERTO' | 'KIT_AEREO' | 'BODEGA'; nombre?: string; lista?: string | null; vehicle_id?: string | null; user_id?: string | null; operational_center_id?: number | null; activo?: boolean; created_at?: string }
+        Relationships: []
+      }
+      farmacia_ubicacion_responsables: {
+        Row: { ubicacion_id: number; user_id: string; created_at: string }
+        Insert: { ubicacion_id: number; user_id: string; created_at?: string }
+        Update: { ubicacion_id?: number; user_id?: string; created_at?: string }
+        Relationships: []
+      }
+      farmacia_conteos: {
+        Row: { id: number; ubicacion_id: number; user_id: string; fecha: string; al_cierre: boolean; observacion: string | null; created_at: string }
+        Insert: { id?: number; ubicacion_id: number; user_id: string; fecha?: string; al_cierre?: boolean; observacion?: string | null; created_at?: string }
+        Update: { id?: number; ubicacion_id?: number; user_id?: string; fecha?: string; al_cierre?: boolean; observacion?: string | null; created_at?: string }
+        Relationships: []
+      }
+      farmacia_conteo_items: {
+        Row: { conteo_id: number; item_id: number; cantidad: number; esperado: number | null; minimo: number | null }
+        Insert: { conteo_id: number; item_id: number; cantidad: number; esperado?: number | null; minimo?: number | null }
+        Update: { conteo_id?: number; item_id?: number; cantidad?: number; esperado?: number | null; minimo?: number | null }
+        Relationships: []
+      }
+      farmacia_movimientos: {
+        Row: { id: number; ubicacion_id: number; item_id: number; tipo: 'CONSUMO' | 'REPOSICION' | 'TRASVASE_SALIDA' | 'TRASVASE_ENTRADA' | 'BAJA'; cantidad: number; servicio_id: number | null; user_id: string; nota: string | null; created_at: string }
+        Insert: { id?: number; ubicacion_id: number; item_id: number; tipo: 'CONSUMO' | 'REPOSICION' | 'TRASVASE_SALIDA' | 'TRASVASE_ENTRADA' | 'BAJA'; cantidad: number; servicio_id?: number | null; user_id?: string; nota?: string | null; created_at?: string }
+        Update: { id?: number; ubicacion_id?: number; item_id?: number; tipo?: 'CONSUMO' | 'REPOSICION' | 'TRASVASE_SALIDA' | 'TRASVASE_ENTRADA' | 'BAJA'; cantidad?: number; servicio_id?: number | null; user_id?: string; nota?: string | null; created_at?: string }
+        Relationships: []
+      }
       push_suscripciones: {
         Row: { id: number; user_id: string; endpoint: string; p256dh: string; auth: string; user_agent: string | null; created_at: string }
         Insert: { id?: number; user_id: string; endpoint: string; p256dh: string; auth: string; user_agent?: string | null; created_at?: string }
@@ -1601,6 +1667,10 @@ export type Database = {
       }
     }
     Views: {
+      farmacia_saldos: {
+        Row: { ubicacion_id: number; item_id: number; minimo: number | null; ultimo_conteo: number | null; ultimo_conteo_at: string | null; saldo: number | null }
+        Relationships: []
+      }
       vehicle_plan_items: {
         Row: {
           vehicle_id: string
@@ -1629,6 +1699,14 @@ export type Database = {
       }
     }
     Functions: {
+      farmacia_puede_contar: {
+        Args: { p_ubicacion_id: number }
+        Returns: boolean
+      }
+      farmacia_registrar_conteo: {
+        Args: { p_ubicacion_id: number; p_items: { item_id: number; cantidad: number }[]; p_observacion?: string | null; p_al_cierre?: boolean }
+        Returns: number
+      }
       get_user_role: {
         Args: Record<PropertyKey, never>
         Returns: string
