@@ -186,6 +186,8 @@ El turno de una ambulancia tiene **dos cierres independientes**, uno por cada re
 3. Si lo que reporta es una de ellas y sigue activa, **reporta sobre esa misma**. No se abre otra: así no quedan siete novedades abiertas que son la misma cosa.
 4. Si es algo nuevo, abre una novedad nueva.
 
+**Qué es «un turno» mientras no exista el módulo de turnos [SUPUESTO, 2026-12-21]:** hay turnos que cruzan medianoche (N1 18–06) y vehículos con turno de día y de noche, así que el turno **no es un día de calendario**. La clave es vehículo + turno. Sin turnos programados, un turno de una ambulancia va desde su preoperacional hasta el preoperacional siguiente, y su fecha de negocio es la del inicio. El cierre del OVEM y el conteo de la auxiliar que caen en esa ventana son los de ese turno. El estado «completo / no cerrado» se calcula, no se guarda: cuando exista el módulo de turnos, se cambia la ventana sin migrar datos.
+
 Brecha que esto corrige: hoy, si el vehículo ya tiene una novedad abierta, lo que el OVEM escribe al cerrar queda solo en el registro del cierre. No se liga a ninguna novedad y Mantenimiento no lo ve. Hace falta un historial de reportes por novedad, con quién, cuándo y desde qué cierre.
 
 ## 7. Modelo de datos propuesto
@@ -276,7 +278,7 @@ Reglas transversales:
 **Abiertas, para el PO:**
 1. ~~¿Cuáles son los medicamentos de control?~~ Resuelto el 2026-12-16: catálogo de principios activos de control (migración 166); la regente valida.
 2. ~~¿Se retira «Dotación»?~~ Resuelto el 2026-12-16: sí.
-3. ¿Una ambulancia tiene un turno por día o varios (día y noche)? Hoy el cierre del OVEM es uno por persona, vehículo y día; si hay dos turnos, el «turno completo» tiene que ser por turno y no por día (§6.8).
+3. ~~¿Un turno por día o varios?~~ Resuelto: hay turnos de día y de noche, y N1 cruza medianoche. El turno es vehículo + turno, no un día (§6.8).
 
 **Abiertas, para la regente** (está de vacaciones):
 1. Por ítem: si es vital y si es de reposición inmediata.

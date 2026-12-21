@@ -82,7 +82,24 @@ const ok = (name, cond, extra = "") => {
         const r = (await q(sql, p))[0];
         await q("RELEASE SAVEPOINT s");
         return r ? Object.values(r)[0] : null;
-      } catch (e) {
+    
+    // Reportes sobre una novedad abierta
+    await q("RESET ROLE");
+    const INC = (await q(`insert into incidents (vehicle_id, descripcion, severidad, reportado_por, estado) select vehicle_id, 'Novedad de prueba en rollback', 'BAJA', 'prueba', 'ABIERTO' from farmacia_ubicaciones where id=$1 returning id`, [U1.id]))[0].id;
+    await as(OV);
+    r = await call(`insert into incident_reportes (incident_id, nota) values ($1,'Sigue igual') returning id`, [INC]);
+    ok("OVEM reporta sobre una novedad abierta", !r?.sqlerror, JSON.stringify(r));
+    r = await call(`update incident_reportes set nota='otra' returning 1`);
+    ok("reporte de novedad no se edita", r === null || !!r?.sqlerror);
+    await as(AUX);
+    r = await call(`insert into incident_reportes (incident_id, nota) values ($1,'No me toca') returning id`, [INC]);
+    ok("auxiliar no reporta novedades", !!r?.sqlerror);
+    await q("RESET ROLE");
+    await q(`update incidents set estado='CERRADO' where id=$1`, [INC]);
+    await as(OV);
+    r = await call(`insert into incident_reportes (incident_id, nota) values ($1,'Ya cerrada') returning id`, [INC]);
+    ok("no se reporta sobre una novedad cerrada", !!r?.sqlerror);
+  } catch (e) {
         await q("ROLLBACK TO SAVEPOINT s");
         return { sqlerror: e.message };
       }
