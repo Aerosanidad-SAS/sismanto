@@ -48,3 +48,26 @@ export function textoAvisoFaltantes(ubicacion: string, faltantes: Faltante[]): s
   const resto = faltantes.length - nombres.length;
   return `${ubicacion}: ${nombres.join(", ")}${resto > 0 ? ` y ${resto} más` : ""}.`;
 }
+
+/**
+ * ¿La ubicación de la ambulancia tiene conteo en este turno? SUPUESTO mientras no exista el módulo de turnos (PRD §6.8):
+ * el turno va desde el preoperacional que lo abre hasta el preoperacional siguiente del mismo vehículo (o hasta ahora).
+ * Así sirve para turnos que cruzan medianoche y para dos turnos en el mismo día. Instantes en ISO.
+ */
+export function inventarioCerradoEnTurno(inicioTurno: string, siguienteInicio: string | null, conteos: string[]): boolean {
+  const desde = Date.parse(inicioTurno);
+  const hasta = siguienteInicio ? Date.parse(siguienteInicio) : Infinity;
+  return conteos.some((c) => {
+    const t = Date.parse(c);
+    return t >= desde && t < hasta;
+  });
+}
+
+/** Inicio del turno al que pertenece un instante: el último preoperacional del vehículo antes de él. */
+export function inicioDeTurno(instante: string, preoperacionales: string[]): { inicio: string; siguiente: string | null } | null {
+  const t = Date.parse(instante);
+  const orden = [...preoperacionales].sort((a, b) => Date.parse(a) - Date.parse(b));
+  let idx = -1;
+  for (let i = 0; i < orden.length; i++) if (Date.parse(orden[i]) <= t) idx = i;
+  return idx < 0 ? null : { inicio: orden[idx], siguiente: orden[idx + 1] ?? null };
+}

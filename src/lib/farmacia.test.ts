@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { diferenciasDeConteo, faltantesDeConteo, textoAvisoFaltantes, type ItemContado } from "./farmacia";
+import {
+  diferenciasDeConteo,
+  faltantesDeConteo,
+  inicioDeTurno,
+  inventarioCerradoEnTurno,
+  textoAvisoFaltantes,
+  type ItemContado,
+} from "./farmacia";
 
 const it = (p: Partial<ItemContado>): ItemContado => ({ item_id: 1, nombre: "Gasa", cantidad: 5, minimo: 5, esperado: null, propiedades: [], ...p });
 
@@ -27,4 +34,16 @@ test("diferencia contra lo esperado, ignorando el primer conteo", () => {
 test("texto del aviso corta en tres ítems", () => {
   const f = faltantesDeConteo([1, 2, 3, 4].map((n) => it({ item_id: n, nombre: `I${n}`, cantidad: 0 })));
   assert.equal(textoAvisoFaltantes("TRG540", f), "TRG540: I1 (0/5), I2 (0/5), I3 (0/5) y 1 más.");
+});
+
+test("turno = ventana entre preoperacionales, aunque cruce medianoche", () => {
+  // N1: preoperacional a las 18:05 del 20, cierre a las 05:50 del 21 (hora Bogotá = UTC-5).
+  const preops = ["2026-12-20T23:05:00Z", "2026-12-21T11:10:00Z"];
+  const t = inicioDeTurno("2026-12-21T10:50:00Z", preops);
+  assert.deepEqual(t, { inicio: "2026-12-20T23:05:00Z", siguiente: "2026-12-21T11:10:00Z" });
+  // Conteo a la 01:00 del 21: es del turno N1, no del día siguiente.
+  assert.equal(inventarioCerradoEnTurno(t!.inicio, t!.siguiente, ["2026-12-21T06:00:00Z"]), true);
+  // Conteo del turno siguiente no cierra este.
+  assert.equal(inventarioCerradoEnTurno(t!.inicio, t!.siguiente, ["2026-12-21T12:00:00Z"]), false);
+  assert.equal(inicioDeTurno("2026-12-20T10:00:00Z", preops), null);
 });

@@ -20,7 +20,7 @@ export function CierresTurnoHoyCard({ datos }: { datos: CierresDeHoy }) {
         <CardTitle className="flex flex-wrap items-center justify-between gap-2 text-base">
           <span className="flex items-center gap-2">
             Cierres de turno de hoy
-            <HelpTrigger text="Cada OVEM cierra su turno desde el portal: km final, novedades, combustible, limpieza y a quién entrega el vehículo. Aquí ves quién ya cerró y qué vehículos programados faltan." />
+            <HelpTrigger text="El turno tiene dos cierres: el OVEM cierra el vehículo (km final, novedades, combustible, limpieza y entrega) y la auxiliar cierra el inventario de farmacia. Si falta el inventario, la ambulancia sale como turno no cerrado." />
           </span>
           <Badge variant={completos ? "success" : "secondary"}>
             {esperados - faltantes.length} de {esperados}
@@ -51,6 +51,11 @@ export function CierresTurnoHoyCard({ datos }: { datos: CierresDeHoy }) {
                     <span className="text-muted-foreground"> · {c.ovem ?? "—"}</span>
                   </span>
                   <span className="flex shrink-0 items-center gap-2">
+                    {c.inventarioCerrado === false && (
+                      <Badge variant="warning" className="gap-1">
+                        <ClipboardX className="h-3 w-3" aria-hidden /> Turno no cerrado: falta inventario
+                      </Badge>
+                    )}
                     {c.estadoEntrega === "CON_NOVEDADES" && (
                       <Badge variant="warning" className="gap-1">
                         <AlertTriangle className="h-3 w-3" aria-hidden /> Con novedades
