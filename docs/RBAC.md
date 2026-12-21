@@ -37,6 +37,7 @@ Rol nuevo **FARMACIA** (regente de farmacia). Detalle del módulo en `docs/PRD_I
 | `farmacia_ubicacion_responsables` | FARMACIA, ADMIN; cada quien sus filas | FARMACIA, ADMIN |
 | `farmacia_conteos`, `farmacia_conteo_items` | quien contó; FARMACIA, ADMIN, REGULACION, GERENCIAL, ANALISTA | nadie directo: solo `farmacia_registrar_conteo()` (SECURITY DEFINER). Sin UPDATE ni DELETE: son formatos inmutables |
 | `farmacia_movimientos` | FARMACIA, ADMIN, GERENCIAL, ANALISTA; quien puede contar esa ubicación | INSERT: FARMACIA, ADMIN, con `user_id` propio. Sin UPDATE ni DELETE |
+| `incident_reportes` (reportes sobre una novedad abierta) | quien ve la novedad (hereda la RLS de `incidents`) | INSERT: OVEM, ADMIN, MANTENIMIENTO, REGULACION, con `user_id` propio y solo sobre novedades ABIERTAS que ve. Sin UPDATE ni DELETE |
 | vista `farmacia_saldos` | `security_invoker`: aplica la RLS de las tablas de arriba | — |
 
 **Quién cuenta** (`farmacia_puede_contar`): FARMACIA y ADMIN siempre. En una ambulancia, quien Regulación le asignó hoy como

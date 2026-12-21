@@ -28,6 +28,14 @@
 --     (vista farmacia_saldos) es el último conteo más los movimientos posteriores. En esta fase solo escribe FARMACIA/ADMIN;
 --     consumo por servicio y reposición llegan cuando la regente defina el formato.
 --   · Retiro de «Dotación» (060–062): sus ítems quedan inactivos. Las tablas supply_checks* se conservan con su historial.
+--   · Cierre de turno en dos partes (decisión del PO, 2026-12-21; PRD §6.8): el OVEM cierra el vehículo y la auxiliar cierra
+--     el inventario (su conteo del turno); ninguno bloquea al otro y el turno queda completo con ambos. SUPUESTO mientras no
+--     exista el módulo de turnos: un turno es «vehículo + desde su preoperacional hasta el preoperacional siguiente», no un día
+--     de calendario, porque hay turnos que cruzan medianoche (N1 18–06) y vehículos con dos turnos al día. El estado
+--     «turno completo / no cerrado» se calcula en la aplicación y no se guarda, para no amarrar el modelo antes de tener turnos.
+--     `farmacia_conteos.fecha` es el día de calendario del conteo (para filtrar), NO la clave del turno.
+--   · Reportes sobre una misma novedad (incident_reportes): al cerrar, el OVEM ve las novedades abiertas del vehículo y, si
+--     la suya sigue activa, reporta sobre esa en vez de abrir otra. Corrige que hoy esa nota quede suelta en el cierre.
 --
 -- Matriz de permisos en docs/RBAC.md. Idempotente. Prueba por rol con ROLLBACK: scripts/probar-migracion-166.mjs.
 --
@@ -35,7 +43,7 @@
 -- DROP FUNCTION IF EXISTS farmacia_puede_contar(BIGINT); DROP TABLE IF EXISTS farmacia_movimientos, farmacia_conteo_items,
 -- farmacia_conteos, farmacia_ubicacion_responsables, farmacia_ubicaciones, farmacia_lista_items, farmacia_listas,
 -- farmacia_item_propiedades, farmacia_items, farmacia_propiedades, farmacia_principios_control;
--- DELETE FROM roles WHERE codigo = 'FARMACIA'; UPDATE checklist_items SET activo = true WHERE lista = 'DOTACION';
+-- DROP TABLE IF EXISTS incident_reportes; DELETE FROM roles WHERE codigo = 'FARMACIA'; UPDATE checklist_items SET activo = true WHERE lista = 'DOTACION';
 -- ============================================================
 
 INSERT INTO roles (codigo, nombre, descripcion) VALUES
@@ -119,7 +127,7 @@ CREATE TABLE IF NOT EXISTS farmacia_conteos (
   id            BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   ubicacion_id  BIGINT NOT NULL REFERENCES farmacia_ubicaciones(id) ON DELETE CASCADE,
   user_id       UUID NOT NULL REFERENCES auth.users(id),
-  fecha         DATE NOT NULL DEFAULT hoy_bogota(),
+  fecha         DATE NOT NULL DEFAULT hoy_bogota(),  -- día de calendario, no la clave del turno (ver encabezado)
   al_cierre     BOOLEAN NOT NULL DEFAULT false,  -- se contó al cerrar el turno porque no se hizo antes
   observacion   TEXT CHECK (observacion IS NULL OR char_length(observacion) <= 500),
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -925,3 +933,30 @@ CREATE POLICY farmacia_movimientos_select ON farmacia_movimientos FOR SELECT TO 
 DROP POLICY IF EXISTS farmacia_movimientos_insert ON farmacia_movimientos;
 CREATE POLICY farmacia_movimientos_insert ON farmacia_movimientos FOR INSERT TO authenticated
   WITH CHECK (get_user_role() IN ('ADMIN', 'FARMACIA') AND user_id = (SELECT auth.uid()));
+
+-- ── Reportes sobre una novedad ya abierta ──────────────────────────────────
+
+CREATE TABLE IF NOT EXISTS incident_reportes (
+  id            BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  incident_id   INTEGER NOT NULL REFERENCES incidents(id) ON DELETE CASCADE,
+  user_id       UUID NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id),
+  cierre_id     BIGINT REFERENCES ovem_cierres_turno(id) ON DELETE SET NULL,
+  nota          TEXT NOT NULL CHECK (char_length(btrim(nota)) BETWEEN 3 AND 1000),
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_incident_reportes_incident ON incident_reportes (incident_id, created_at);
+
+ALTER TABLE incident_reportes ENABLE ROW LEVEL SECURITY;
+-- Lo ve quien ve la novedad (hereda la RLS de incidents). Lo escribe quien la ve, con su usuario, mientras siga abierta o en proceso.
+-- Sin UPDATE ni DELETE: es historial.
+REVOKE UPDATE, DELETE ON incident_reportes FROM anon, authenticated;
+DROP POLICY IF EXISTS incident_reportes_select ON incident_reportes;
+CREATE POLICY incident_reportes_select ON incident_reportes FOR SELECT TO authenticated
+  USING (EXISTS (SELECT 1 FROM incidents i WHERE i.id = incident_id));
+DROP POLICY IF EXISTS incident_reportes_insert ON incident_reportes;
+CREATE POLICY incident_reportes_insert ON incident_reportes FOR INSERT TO authenticated
+  WITH CHECK (
+    user_id = (SELECT auth.uid())
+    AND get_user_role() IN ('OVEM', 'ADMIN', 'MANTENIMIENTO', 'REGULACION')
+    AND EXISTS (SELECT 1 FROM incidents i WHERE i.id = incident_id AND i.estado IN ('ABIERTO', 'EN_PROCESO'))
+  );

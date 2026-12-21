@@ -1306,6 +1306,12 @@ export type Database = {
         Update: { id?: number; user_id?: string; modulo?: string; tipo?: string; titulo?: string; texto?: string; enlace?: string | null; urgente?: boolean; servicio_id?: number | null; leido_at?: string | null; push_enviado_at?: string | null; created_at?: string }
         Relationships: []
       }
+      incident_reportes: {
+        Row: { id: number; incident_id: number; user_id: string; cierre_id: number | null; nota: string; created_at: string }
+        Insert: { id?: number; incident_id: number; user_id?: string; cierre_id?: number | null; nota: string; created_at?: string }
+        Update: { id?: number; incident_id?: number; user_id?: string; cierre_id?: number | null; nota?: string; created_at?: string }
+        Relationships: []
+      }
       farmacia_principios_control: {
         Row: { id: number; clave: string; nombre: string; alias: string[]; grupo: string; nota: string | null }
         Insert: { id?: number; clave: string; nombre: string; alias?: string[]; grupo: string; nota?: string | null }
