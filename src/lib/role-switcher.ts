@@ -16,6 +16,7 @@ export const ROLES_SELECTOR: UserRole[] = [
   "GERENCIAL",
   "ANALISTA",
   "VISTA",
+  "FARMACIA",
   "TECNICO",
   "AEROPUERTO",
 ];

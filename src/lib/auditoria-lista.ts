@@ -30,6 +30,7 @@ export const ENTIDADES_AUDITORIA = [
   "capacitaciones",
   "carga_masiva",
   "cotizaciones",
+  "farmacia",
   "role_switch", // «Ver como» del ADMIN (role-switcher.ts)
 ] as const;
 
