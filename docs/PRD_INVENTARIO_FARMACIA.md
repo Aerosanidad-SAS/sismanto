@@ -167,6 +167,27 @@ Las alertas por consumo fuera de rango generan **preguntas, no sanciones automá
 - Accesible desde el celular.
 - **Se diseña con la regente** a su regreso.
 
+### 6.8 Cierre de turno: dos cierres, un turno completo (decisión del PO, 2026-12-21)
+
+El turno de una ambulancia tiene **dos cierres independientes**, uno por cada responsable:
+
+| Cierre | Quién | Qué incluye |
+|---|---|---|
+| Cierre del vehículo | OVEM | Km final, combustible, limpieza, a quién entrega y el **reporte obligatorio de novedades** (entrega del vehículo). Ya existe (migración 115). |
+| Cierre del inventario | Auxiliar (o el médico en una TAM sin auxiliar) | El conteo de insumos y medicamentos, como lo defina la regente. |
+
+- **Ninguno bloquea al otro.** El OVEM puede cerrar aunque la auxiliar no haya cerrado, y al revés.
+- **El turno queda completo solo con los dos.** Si falta uno, el vehículo queda como **«turno no cerrado»** y así se ve en el tablero de Regulación y en el reporte a la regente. Son un equipo: se apoyan entre ellos para cerrar bien.
+- **Cierre del inventario = conteo del turno.** Si la auxiliar ya contó al recibir, cierra con ese conteo. Si no contó, el cierre la obliga a contar y ese conteo queda marcado «al cierre» (omitió el conteo al inicio). **[SUPUESTO]** No se pide un segundo conteo completo al salir; si la regente quiere conteo de entrada y de salida, se cambia la regla, no el modelo.
+
+**Novedades al cerrar el vehículo:**
+1. El OVEM responde siempre si hubo novedades (sí o no).
+2. Si dice que sí, ve las **novedades abiertas** del vehículo.
+3. Si lo que reporta es una de ellas y sigue activa, **reporta sobre esa misma**. No se abre otra: así no quedan siete novedades abiertas que son la misma cosa.
+4. Si es algo nuevo, abre una novedad nueva.
+
+Brecha que esto corrige: hoy, si el vehículo ya tiene una novedad abierta, lo que el OVEM escribe al cerrar queda solo en el registro del cierre. No se liga a ninguna novedad y Mantenimiento no lo ve. Hace falta un historial de reportes por novedad, con quién, cuándo y desde qué cierre.
+
 ## 7. Modelo de datos propuesto
 
 Los nombres son tentativos. Los movimientos son un **libro mayor**: el saldo se calcula y no se digita.
@@ -240,9 +261,10 @@ Reglas transversales:
 - **Alerta de faltante:** le llega a la regente.
 - **Conteo:**
   - Se hace al inicio del turno o lo antes posible.
-  - **No se puede cerrar el turno sin conteo, sin excepción.** El cierre obliga a contar.
-  - la regente recibe un reporte de quién omitió el conteo al inicio y en qué vehículo o ubicación.
+  - Cerrar el inventario exige un conteo completo: sin conteo no hay cierre de inventario (ver §6.8, 2026-12-21).
+  - La regente recibe un reporte de quién omitió el conteo al inicio y en qué vehículo o ubicación.
   - Esto reemplaza las opciones de bloquear o pedir motivo del §6.6.
+  - Cómo se cuenta (cuándo, qué, con qué precisión) lo define la regente: es la dueña del proceso.
 - **Servicio aéreo:** cuenta el auxiliar de enfermería. Cada sede tiene un inventario inicial y el consumo se descuenta de ese inventario.
   - **[SUPUESTO]** Se modela como una ubicación de tipo KIT_AEREO por sede.
 - **Consumo obligatorio para finalizar TAM o MD:** sí, en principio. el PO valida con la operación cómo lo reportan hoy, y con la regente qué precisión necesita. Mientras tanto no se construye.
@@ -252,8 +274,9 @@ Reglas transversales:
 - **Manuales versionados:** van después, en un módulo de Calidad y documentación. Salen de este alcance.
 
 **Abiertas, para el PO:**
-1. ¿Cuáles son los medicamentos de control? Los candidatos son tramadol, clonazepam, diazepam y midazolam.
-2. ¿Se retira la pantalla de «Dotación» a favor del conteo nuevo? Es la recomendación.
+1. ~~¿Cuáles son los medicamentos de control?~~ Resuelto el 2026-12-16: catálogo de principios activos de control (migración 166); la regente valida.
+2. ~~¿Se retira «Dotación»?~~ Resuelto el 2026-12-16: sí.
+3. ¿Una ambulancia tiene un turno por día o varios (día y noche)? Hoy el cierre del OVEM es uno por persona, vehículo y día; si hay dos turnos, el «turno completo» tiene que ser por turno y no por día (§6.8).
 
 **Abiertas, para la regente** (está de vacaciones):
 1. Por ítem: si es vital y si es de reposición inmediata.
