@@ -65,7 +65,7 @@ export function CierreTurnoForm({
   vehicleId: string;
   placa: string;
   /** Se llama tras cerrar, con la hora (HH:MM, Colombia) que puso el servidor. */
-  onDone: (hora: string, novedadCreada: boolean) => void;
+  onDone: (hora: string, novedadCreada: boolean, aviso?: string | null) => void;
 }) {
   const router = useRouter();
   const [ctx, setCtx] = useState<ContextoCierre | null>(null);
@@ -75,6 +75,8 @@ export function CierreTurnoForm({
   const [km, setKm] = useState("");
   const [huboNovedades, setHuboNovedades] = useState<boolean | undefined>(undefined);
   const [nota, setNota] = useState("");
+  /** Novedad abierta sobre la que reporta; null = es una novedad nueva. undefined = todavía no eligió. */
+  const [novedadId, setNovedadId] = useState<number | null | undefined>(undefined);
   const [combustible, setCombustible] = useState<NivelCombustible | "">("");
   const [limpieza, setLimpieza] = useState<boolean | undefined>(undefined);
   const [entregadoA, setEntregadoA] = useState<string>(SIN_ENTREGA);
@@ -116,11 +118,17 @@ export function CierreTurnoForm({
 
   const horaServidor = () => horaCierreBogota(new Date(Date.now() + desfaseMs).toISOString());
 
+  const hayAbiertas = (ctx?.novedadesAbiertas.length ?? 0) > 0;
+
   const revisar = () => {
     setError(null);
     const e = validarCierre(entrada, { kmInicialHoy: ctx?.kmInicialHoy, ultimoKm: ctx?.ultimoKm });
     if (e) {
       setError(e);
+      return;
+    }
+    if (huboNovedades && hayAbiertas && novedadId === undefined) {
+      setError("Dinos si lo que reportas es una de las novedades abiertas o una nueva.");
       return;
     }
     setHoraResumen(horaServidor());
@@ -141,13 +149,14 @@ export function CierreTurnoForm({
         nivelCombustible: combustible,
         limpiezaOk: limpieza,
         entregadoA: entregadoA === SIN_ENTREGA ? null : entregadoA,
-      })) as { error?: string; cerradoAt?: string; novedadCreada?: boolean };
+        novedadId: huboNovedades ? (novedadId ?? null) : null,
+      })) as { error?: string; cerradoAt?: string; novedadCreada?: boolean; avisoReporte?: string | null };
       if (r.error) {
         setError(r.error);
       } else if (r.cerradoAt) {
         setCerradoAt(r.cerradoAt);
         router.refresh();
-        onDone(horaCierreBogota(r.cerradoAt), Boolean(r.novedadCreada));
+        onDone(horaCierreBogota(r.cerradoAt), Boolean(r.novedadCreada), r.avisoReporte);
       }
     } catch {
       setError("No se pudo cerrar: revisa tu señal. Tus respuestas siguen aquí; inténtalo de nuevo.");
@@ -221,6 +230,32 @@ export function CierreTurnoForm({
             <SiNo nombre="¿Hubo novedades en el turno?" valor={huboNovedades} onChange={setHuboNovedades} />
           </div>
 
+          {huboNovedades && hayAbiertas && (
+            <fieldset>
+              <legend className="text-sm font-medium">
+                Este vehículo ya tiene novedades abiertas. ¿Lo que reportas es una de ellas?
+                <span className="text-destructive"> *</span>
+              </legend>
+              <div className="mt-2 space-y-2">
+                {ctx?.novedadesAbiertas.map((n) => (
+                  <label key={n.id} className="flex min-h-11 items-start gap-3 rounded-md border border-border p-3 text-sm">
+                    <input type="radio" name="cierre-novedad" className="mt-1" checked={novedadId === n.id} onChange={() => setNovedadId(n.id)} />
+                    <span>
+                      {n.descripcion}
+                      <span className="block text-xs text-muted-foreground">
+                        Abierta el {new Date(n.fechaReporte).toLocaleDateString("es-CO", { timeZone: "America/Bogota", day: "numeric", month: "short" })}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+                <label className="flex min-h-11 items-center gap-3 rounded-md border border-border p-3 text-sm">
+                  <input type="radio" name="cierre-novedad" checked={novedadId === null} onChange={() => setNovedadId(null)} />
+                  Es una novedad nueva
+                </label>
+              </div>
+            </fieldset>
+          )}
+
           {huboNovedades && (
             <div>
               <Label htmlFor="cierre-nota">¿Qué pasó?</Label>
@@ -235,7 +270,9 @@ export function CierreTurnoForm({
                 placeholder="Ej: ruido al frenar, golpe en el panel lateral"
               />
               <p className="mt-1 text-xs text-muted-foreground">
-                Si el vehículo no tiene una novedad abierta, se crea con este texto para Regulación y Mantenimiento.
+                {typeof novedadId === "number"
+                  ? "Se agrega como reporte a esa novedad, para que Mantenimiento vea que sigue."
+                  : "Se abre una novedad nueva con este texto para Regulación y Mantenimiento."}
               </p>
             </div>
           )}

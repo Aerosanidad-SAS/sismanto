@@ -60,6 +60,8 @@ function ConteoForm({ ubicacion }: { ubicacion: UbicacionConteo }) {
   const [items, setItems] = useState<ItemDeLista[] | null>(null);
   const [cantidades, setCantidades] = useState<Record<number, string>>({});
   const [observacion, setObservacion] = useState("");
+  /** Al recibir el turno o al entregarlo (cierre del inventario sin conteo al inicio: va al reporte de la regente). */
+  const [momento, setMomento] = useState<"RECIBIR" | "ENTREGAR" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [resultado, setResultado] = useState<Faltante[] | null>(null);
@@ -80,6 +82,10 @@ function ConteoForm({ ubicacion }: { ubicacion: UbicacionConteo }) {
 
   const guardar = async () => {
     if (!items) return;
+    if (!momento) {
+      setError("Dinos si cuentas al recibir el turno o al entregarlo.");
+      return;
+    }
     if (faltanPorContar > 0) {
       setError(`Te faltan ${faltanPorContar} ítems por contar. Si no hay, escribe 0.`);
       return;
@@ -90,6 +96,7 @@ function ConteoForm({ ubicacion }: { ubicacion: UbicacionConteo }) {
       ubicacionId: ubicacion.id,
       items: items.map((it) => ({ item_id: it.item_id, cantidad: Number(cantidades[it.item_id]) })),
       observacion: observacion || undefined,
+      alCierre: momento === "ENTREGAR",
     });
     setGuardando(false);
     if ("error" in r && r.error) {
@@ -166,6 +173,24 @@ function ConteoForm({ ubicacion }: { ubicacion: UbicacionConteo }) {
         ))}
         {items && items.length > 0 && (
           <>
+            <fieldset>
+              <legend className="text-sm font-medium">
+                ¿Cuándo cuentas?<span className="text-destructive"> *</span>
+              </legend>
+              <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                {(
+                  [
+                    ["RECIBIR", "Al recibir el turno"],
+                    ["ENTREGAR", "Al entregar el turno (no conté al recibir)"],
+                  ] as const
+                ).map(([v, texto]) => (
+                  <label key={v} className="flex min-h-11 items-center gap-3 rounded-md border border-border px-3 text-sm">
+                    <input type="radio" name="conteo-momento" checked={momento === v} onChange={() => setMomento(v)} />
+                    {texto}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             <div>
               <Label htmlFor="conteo-obs">Observaciones</Label>
               <Textarea
@@ -184,7 +209,7 @@ function ConteoForm({ ubicacion }: { ubicacion: UbicacionConteo }) {
               </p>
             )}
             <Button onClick={guardar} disabled={guardando} className="h-11 w-full sm:w-auto">
-              {guardando ? "Guardando…" : "Guardar inventario"}
+              {guardando ? "Guardando…" : momento === "ENTREGAR" ? "Cerrar inventario del turno" : "Guardar inventario"}
             </Button>
           </>
         )}

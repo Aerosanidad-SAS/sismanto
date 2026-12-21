@@ -113,6 +113,11 @@ export interface CierreRegistrado {
   cerradoAt: string;
   estadoEntrega: EstadoEntrega;
   kmFinal: number;
+  /**
+   * Cierre de inventario de la auxiliar en el mismo turno (PRD §6.8): true/false si la ambulancia tiene inventario de
+   * farmacia; null si el vehículo no lo lleva. Con false el turno queda «no cerrado» aunque el OVEM ya cerró.
+   */
+  inventarioCerrado?: boolean | null;
 }
 
 export interface CierresDeHoy {

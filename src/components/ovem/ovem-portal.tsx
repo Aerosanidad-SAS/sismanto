@@ -860,11 +860,11 @@ export function OvemPortal({
         <CierreTurnoForm
           vehicleId={vehicleId}
           placa={selectedVehicle.placa}
-          onDone={(hora, novedadCreada) => {
+          onDone={(hora, novedadCreada, avisoReporte) => {
             // El turno terminó: el borrador del preoperacional de hoy ya no sirve.
             escribirSession(claveBorrador(userId, vehicleId, hoy), null);
             setFlow(null);
-            setAviso(`Turno cerrado a las ${hora}.${novedadCreada ? " Se abrió una novedad con lo que contaste." : ""}`);
+            setAviso(`Turno cerrado a las ${hora}.${novedadCreada ? " Se abrió una novedad con lo que contaste." : ""}${avisoReporte ? ` ${avisoReporte}` : ""}`);
           }}
         />
       )}
