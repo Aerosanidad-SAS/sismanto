@@ -52,6 +52,8 @@ import {
 import { ciudadRegistroDeServicioNuevo, ERROR_CIUDAD_REGISTRO } from "@/lib/servicio-ciudad-registro";
 import { tripulacionPorCompletar, type RolTripulacion } from "@/lib/servicio-detalle";
 import { AsignarTripulacion } from "./asignar-tripulacion";
+import { BotonHcGoujana } from "./boton-hc-goujana";
+import { puedeAbrirHcGoujana } from "@/lib/goujana";
 import { useUmbralesEstancado } from "./use-umbrales-estancado";
 import { aTextoLocalColombia } from "@/lib/hora-colombia";
 import { CatalogCombobox } from "@/components/forms/catalog-combobox";
@@ -906,6 +908,11 @@ export function ServiciosTabla({
     );
 
   const cedulaDe = (s: ServicioRow) => s.patients?.cedula ?? (s.cedula_paciente as string | null) ?? "sin enlace";
+  // La HC en Goujana es un permiso aparte de editar: Coordinación la abre sin ver las demás acciones.
+  const puedeHc = puedeAbrirHcGoujana(viewerRole);
+  const conAcciones = puedeEditar || puedeHc;
+  // Sin el texto de relleno de `cedulaDe`: «sin enlace» pasaría por un documento.
+  const documentoDe = (s: ServicioRow) => s.patients?.cedula ?? (s.cedula_paciente as string | null);
 
   // El mismo formulario sirve al modal (crear, y editar en celular) y a la fila de la tabla (editar en escritorio).
   const botonesFormulario = (
@@ -932,6 +939,7 @@ export function ServiciosTabla({
   const formulario = (
     <form onSubmit={handleSubmit((v) => onSubmit(v), onInvalid)} className={edicionEnFila ? "space-y-3" : "space-y-6"} noValidate>
             <div ref={inicioFormRef} className="space-y-3">
+              {editando && puedeHc && <BotonHcGoujana servicioId={editando.id} cedula={documentoDe(editando)} variante="boton" />}
               {creadoMsg && (
                 <p role="status" className="rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success">
                   {creadoMsg}
@@ -1689,7 +1697,7 @@ export function ServiciosTabla({
                   <span className="text-xs text-muted-foreground">{cedulaDe(s)}</span>
                 </p>
               </div>
-              {puedeEditar && (
+              {conAcciones && (
                 <Popover open={menuId === s.id} onOpenChange={(abierto) => setMenuId(abierto ? s.id : null)}>
                   <PopoverTrigger asChild>
                     <Button variant="outline" size="icon" className="h-9 w-9 shrink-0" aria-label={`Acciones del servicio ${s.id}`}>
@@ -1697,7 +1705,10 @@ export function ServiciosTabla({
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent align="end" className="w-56 p-1">
-                    {puedeEditarServicio(s) ? (
+                    {puedeHc && (
+                      <BotonHcGoujana servicioId={s.id} cedula={documentoDe(s)} variante="menu" className={ITEM_MENU_MOVIL} onAbrir={() => setMenuId(null)} />
+                    )}
+                    {!puedeEditar ? null : puedeEditarServicio(s) ? (
                       <button
                         type="button"
                         className={ITEM_MENU_MOVIL}
@@ -1825,14 +1836,14 @@ export function ServiciosTabla({
               </TableHead>
               <TableHead>Tipo / móvil</TableHead>
               <TableHead>Origen → Destino</TableHead>
-              {puedeEditar && <TableHead className="text-right">Acciones</TableHead>}
+              {conAcciones && <TableHead className="text-right">Acciones</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtrados.length === 0 && (
               <TableRow>
                 <TableCell
-                  colSpan={6 + (puedeEditar ? 1 : 0) + (puedeSeleccionar ? 1 : 0)}
+                  colSpan={6 + (conAcciones ? 1 : 0) + (puedeSeleccionar ? 1 : 0)}
                   className="text-center text-muted-foreground"
                 >
                   Sin servicios registrados
@@ -1842,7 +1853,7 @@ export function ServiciosTabla({
             {filtrados.map((s) =>
               filaEnEdicion === s.id ? (
                 <TableRow key={s.id} className="bg-muted/30 hover:bg-muted/30">
-                  <TableCell colSpan={6 + (puedeEditar ? 1 : 0) + (puedeSeleccionar ? 1 : 0)} className="!p-0">
+                  <TableCell colSpan={6 + (conAcciones ? 1 : 0) + (puedeSeleccionar ? 1 : 0)} className="!p-0">
                     {/* sticky + 100cqw: el panel mide lo que mide la zona visible de la tabla (aunque la tabla sea más ancha) y el desplazamiento horizontal queda dentro del formulario. */}
                     <div className="sticky left-0 w-[calc(100cqw-2px)] max-w-full space-y-3 p-3" role="region" aria-labelledby={`edicion-titulo-${s.id}`}>
                       <div
@@ -1907,9 +1918,10 @@ export function ServiciosTabla({
                 <TableCell className="text-sm leading-tight">
                   {(s.ciudad_origen ?? "—") + " → " + (s.ciudad_destino ?? "—")}
                 </TableCell>
-                {puedeEditar && (
+                {conAcciones && (
                   <TableCell>
                     <div className="flex items-center justify-end gap-2">
+                      {puedeHc && <BotonHcGoujana servicioId={s.id} cedula={documentoDe(s)} variante="icono" />}
                       {puedeCambiarEtapaLibre && s.etapa === "PROGRAMADO" && (
                         <Button
                           variant="outline"
@@ -1945,7 +1957,7 @@ export function ServiciosTabla({
                           </SelectContent>
                         </Select>
                       )}
-                      {puedeEditarServicio(s) ? (
+                      {!puedeEditar ? null : puedeEditarServicio(s) ? (
                         <Button variant="outline" size="icon" className="h-9 w-9" title="Editar" aria-label="Editar servicio" data-editar={s.id} onClick={() => abrirEdicion(s)}>
                           <Pencil className="h-4 w-4" aria-hidden="true" />
                         </Button>
