@@ -2,7 +2,9 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { permitirLogin } from "@/lib/rate-limit-memoria";
 import { auditar } from "@/lib/auditoria";
 import { enmascararIdentificador } from "@/lib/auditoria-lista";
 import { validarClaveNueva } from "@/lib/usuarios-carga";
@@ -136,6 +138,11 @@ async function resolverEmailLogin(identificador: string): Promise<string | null>
 export async function signIn(identificador: string, password: string) {
   const parsed = signInSchema.safeParse({ identificador, password });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
+
+  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "sin-ip";
+  if (!permitirLogin(ip, parsed.data.identificador)) {
+    return { error: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo." };
+  }
 
   // Una cédula inexistente también pasa por Supabase Auth: si respondiera
   // antes, la diferencia de tiempo delataría qué cédulas tienen cuenta y el

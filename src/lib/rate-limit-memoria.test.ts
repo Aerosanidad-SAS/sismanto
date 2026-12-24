@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { permitirIntento } from "./rate-limit-memoria";
+import { permitirIntento, permitirLogin } from "./rate-limit-memoria";
 
 // Claves únicas por prueba (Date.now()) para que no compartan cupo entre sí.
 const clave = (etiqueta: string) => `${etiqueta}:${Date.now()}:${Math.random()}`;
@@ -29,5 +29,26 @@ describe("permitirIntento", () => {
     assert.equal(permitirIntento(k, 1, 20), false);
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(permitirIntento(k, 1, 20), true);
+  });
+});
+
+describe("permitirLogin", () => {
+  it("bloquea el intento 11 a una cuenta, aunque se escriba con puntos o espacios", () => {
+    const ip = clave("ip");
+    for (let i = 0; i < 10; i++) assert.equal(permitirLogin(ip, i % 2 ? "1.020.458" : "1020 458"), true);
+    assert.equal(permitirLogin(ip, "1020458"), false);
+  });
+
+  it("no bloquea esa cuenta desde otra IP ni otras cuentas de la misma sede", () => {
+    const ip = clave("ip");
+    for (let i = 0; i < 11; i++) permitirLogin(ip, "1020458");
+    assert.equal(permitirLogin(clave("otra"), "1020458"), true);
+    for (let i = 0; i < 70; i++) assert.equal(permitirLogin(ip, `usuario${i}`), true);
+  });
+
+  it("frena a una IP que recorre muchas cuentas", () => {
+    const ip = clave("ip");
+    for (let i = 0; i < 200; i++) assert.equal(permitirLogin(ip, `c${i}`), true);
+    assert.equal(permitirLogin(ip, "c200"), false);
   });
 });
