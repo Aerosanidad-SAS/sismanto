@@ -102,6 +102,12 @@ export function MaintenanceForm({
   const tipo = watch("tipo");
   const supplierId = watch("supplierId");
 
+  const cerrarNuevoProveedor = () => {
+    setShowNuevoProveedor(false);
+    setNuevoProveedorError(null);
+    resetProv();
+  };
+
   const onCrearProveedor = async (data: SupplierFormData) => {
     setCreandoProveedor(true);
     setNuevoProveedorError(null);
@@ -114,9 +120,10 @@ export function MaintenanceForm({
         setProveedores((prev) => [...prev, nuevo].sort((a, b) => a.nombre.localeCompare(b.nombre)));
         setValue("supplierId", nuevo.id);
         setValue("proveedor", nuevo.nombre);
-        setShowNuevoProveedor(false);
-        resetProv();
+        cerrarNuevoProveedor();
       }
+    } catch {
+      setNuevoProveedorError("No se pudo crear el proveedor. Intente nuevamente.");
     } finally {
       setCreandoProveedor(false);
     }
@@ -365,8 +372,8 @@ export function MaintenanceForm({
           )}
 
           {/* Dialog crear proveedor */}
-          <Dialog open={showNuevoProveedor} onOpenChange={setShowNuevoProveedor}>
-            <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto">
+          <Dialog open={showNuevoProveedor} onOpenChange={(abierto) => !abierto && cerrarNuevoProveedor()}>
+            <DialogContent className="max-w-md">
               <DialogHeader>
                 <DialogTitle>Nuevo Proveedor</DialogTitle>
               </DialogHeader>
@@ -422,7 +429,7 @@ export function MaintenanceForm({
                   <Input id="np-contacto" {...registerProv("contacto")} className="mt-1" placeholder="Email u otro teléfono" />
                 </div>
                 <div className="flex justify-end gap-2">
-                  <Button type="button" variant="outline" onClick={() => { setShowNuevoProveedor(false); resetProv(); }}>
+                  <Button type="button" variant="outline" onClick={cerrarNuevoProveedor}>
                     Cancelar
                   </Button>
                   <Button type="submit" disabled={creandoProveedor}>
