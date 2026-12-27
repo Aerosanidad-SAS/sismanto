@@ -23,7 +23,7 @@ export const maintenanceSchema = z.object({
     .int()
     .positive('Debe seleccionar una categoría'),
   descripcionTrabajo: z.string().min(10, 'Mínimo 10 caracteres'),
-  proveedor: z.string().min(1, 'Requerido'),
+  proveedor: z.string({ error: 'Indica el proveedor' }).min(1, 'Indica el proveedor'),
   supplierId: z.number().int().optional(),
   valor: z.number({ error: 'Ingresa el valor' }).nonnegative('El valor no puede ser negativo'),
   numeroFactura: z.string().optional(),

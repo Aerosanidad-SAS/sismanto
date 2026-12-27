@@ -55,6 +55,9 @@ const nextConfig = {
   env: {
     NEXT_PUBLIC_APP_VERSION: paquete.version,
   },
+  // Los logos se sirven tal cual (pesan menos de 15 KB). El optimizador de Next 15.5 deja un tamaño trabado hasta
+  // reiniciar si alguien corta la primera carga de esa imagen.
+  images: { unoptimized: true },
   typescript: {
     ignoreBuildErrors: true,
   },

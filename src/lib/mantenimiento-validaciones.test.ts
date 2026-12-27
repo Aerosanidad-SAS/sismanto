@@ -17,6 +17,10 @@ describe("maintenanceSchema: mensajes en español", () => {
     assert.ok(m.includes("Selecciona un vehículo"));
   });
 
+  it("sin proveedor elegido (ausente o vacío) lo pide en español", () => {
+    for (const datos of [{}, { proveedor: "" }]) assert.ok(mensajes(datos).includes("Indica el proveedor"));
+  });
+
   it("sin fecha pide la fecha en español", () => {
     assert.ok(mensajes({ vehicleId: "x", fecha: undefined }).includes("Selecciona la fecha"));
   });
