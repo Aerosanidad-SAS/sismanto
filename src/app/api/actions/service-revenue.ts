@@ -16,7 +16,7 @@ const createServiceTypeSchema = z.object({
 });
 
 const upsertRevenueSchema = z.object({
-  vehicleId: z.string().uuid(),
+  vehicleId: z.string().guid(),
   serviceTypeId: z.number().int().positive(),
   /** Primer día del mes (YYYY-MM-01) */
   periodo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -59,7 +59,7 @@ export async function createServiceType(raw: z.infer<typeof createServiceTypeSch
 
 export async function listVehicleServiceRevenue(vehicleId: string) {
   await requireRole(["ADMIN", "ANALISTA", "GERENCIAL"]);
-  const idParsed = z.string().uuid().safeParse(vehicleId);
+  const idParsed = z.string().guid().safeParse(vehicleId);
   if (!idParsed.success) return { error: "Vehículo inválido", data: [] };
 
   const supabase = createClient();
@@ -105,7 +105,7 @@ export async function deleteVehicleServiceRevenue(id: number, vehicleId: string)
   await requireRole(["ADMIN", "ANALISTA"]);
   const idParsed = z.number().int().positive().safeParse(id);
   if (!idParsed.success) return { error: "ID inválido" };
-  const vidParsed = z.string().uuid().safeParse(vehicleId);
+  const vidParsed = z.string().guid().safeParse(vehicleId);
   if (!vidParsed.success) return { error: "Vehículo inválido" };
   const supabase = createClient();
   const { error } = await supabase.from("vehicle_service_revenue").delete().eq("id", idParsed.data);

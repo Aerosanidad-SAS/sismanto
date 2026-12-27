@@ -78,7 +78,7 @@ export const diagnosticoSchema = z
     sede: txt(100),
     placa: req(40, "Placa requerida"),
     codigo_institucional: txt(50),
-    tipo_mtto: z.enum(TIPOS_MTTO, { errorMap: () => ({ message: "Elige el tipo de mantenimiento" }) }),
+    tipo_mtto: z.enum(TIPOS_MTTO, { error: "Elige el tipo de mantenimiento" }),
     diagnostico: z.record(z.string(), z.enum(OPCIONES_DIAGNOSTICO)).default({}),
     descripcion_falla: txt(1000),
     checklist: z.record(z.string(), z.enum(OPCIONES_CHEQUEO)).default({}),

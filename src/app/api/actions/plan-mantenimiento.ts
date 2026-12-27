@@ -73,7 +73,7 @@ export async function getPlanItems(vehicleId: string): Promise<MaintenancePlanIt
 // ── Log completion ───────────────────────────────────────────────────────────
 
 const logSchema = z.object({
-  vehicle_id: z.string().uuid(),
+  vehicle_id: z.string().guid(),
   plan_item_id: z.number().int().positive(),
   fecha_realizado: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   km_realizado: z.number().int().nonnegative().nullable().optional(),
@@ -125,7 +125,7 @@ export async function registrarCumplimiento(input: LogPlanItemInput) {
 
 export async function ligarPreventivo(input: { vehicle_id: string; plan_item_id: number; maintenance_record_id: number }) {
   const ids = z
-    .object({ vehicle_id: z.string().uuid(), plan_item_id: z.number().int().positive(), maintenance_record_id: z.number().int().positive() })
+    .object({ vehicle_id: z.string().guid(), plan_item_id: z.number().int().positive(), maintenance_record_id: z.number().int().positive() })
     .safeParse(input);
   if (!ids.success) return { error: "Datos inválidos" };
   const profile = await getProfile();
@@ -152,7 +152,7 @@ export async function ligarPreventivo(input: { vehicle_id: string; plan_item_id:
 // ── Una sola intervención que cubre varios ítems del plan (juntar para bajar el tiempo de parada) ───────────
 
 const intervencionSchema = z.object({
-  vehicle_id: z.string().uuid(),
+  vehicle_id: z.string().guid(),
   plan_item_ids: z.array(z.number().int().positive()).min(1).max(30),
   fecha_realizado: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   km_realizado: z.number().int().nonnegative().nullable().optional(),

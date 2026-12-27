@@ -61,7 +61,7 @@ function aLecturas(t: Awaited<ReturnType<typeof leerTodas>>): LecturaListada[] {
     .sort((a, b) => (a.fecha === b.fecha ? b.km - a.km : a.fecha < b.fecha ? 1 : -1));
 }
 
-const idSchema = z.string().uuid("Vehículo inválido");
+const idSchema = z.string().guid("Vehículo inválido");
 
 export async function listarLecturasKm(vehicleId: string): Promise<{ lecturas: LecturaListada[]; kmActual: number | null } | { error: string }> {
   await requireRole(["ADMIN"]);
@@ -78,7 +78,7 @@ export async function listarLecturasKm(vehicleId: string): Promise<{ lecturas: L
 }
 
 const correccionSchema = z.object({
-  vehicleId: z.string().uuid("Vehículo inválido"),
+  vehicleId: z.string().guid("Vehículo inválido"),
   fecha: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida")

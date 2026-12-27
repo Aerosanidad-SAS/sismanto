@@ -191,7 +191,7 @@ export async function unassignVehicle(assignmentId: number) {
   return { success: true };
 }
 
-const UUID_VEHICULO = z.string().uuid("Vehículo inválido");
+const UUID_VEHICULO = z.string().guid("Vehículo inválido");
 
 export interface ServicioMovibleResumen {
   id: number;

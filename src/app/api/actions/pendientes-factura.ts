@@ -36,7 +36,7 @@ export async function listarPendientesFactura(): Promise<{ pendientes: Pendiente
 }
 
 const nuevoSchema = z.object({
-  vehicleId: z.string().uuid("Elige el vehículo"),
+  vehicleId: z.string().guid("Elige el vehículo"),
   fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida"),
   descripcion: z.string().trim().min(3, "Escribe qué se hizo").max(500),
   kilometraje: z.number().int().positive("El kilometraje debe ser mayor a cero").max(2_000_000).nullable(),

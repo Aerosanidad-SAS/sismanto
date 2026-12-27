@@ -22,7 +22,7 @@ const fechaKmRegex = z
   .refine((s) => !Number.isNaN(Date.parse(s)), "Fecha inválida");
 
 const registrarKmVehSchema = z.object({
-  vehicleId: z.string().uuid("ID de vehículo inválido"),
+  vehicleId: z.string().guid("ID de vehículo inválido"),
   fecha: fechaKmRegex,
   lecturaKilometraje: z.number().int().positive("El kilometraje debe ser mayor a cero"),
 });
@@ -141,7 +141,7 @@ export async function crearVehiculo(formData: VehicleFormData) {
 
 export async function actualizarVehiculo(id: string, formData: VehicleFormData) {
   const profile = await requireRole(["ADMIN", "ANALISTA", "REGULACION"]);
-  const idParsed = z.string().uuid("ID de vehículo inválido").safeParse(id);
+  const idParsed = z.string().guid("ID de vehículo inválido").safeParse(id);
   if (!idParsed.success) return { error: idParsed.error.issues[0]?.message ?? "Datos inválidos" };
 
   const parsed = vehicleSchema.safeParse(formData);
@@ -297,7 +297,7 @@ export async function actualizarInformacionGeneralVehiculo(formData: VehicleGene
 
 export async function eliminarVehiculo(id: string) {
   await requireRole(["ADMIN", "ANALISTA"]);
-  const idParsed = z.string().uuid("ID de vehículo inválido").safeParse(id);
+  const idParsed = z.string().guid("ID de vehículo inválido").safeParse(id);
   if (!idParsed.success) return { error: idParsed.error.issues[0]?.message ?? "Datos inválidos" };
 
   const supabase = createClient();

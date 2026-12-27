@@ -151,7 +151,7 @@ export async function closeIncident(
 
 /** Mantenimientos existentes de un vehículo — para ligar el cierre de una novedad a uno ya registrado. */
 export async function getMantenimientosPorVehiculo(vehicleId: string) {
-  const idParsed = z.string().uuid().safeParse(vehicleId);
+  const idParsed = z.string().guid().safeParse(vehicleId);
   if (!idParsed.success) return [];
 
   const supabase = createClient();

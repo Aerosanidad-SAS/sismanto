@@ -5,7 +5,7 @@ import { crearSolicitudNoApto } from "@/app/api/actions/solicitudes-no-apto";
 import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { incidentSchema, type IncidentFormData } from "@/lib/validations";
+import { incidentSchema, type IncidentFormData, type IncidentFormInput } from "@/lib/validations";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -51,7 +51,7 @@ export function IncidentForm({
     setValue,
     watch,
     formState: { errors },
-  } = useForm<IncidentFormData>({
+  } = useForm<IncidentFormInput, unknown, IncidentFormData>({
     resolver: zodResolver(incidentSchema),
     defaultValues: {
       vehicleId,

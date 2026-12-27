@@ -9,7 +9,7 @@ import { auditar } from "@/lib/auditoria";
 import { costoAnualSchema, ROLES_EDITAN_COSTOS_ANUALES, type CostoAnualFila, type CostoAnualInput } from "@/lib/costos-anuales";
 import { createClient } from "@/lib/supabase/server";
 
-const idVehiculo = z.string().uuid("ID de vehículo inválido");
+const idVehiculo = z.string().guid("ID de vehículo inválido");
 
 // La tabla es nueva y aún no está en database.types.ts: se usa el cliente sin tipos generados.
 function db(): SupabaseClient<any> {
