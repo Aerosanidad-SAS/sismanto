@@ -51,4 +51,14 @@ describe("permitirLogin", () => {
     for (let i = 0; i < 200; i++) assert.equal(permitirLogin(ip, `c${i}`), true);
     assert.equal(permitirLogin(ip, "c200"), false);
   });
+
+  it("una IP ya frenada no gasta el cupo de las cuentas que sigue probando", (t) => {
+    t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+    const ip = clave("ip");
+    for (let i = 0; i < 200; i++) permitirLogin(ip, `c${i}`);
+    t.mock.timers.tick(10 * 60_000);
+    for (let i = 0; i < 10; i++) assert.equal(permitirLogin(ip, "otra"), false);
+    t.mock.timers.tick(5 * 60_000 + 1);
+    assert.equal(permitirLogin(ip, "otra"), true);
+  });
 });

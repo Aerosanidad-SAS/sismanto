@@ -36,6 +36,12 @@ export function permitirIntento(clave: string, maximo: number, ventanaMs: number
   return true;
 }
 
+/** true si `clave` ya gastó su cupo en la ventana actual. Solo mira: no cuenta un intento. */
+function sinCupo(clave: string, maximo: number): boolean {
+  const actual = intentos.get(clave);
+  return !!actual && actual.venceEn > Date.now() && actual.cuenta >= maximo;
+}
+
 const VENTANA_LOGIN = 15 * 60_000;
 
 /**
@@ -45,6 +51,8 @@ const VENTANA_LOGIN = 15 * 60_000;
  */
 export function permitirLogin(ip: string, identificador: string): boolean {
   const cuenta = identificador.toLowerCase().replace(/[\s.]/g, "");
+  // Una IP ya frenada no crea más entradas: un script con cuentas al azar no llena la memoria.
+  if (sinCupo(`login-ip:${ip}`, 200)) return false;
   return (
     permitirIntento(`login-cuenta:${ip}:${cuenta}`, 10, VENTANA_LOGIN) &&
     permitirIntento(`login-ip:${ip}`, 200, VENTANA_LOGIN)
