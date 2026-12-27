@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { permitirIntento, permitirLogin } from "./rate-limit-memoria";
+import { esPrimerBloqueo, permitirIntento, permitirLogin } from "./rate-limit-memoria";
 
 // Claves únicas por prueba (Date.now()) para que no compartan cupo entre sí.
 const clave = (etiqueta: string) => `${etiqueta}:${Date.now()}:${Math.random()}`;
@@ -60,5 +60,21 @@ describe("permitirLogin", () => {
     for (let i = 0; i < 10; i++) assert.equal(permitirLogin(ip, "otra"), false);
     t.mock.timers.tick(5 * 60_000 + 1);
     assert.equal(permitirLogin(ip, "otra"), true);
+  });
+});
+
+describe("esPrimerBloqueo", () => {
+  it("avisa una vez por cuenta bloqueada", () => {
+    const ip = clave("ip");
+    assert.equal(esPrimerBloqueo(ip, "1.020.458"), true);
+    assert.equal(esPrimerBloqueo(ip, "1020458"), false);
+    assert.equal(esPrimerBloqueo(ip, "otra"), true);
+  });
+
+  it("si la frenada es la IP, avisa una sola vez aunque cambie la cuenta", () => {
+    const ip = clave("ip");
+    for (let i = 0; i < 200; i++) permitirLogin(ip, `c${i}`);
+    assert.equal(esPrimerBloqueo(ip, "a"), true);
+    assert.equal(esPrimerBloqueo(ip, "b"), false);
   });
 });

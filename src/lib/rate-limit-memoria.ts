@@ -44,17 +44,28 @@ function sinCupo(clave: string, maximo: number): boolean {
 
 const VENTANA_LOGIN = 15 * 60_000;
 
+const normalizarCuenta = (identificador: string) => identificador.toLowerCase().replace(/[\s.]/g, "");
+
 /**
  * Freno del login. Con Supabase autoalojado, Auth ve a todos los usuarios con la IP de la app, así que su límite no
  * sirve aquí. La cuenta va junto a la IP para que nadie pueda bloquear a otro desde fuera; el tope por IP es amplio
  * porque una sede entera sale con la misma.
  */
 export function permitirLogin(ip: string, identificador: string): boolean {
-  const cuenta = identificador.toLowerCase().replace(/[\s.]/g, "");
+  const cuenta = normalizarCuenta(identificador);
   // Una IP ya frenada no crea más entradas: un script con cuentas al azar no llena la memoria.
   if (sinCupo(`login-ip:${ip}`, 200)) return false;
   return (
     permitirIntento(`login-cuenta:${ip}:${cuenta}`, 10, VENTANA_LOGIN) &&
     permitirIntento(`login-ip:${ip}`, 200, VENTANA_LOGIN)
   );
+}
+
+/**
+ * true solo la primera vez que se avisa de un bloqueo en la ventana, para anotarlo una vez en la bitácora y no en cada
+ * intento. Si la frenada es la IP entera, el aviso es uno por IP: con cuentas al azar serían miles.
+ */
+export function esPrimerBloqueo(ip: string, identificador: string): boolean {
+  const cuenta = sinCupo(`login-ip:${ip}`, 200) ? "" : normalizarCuenta(identificador);
+  return permitirIntento(`login-aviso:${ip}:${cuenta}`, 1, VENTANA_LOGIN);
 }
