@@ -9,7 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import {
   Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
 } from "@/components/ui/command";
-import { formatDateShort, formatCurrency, cn } from "@/lib/utils";
+import { formatDateShort, formatCurrency, cn, formatNumber } from "@/lib/utils";
 import { actualizarMantenimientoCampo, urlSoporteMantenimiento } from "@/app/api/actions/mantenimientos";
 import { estadoSoporte } from "@/lib/soporte-mantenimiento";
 
@@ -404,7 +404,7 @@ export function MantenimientosTabla({
               </div>
               <div>
                 <dt className="text-muted-foreground">Kilometraje</dt>
-                <dd className="font-mono">{m.kilometraje_actual.toLocaleString()} km</dd>
+                <dd className="font-mono">{formatNumber(m.kilometraje_actual)} km</dd>
               </div>
               <div className="col-span-2">
                 <dt className="text-muted-foreground">Categoría</dt>
@@ -460,7 +460,7 @@ export function MantenimientosTabla({
                 <TableCell>{tipoCell(m)}</TableCell>
 
                 <TableCell className="text-right font-mono">
-                  {m.kilometraje_actual.toLocaleString()} km
+                  {formatNumber(m.kilometraje_actual)} km
                 </TableCell>
                 <TableCell>{m.proveedor || "N/A"}</TableCell>
                 <TableCell className="text-right font-mono">

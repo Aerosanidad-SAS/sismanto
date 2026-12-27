@@ -46,9 +46,14 @@ const nextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: cabecerasSeguridad }];
   },
-  // /coordinacion se fusionó en Dashboard (pestaña «Vehículos y Operación»): los marcadores viejos no dan 404.
+  // Pantallas que se fusionaron en otra: los marcadores viejos no dan 404. Van aquí y no como página con redirect():
+  // dentro del panel, Next 15.5 lanza el error 310 de React si redirige mientras el menú pide datos al servidor.
   async redirects() {
-    return [{ source: "/coordinacion", destination: "/", permanent: true }];
+    return [
+      { source: "/coordinacion", destination: "/", permanent: true },
+      { source: "/gerencial", destination: "/", permanent: true },
+      { source: "/consumo", destination: "/combustible", permanent: true },
+    ];
   },
   // Versión que se muestra al pie del menú (la sube solo el PR de release; ver changelog/README.md). El commit
   // (NEXT_PUBLIC_COMMIT_SHA) y el entorno (NEXT_PUBLIC_APP_ENV) los inyectan los workflows de despliegue.

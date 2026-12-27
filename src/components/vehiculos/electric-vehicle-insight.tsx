@@ -7,6 +7,7 @@ import {
   KIA_PICANTO_L_PER_100KM,
   kiaPicantoKmPerGalApprox,
 } from "@/lib/electric-reference";
+import { formatNumber } from "@/lib/utils";
 
 function formatCop(n: number) {
   return new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(
@@ -50,7 +51,7 @@ export function ElectricVehicleInsight({ kilometrosEjemplo = 1000 }: { kilometro
           (orientativo) ≈ {picantoKmGal.toFixed(1)} km/gal.
         </p>
         <div className="rounded-lg border bg-card p-3 space-y-1">
-          <p className="font-medium">Estimación de costos en {kilometrosEjemplo.toLocaleString()} km recorridos</p>
+          <p className="font-medium">Estimación de costos en {formatNumber(kilometrosEjemplo)} km recorridos</p>
           <p className="text-muted-foreground">
             Hipótesis illustrative: gasolina ≈ {formatCop(precioGasolinaGal)}/gal, energía ≈ {formatCop(precioKwh)}
             /kWh (ajústelas según tarifas reales).

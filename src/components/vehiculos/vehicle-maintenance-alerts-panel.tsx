@@ -19,6 +19,7 @@ import { DateField } from "@/components/forms/date-field";
 import { CheckCircle2, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
 import { urgencia, porDias } from "@/lib/proximos-mantenimientos";
 import type { MaintenanceAlert, MaintenancePlanItem, AlertLevel } from "@/types";
+import { formatNumber } from "@/lib/utils";
 
 interface Props {
   vehicleId: string;
@@ -101,14 +102,14 @@ function AlertRow({
 
   const enDias = porDias(alert);
   const proximo = !enDias
-    ? `Próximo a ${alert.km_proximo != null ? alert.km_proximo.toLocaleString() : "—"} km`
+    ? `Próximo a ${alert.km_proximo != null ? formatNumber(alert.km_proximo) : "—"} km`
     : `Próximo el ${alert.ultimo_mantenimiento
         ? formatoDia(sumarDias(normalizarDia(alert.ultimo_mantenimiento), alert.intervalo_dias))
         : "—"}`;
 
   const restante = !enDias
     ? alert.km_restantes != null
-      ? `${alert.km_restantes.toLocaleString()} km restantes`
+      ? `${formatNumber(alert.km_restantes)} km restantes`
       : "—"
     : alert.dias_restantes != null
       ? alert.dias_restantes >= 0
