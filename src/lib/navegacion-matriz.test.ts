@@ -154,3 +154,10 @@ test("las páginas de antes de la reorganización siguen existiendo", () => {
   recorrer(DIR);
   assert.ok(hoy.length >= PAGINAS.length);
 });
+
+test("/dotacion redirige a /inventario en vez de dar 404", async () => {
+  const { default: config } = await import("../../next.config.mjs");
+  const reglas = (await config.redirects?.()) ?? [];
+  assert.ok(reglas.some((r) => r.source === "/dotacion" && r.destination === "/inventario" && "permanent" in r && r.permanent));
+  assert.equal(existsSync(pagina("/dotacion")), false);
+});
