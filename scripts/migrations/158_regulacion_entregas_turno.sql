@@ -13,11 +13,12 @@
 
 CREATE TABLE IF NOT EXISTS regulacion_entregas_turno (
   id                    BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  operational_center_id INTEGER REFERENCES operational_centers(id),
+  operational_center_id INTEGER REFERENCES operational_centers(id) ON DELETE RESTRICT,
   notas                 TEXT NOT NULL CHECK (char_length(btrim(notas)) BETWEEN 1 AND 4000),
-  entregado_por         UUID NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id),
+  -- Sin NOT NULL y con SET NULL: borrar una cuenta no borra las notas del turno; solo deja el autor en blanco.
+  entregado_por         UUID DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE SET NULL,
   entregado_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
-  leido_por             UUID REFERENCES auth.users(id),
+  leido_por             UUID REFERENCES auth.users(id) ON DELETE SET NULL,
   leido_at              TIMESTAMPTZ
 );
 
