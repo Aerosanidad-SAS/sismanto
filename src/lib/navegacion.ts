@@ -399,7 +399,7 @@ export const NAV_GROUPS: { label: string | null; items: NavItem[] }[] = [
         name: "Soporte técnico",
         href: "/soporte",
         icon: LifeBuoy,
-        roles: ["ADMIN", "OVEM", "REGULACION", "GERENCIAL", "MANTENIMIENTO", "COORDINACION", "ANALISTA", "MEDICO", "AUXILIAR_ENFERMERIA", "VISTA", "TECNICO", "AEROPUERTO"],
+        roles: ["ADMIN", "OVEM", "REGULACION", "GERENCIAL", "MANTENIMIENTO", "COORDINACION", "ANALISTA", "MEDICO", "AUXILIAR_ENFERMERIA", "VISTA", "TECNICO", "AEROPUERTO", "FARMACIA"],
         hint: "Reporta un problema de tecnología y sigue tu ticket hasta que se resuelva.",
       },
       {

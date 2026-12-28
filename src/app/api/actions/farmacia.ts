@@ -217,9 +217,10 @@ export async function getTableroFarmacia(): Promise<FilaTablero[]> {
         .in("conteo_id", ids)
     : { data: [] };
   // farmacia_conteos.user_id apunta a auth.users, no a user_profiles: los nombres van en otra consulta.
+  // Con la clave de servicio: FARMACIA y GERENCIAL no leen perfiles ajenos por RLS, y aquí solo salen nombres.
   const contadoresHoy = Array.from(new Set(Array.from(ultimo.values()).filter((c) => c.fecha === hoy).map((c) => c.user_id)));
   const { data: perfiles } = contadoresHoy.length
-    ? await supabase.from("user_profiles").select("user_id, nombre_completo").in("user_id", contadoresHoy)
+    ? await (createAdminClient() as any).from("user_profiles").select("user_id, nombre_completo").in("user_id", contadoresHoy)
     : { data: [] };
   const nombres = new Map(((perfiles ?? []) as Fila[]).map((p) => [p.user_id, p.nombre_completo as string]));
   const porConteo = new Map<number, Fila[]>();
