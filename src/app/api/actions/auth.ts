@@ -9,6 +9,7 @@ import { validarClaveNueva } from "@/lib/usuarios-carga";
 import { generarClaveTemporal } from "@/lib/clave-temporal";
 import { datosPersonalesSchema, filaExtra, nombreCompletoDe, tieneDatos, type DatosPersonalesUsuario } from "@/lib/usuarios-sisres";
 import { revalidatePath } from "next/cache";
+import { resolverCiudad } from "@/lib/colombia-geo";
 import { type UserRole, getDefaultRoute } from "@/lib/auth-utils";
 import {
   createUserAsAdminSchema,
@@ -365,6 +366,14 @@ export async function updateUserAsAdmin(data: {
     // Índice único parcial sobre cédula (migración 043).
     if (error.code === "23505") return { error: "Esa cédula ya está registrada en otro usuario" };
     return { error: error.message };
+  }
+  // El departamento de trabajo ya no se edita aparte: sigue a la ciudad de trabajo.
+  const departamento = parsed.data.ciudad ? resolverCiudad(parsed.data.ciudad)?.departamento : undefined;
+  if (departamento) {
+    const { error: extraError } = await (createAdminClient() as any)
+      .from("user_profile_extra")
+      .upsert({ user_id: parsed.data.userId, departamento, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+    if (extraError) console.error("[usuarios] no se actualizó el departamento de trabajo:", extraError.code, extraError.message);
   }
   await auditar("MODIFICAR", "usuarios", parsed.data.userId, `Usuario actualizado (rol ${parsed.data.roleCodigo})`);
   revalidatePath("/admin/usuarios");
