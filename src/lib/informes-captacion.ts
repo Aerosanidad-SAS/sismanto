@@ -370,7 +370,14 @@ export interface ConteoEmpresa {
 export interface InformePae {
   conteo: Record<string, ConteoEmpresa>;
   totalGeneral: ConteoEmpresa;
+  /**
+   * Captaciones cuya aerolínea no está en el catálogo activo (o vacía): no entran en la tabla. Se avisan aparte, como
+   * en SISRES (includes/informePAECalculo.php), para que el total no quede corto en silencio.
+   */
+  fueraCatalogo: { total: number; detalle: Record<string, number> };
 }
+
+export const SIN_AEROLINEA = "(sin aerolínea)";
 
 /** `empresas`: el catálogo de aerolíneas activas, en el orden en que se muestran (el del formato oficial). */
 export function calcularInformePae(filas: FilaInforme[], empresas: string[]): InformePae {
@@ -378,9 +385,17 @@ export function calcularInformePae(filas: FilaInforme[], empresas: string[]): In
     empresas.map((e) => [e, { EMPLEADOS: 0, PASAJEROS: 0, TOTAL: 0 }])
   );
   const totalGeneral: ConteoEmpresa = { EMPLEADOS: 0, PASAJEROS: 0, TOTAL: 0 };
+  // Sin prototipo: una aerolínea escrita «constructor» o «toString» no debe chocar con Object.prototype.
+  const fueraCatalogo = { total: 0, detalle: Object.create(null) as Record<string, number> };
   for (const f of filas) {
-    const c = conteo[(f.aerolinea ?? "").trim()];
-    if (!c) continue;
+    const aerolinea = (f.aerolinea ?? "").trim();
+    const c = Object.hasOwn(conteo, aerolinea) ? conteo[aerolinea] : undefined;
+    if (!c) {
+      const clave = aerolinea || SIN_AEROLINEA;
+      fueraCatalogo.detalle[clave] = (fueraCatalogo.detalle[clave] ?? 0) + 1;
+      fueraCatalogo.total++;
+      continue;
+    }
     c.TOTAL++;
     totalGeneral.TOTAL++;
     const condicion = texto(f.condicion);
@@ -392,5 +407,5 @@ export function calcularInformePae(filas: FilaInforme[], empresas: string[]): In
       totalGeneral.PASAJEROS++;
     }
   }
-  return { conteo, totalGeneral };
+  return { conteo, totalGeneral, fueraCatalogo };
 }
