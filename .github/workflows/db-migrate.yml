@@ -23,7 +23,7 @@ concurrency:
 jobs:
   migrate:
     # Never apply migrations from an unmerged branch.
-    if: github.ref_name == 'dev' || github.ref_name == 'staging'
+    if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/staging'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:

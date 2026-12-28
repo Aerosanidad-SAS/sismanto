@@ -60,7 +60,7 @@ identificación), `f9fd84b` y `982f111` (bugs propios del PHP de SISRES), y la p
 - Cada migración se ensayó **contra staging dentro de una transacción con `ROLLBACK`**: se corre dos veces
   (idempotencia) y se prueba la RLS por rol simulando el JWT con `set_config('request.jwt.claims',
   '{"sub":"<user_id>","role":"authenticated"}', true)` + `SET LOCAL ROLE authenticated` (en dos consultas separadas).
-  No queda nada aplicado: las migraciones las aplica `db-migrate.yml` al mergear, nunca a mano en la base compartida.
+  No queda nada aplicado: las migraciones las aplica el servidor al publicar, nunca a mano.
 - Pantallas: Playwright con un usuario `test.<rol>@sismanto.test` sobre `next start`. **No hay usuario `test.admin`**,
   así que las pantallas solo-ADMIN no se probaron de punta a punta.
 - Conocido: en `next dev`, un rol que no es ADMIN al abrir una página solo-ADMIN ve «Application error» (`Rendered

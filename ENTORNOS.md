@@ -33,12 +33,12 @@ Promoción = Pull Request de una rama a la siguiente (`dev→staging`, `staging�
 Al publicar, el servidor:
 
 1. Compila la rama. Si falla, no toca nada.
-2. Si hay migraciones pendientes, copia la base, corre `npm run db:apply` y después `npm run check:aislamiento`.
+2. Si hay migraciones pendientes, copia la base, corre `npm run db:apply` y después `npm run check:aislamiento`. Si algo de esto falla, no se publica: sigue la versión anterior.
 3. Arranca la versión nueva. Si no responde, vuelve sola la anterior. **La base no se devuelve**: una migración ya aplicada se queda, así que debe funcionar también con el código anterior.
 
 Un commit que falla no se reintenta solo: se corrige con otro commit. El resultado se ve en el servidor, no en GitHub: si un cambio no aparece en unos 10 minutos, pídele a David que revise el registro.
 
-**Vercel y la Supabase de la nube** ya no se actualizan al fusionar. `deploy.yml` y `db-migrate.yml` quedan solo manuales, como respaldo; GitHub muestra el botón «Run workflow» cuando el archivo llega a la rama por defecto (`main`). La base de la nube puede quedar atrás en migraciones: al pasar a producción hay que aplicar las pendientes sobre la copia final.
+**Vercel y la Supabase de la nube** ya no se actualizan al fusionar. `deploy.yml` y `db-migrate.yml` quedan solo manuales, como respaldo (en diciembre de 2026 la cuenta de Vercel está bloqueada, así que hoy ese respaldo no sirve); GitHub muestra el botón «Run workflow» cuando el archivo llega a la rama por defecto (`main`). La base de la nube puede quedar atrás en migraciones: al pasar a producción hay que aplicar las pendientes sobre la copia final. `check:aislamiento` sobre la nube corre solo con ese botón.
 
 ## Setup de Vercel y Supabase en la nube (respaldo)
 
@@ -52,8 +52,8 @@ Un commit que falla no se reintenta solo: se corrige con otro commit. El resulta
 
 Solo para probar: un ADMIN elige un rol en el pie del menú lateral y el sistema se ve exactamente como lo ve ese rol (menú, redirecciones y datos, porque el RLS lee el rol del usuario real de la sesión). Por debajo cambia la sesión a un usuario de prueba `test.<rol>@sismanto.test` (sin contraseña ni buzón) y un banner amarillo permite volver a ADMIN. Cada cambio queda en la bitácora con el administrador real.
 
-- **Se activa** con `ROLE_SWITCHER_ENABLED=true`: en `.env.local` (local) y en el entorno **Preview** de Vercel (dev y staging). Sin la variable, o con `VERCEL_ENV=production`, no existe ni responde. **Nunca definirla en Production.**
-- **Usuarios de prueba:** `npm run db:seed-role-users` (idempotente; solo corre contra el proyecto de staging). Dev y staging comparten base, así que basta con correrlo una vez.
+- **Se activa** con `ROLE_SWITCHER_ENABLED=true`: en `.env.local` (local) y en las variables de `dev` o `staging` en el servidor (hoy sin definir). En Vercel, en el entorno **Preview**. Sin la variable, o con `VERCEL_ENV=production`, no existe ni responde. **Nunca definirla en Production.** `VERCEL_ENV` no existe fuera de Vercel: en el servidor propio la única barrera es no definir `ROLE_SWITCHER_ENABLED` en producción.
+- **Usuarios de prueba:** `npm run db:seed-role-users` (idempotente; solo corre contra `SISMANTO_Staging`, en la nube). Todavía no admite las bases de `dev` y `staging` del servidor.
 - **Límite:** OVEM, MEDICO y AUXILIAR_ENFERMERIA ven "Mis servicios" vacío hasta que se les asigne un vehículo o servicio.
 - Los usuarios `[TEST]` aparecen en Administración → Usuarios.
 

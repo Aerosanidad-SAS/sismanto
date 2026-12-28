@@ -1,5 +1,5 @@
 # SOLO MANUAL (botón «Run workflow»). `dev` y `staging` los publica el servidor propio, que revisa el repo cada
-# 2 minutos (ver ENTORNOS.md → «Despliegues»). Esto queda como respaldo por si hay que volver a Vercel.
+# 2 minutos (ver ENTORNOS.md → «Despliegues»). Esto queda como respaldo por si hay que volver a Vercel (en diciembre de 2026 la cuenta está bloqueada).
 #
 # Despliega en Vercel desde GitHub Actions con la CLI. La integración nativa de
 # Vercel con GitHub NO funciona mientras el team sea Hobby: rechaza los repos
@@ -27,7 +27,7 @@ concurrency:
 jobs:
   deploy:
     # Desde otra rama publicaría su código en el dominio de dev.
-    if: github.ref_name == 'dev' || github.ref_name == 'staging'
+    if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/staging'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:

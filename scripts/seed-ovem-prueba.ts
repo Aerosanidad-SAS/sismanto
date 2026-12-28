@@ -6,7 +6,7 @@
  *  · Crea 2 servicios PROGRAMADOS de hoy por OVEM (los 4 OVEM de prueba) y les pone dirección a los `TEST-` que no la tenían.
  *
  * Idempotente: no repite un servicio `TEST-` que ya existe con el mismo nombre. Sin `--yes` solo muestra qué haría.
- * Dev y staging comparten base hoy (ENTORNOS.md): confirma el proyecto que imprime antes de correrlo con `--yes`.
+ * Dev y staging tienen bases distintas (ENTORNOS.md): confirma el proyecto que imprime antes de correrlo con `--yes`.
  *
  * Uso: npx tsx scripts/seed-ovem-prueba.ts [--yes]   (la clave de los usuarios nuevos sale de PRUEBA_PASSWORD; si no existe,
  * se genera una y queda en `.env.prueba-usuarios.local`, que git ignora.)

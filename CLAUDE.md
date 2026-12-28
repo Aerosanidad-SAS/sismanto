@@ -25,7 +25,7 @@ feat/<name>-<topic> → PR → dev → PR → staging (QA) → PR → main (prod
 ```
 
 - `dev` and `staging` are published by our own server, which polls this repo every 2 minutes, builds the new commit and rolls back to the previous version if it does not respond (see `ENTORNOS.md`). `.github/workflows/deploy.yml` (Vercel) is manual only, kept as a fallback. `main` → production is not automatic until the go-live checklist in `ENTORNOS.md` is done.
-- `dev` and `staging` each have their own database on that server, with anonymized data. The server runs `npm run db:apply` and `npm run check:aislamiento` when it publishes, i.e. only after a PR is merged. `.github/workflows/db-migrate.yml` targets the cloud Supabase project and is manual only.
+- `dev` and `staging` each have their own database on that server, with anonymized data. When it publishes a commit with pending migrations (i.e. only after a PR is merged), the server runs `npm run db:apply` and then `npm run check:aislamiento`; if either fails, the new version is not published. `.github/workflows/db-migrate.yml` targets the cloud Supabase project and is manual only.
 - `main` → production. No production database credentials live in GitHub for now, so production migrations and the production Supabase project are handled by Daniel by hand until the go-live checklist in `ENTORNOS.md` is done.
 
 Never suggest a direct push/commit to `dev`, `staging` or `main` — always a PR from the branch below it.

@@ -5,12 +5,14 @@ Escrito el 2026-09-24 por David (con Claude Code). Complementa `ENTORNOS.md` y n
 
 ---
 
+> **Actualización (diciembre de 2026).** `SISMANTO_Staging`, en la nube, **ya no se migra al fusionar**: puede ir por detrás del código. Por eso ya no vale «no hay migraciones que aplicar» en el caso A, y «Deploy PROD (manual)» se detiene si no puede comprobar la base. En el caso A eso significa que **no se despliega** hasta que exista una base de producción propia. `dev` y `staging` se publican en el servidor propio (ver `ENTORNOS.md`).
+
 ## 0. Lo primero: ¿qué base usa hoy «Production»?
 
 > **Confirmado el 25/09/2026 por David (admin del Vercel principal): Production usa la base de STAGING** (`SISMANTO_Staging`, ref `oanbqlfvdmdpckrcwfqi`). Es el **caso A**. Lo afirma David desde su acceso; Claude no pudo verificarlo por su cuenta. Daniel: si ves otro ref en `NEXT_PUBLIC_SUPABASE_URL` de Production, avisa y se sigue el caso B.
 >
 > Consecuencias del caso A:
-> - **No hay migraciones que aplicar a producción**: la base ya tiene todo lo de `dev` y `staging`. Basta con correr **«Deploy PROD (manual)»** (sección 3).
+> - La base **puede tener migraciones pendientes** y «Deploy PROD (manual)» no la acepta como base de producción. Primero hace falta una base de producción propia (caso B).
 > - Los usuarios de prueba del selector de roles (`test.<rol>@sismanto.test`, sin contraseña ni buzón) **viven también en la base de producción**. Por eso `ROLE_SWITCHER_ENABLED` **nunca** se define en el entorno Production de Vercel: sin ella (o con `VERCEL_ENV=production`) el selector no existe.
 > - Producción y staging son la misma base: ver la advertencia de abajo.
 
@@ -23,7 +25,7 @@ Yo no puedo comprobarlo (no tengo acceso a Vercel ni a Supabase). **Daniel, conf
 
 | Caso | Qué significa | Qué hacer |
 |---|---|---|
-| **A.** El ref es el de staging (`oanbqlfvdmdpckrcwfqi`) | No hay base de producción. Production comparte la base de staging, que **ya tiene todas las migraciones** (035–083). | **No hay migraciones que aplicar.** Salta a la sección 3 (desplegar). |
+| **A.** El ref es el de staging (`oanbqlfvdmdpckrcwfqi`) | No hay base de producción. Production comparte la base de staging de la nube, que puede ir por detrás del código. | **No desplegar.** Crear antes una base de producción propia y seguir el caso B. |
 | **B.** El ref es otro | Existe una base de producción propia, con datos reales. Le faltan las migraciones nuevas. | Sigue las secciones 1 → 2 → 3 en orden. |
 
 Advertencia: en el caso A, «producción» y «staging» son **la misma base**. Cualquier dato real que se cargue en producción también aparece en staging/dev, y cualquier prueba en staging toca datos de producción. Eso es aceptable solo mientras no haya usuarios reales (ver el checklist de go-live de `ENTORNOS.md`).
@@ -80,7 +82,7 @@ SELECT count(*) FROM public.cie10;                            -- ~12 634 (migrac
 GitHub → Actions → **«Deploy PROD (manual)»** → *Run workflow* → rama `main`, `confirmacion = DESPLEGAR-PRODUCCION`. Pide aprobación del revisor.
 
 - Con `DATABASE_URL_PROD` configurado, **se niega a desplegar si quedan migraciones pendientes** (evita código nuevo sobre esquema viejo).
-- Sin ese secreto (caso A), solo avisa de que no comprobó el esquema.
+- Sin ese secreto, o si apunta a `SISMANTO_Staging` (caso A), **se detiene**: no puede comprobar el esquema.
 - Usa las variables de entorno **Production** de Vercel (`vercel pull --environment=production`) y el mismo mecanismo de `deploy.yml` (sin `.git`, para que Hobby no bloquee por el autor).
 
 Si prefieres seguir desplegando a mano desde Vercel, el orden es el mismo: **primero la base, después el código**.
