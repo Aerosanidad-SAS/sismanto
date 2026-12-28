@@ -31,6 +31,8 @@ import { centroVisible, veSoloSuCentro } from "@/lib/auth-utils";
 import { ciudadDeCentro } from "@/lib/servicios-centro";
 import { FiltroCiudadUrl } from "@/components/servicios/filtro-ciudad";
 import { prefijoCiudad } from "@/lib/servicios-lista";
+import { EntregaTurnoCard } from "@/components/regulacion/entrega-turno";
+import { getEntregasTurno } from "@/app/api/actions/entrega-turno";
 
 export const metadata = { title: "Sala de control" };
 
@@ -72,6 +74,19 @@ export default async function RegulacionPage(
 
   // Después del Promise.all: getProgramacionDelDia materializa la programación de hoy y el tablero la lee.
   const tableroVehiculos = await getTableroVehiculos();
+
+  // Entrega de turno: lo que se muestra a quien recibe son los programados de hoy y cualquiera con tripulación asignada.
+  const puedeEntregar = profile.role_codigo === "ADMIN" || profile.role_codigo === "REGULACION";
+  const entregas = puedeEntregar ? await getEntregasTurno() : null;
+  const programados = new Map(tableroVehiculos.filas.map((f) => [f.vehicleId, f.conductores]));
+  const flotaEntregada = (fleet as { id: string; placa: string; assignments: { driver?: { nombre_completo: string | null; email: string | null } }[] }[])
+    .filter((v) => programados.has(v.id) || v.assignments.length > 0)
+    .map((v) => ({
+      placa: v.placa,
+      personas: Array.from(
+        new Set([...(programados.get(v.id) ?? []), ...v.assignments.map((a) => a.driver?.nombre_completo || a.driver?.email || "")].filter(Boolean))
+      ),
+    }));
 
   const vehiculosOperativos = (fleet as { id: string; placa: string; estado_actual: string }[])
     .filter((v) => v.estado_actual === "OPERATIVO")
@@ -122,6 +137,15 @@ export default async function RegulacionPage(
           Tu usuario no tiene centro operativo asignado, así que ves la operación de todos los
           centros. Pide al administrador que te lo asigne en Administración → Usuarios.
         </div>
+      )}
+
+      {entregas && (
+        <EntregaTurnoCard
+          entregas={entregas}
+          userId={profile.user_id}
+          esRegulador={profile.role_codigo === "REGULACION"}
+          flota={flotaEntregada}
+        />
       )}
 
       <SolicitudesAsignacion
