@@ -10,6 +10,8 @@ import {
 } from "@/app/api/actions/ai-data";
 import { checkBudget, logUsage } from "@/lib/ai-presupuesto";
 import { crearMantenimiento } from "@/app/api/actions/mantenimientos";
+import { errorDeHerramienta } from "@/lib/ai-chat-herramientas";
+import { rolesDeRuta } from "@/lib/navegacion";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -118,7 +120,7 @@ async function executeTool(name: string, input: Record<string, unknown>): Promis
         return JSON.stringify({ error: `Herramienta desconocida: ${name}` });
     }
   } catch (e) {
-    return JSON.stringify({ error: e instanceof Error ? e.message : "Error inesperado" });
+    return JSON.stringify({ error: errorDeHerramienta(name, e) });
   }
 }
 
@@ -132,7 +134,8 @@ export async function POST(req: NextRequest) {
   // perfil activo. Antes se pedía la columna inexistente user_profiles.role_codigo y toda petición daba 403.
   const profile = await getProfile();
 
-  if (!profile || !["ADMIN", "GERENCIAL"].includes(profile.role_codigo)) {
+  // Mismos roles que el botón flotante y /ai-chat (CHAT_IA en navegacion.ts): ADMIN, GERENCIAL y ANALISTA.
+  if (!profile || !rolesDeRuta("/ai-chat").includes(profile.role_codigo)) {
     return NextResponse.json({ error: "Sin permisos para el chat IA" }, { status: 403 });
   }
 

@@ -1,14 +1,12 @@
-import { redirect } from "next/navigation";
-import { getProfile } from "@/app/api/actions/auth";
+import { requireRole } from "@/app/api/actions/auth";
+import { rolesDeRuta } from "@/lib/navegacion";
 import { ChatInterface } from "@/components/ai/ChatInterface";
 
 export const metadata = { title: "Asistente" };
 
 export default async function AIChatPage() {
-  const profile = await getProfile();
-  if (!profile || !["ADMIN", "GERENCIAL"].includes(profile.role_codigo)) {
-    redirect("/");
-  }
+  // Se conserva para los marcadores: abre el chat a página completa (aquí no se pinta el botón flotante).
+  await requireRole(rolesDeRuta("/ai-chat"));
 
   return (
     <div className="flex flex-col h-[calc(100vh-4rem)] max-h-[calc(100vh-4rem)] p-4 md:p-6">

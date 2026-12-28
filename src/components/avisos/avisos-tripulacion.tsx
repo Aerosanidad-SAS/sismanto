@@ -127,7 +127,7 @@ export function AvisosTripulacion() {
         </div>
       )}
       {permiso === "default" && !descartado && (
-        <div className="fixed bottom-4 right-4 z-40 flex w-[calc(100%-2rem)] max-w-sm items-center gap-2 rounded-lg border bg-background p-3 shadow-lg">
+        <div className="fixed bottom-4 right-4 [[data-chat-ia]_&]:bottom-20 lg:[[data-chat-ia]_&]:bottom-[5.5rem] lg:[[data-chat-ia=abierto]_&]:right-[calc(400px+1rem)] z-40 flex w-[calc(100%-2rem)] max-w-sm items-center gap-2 rounded-lg border bg-background p-3 shadow-lg">
           <p className="flex-1 text-sm">Activa los avisos para saber de un servicio nuevo aunque tengas la app cerrada.</p>
           <Button size="sm" className="h-11 sm:h-9" onClick={() => void activarPush()}>
             Activar

@@ -27,8 +27,9 @@ import { Button } from "@/components/ui/button";
 import { RoleSwitcher, RoleSwitchBanner } from "@/components/dev/role-switcher";
 import { CampanaAlertas } from "@/components/layout/campana-alertas";
 import { AvisosTripulacion } from "@/components/avisos/avisos-tripulacion";
-import { MENU, type NavItem } from "@/lib/navegacion";
-import { entradaDePestana, moduloDeRuta, rutasVisibles } from "@/lib/permisos";
+import { CHAT_IA, MENU, type NavItem } from "@/lib/navegacion";
+import { entradaDePestana, moduloDeRuta, moduloVisible, rutasVisibles } from "@/lib/permisos";
+import { ChatFlotante } from "@/components/ai/chat-flotante";
 import { TabsDeRuta } from "./tabs-de-ruta";
 import { getRedirectFor } from "./role-redirects";
 import { ShellContentSkeleton } from "./skeletons";
@@ -84,6 +85,7 @@ export function DashboardShell({
   /** Solo lg+: barra lateral estrecha (iconos). En móvil el drawer siempre muestra texto completo. */
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const [chatAbierto, setChatAbierto] = useState(false);
 
   useEffect(() => {
     try {
@@ -178,9 +180,16 @@ export function DashboardShell({
   }, [pathname, profile]);
 
   const showCollapsedChrome = sidebarCollapsed;
+  // /ai-chat ya es el chat a página completa: ahí no va el botón.
+  const chatVisible = moduloVisible(CHAT_IA, profile.role_codigo, ocultos) && pathname !== CHAT_IA.href;
+  const chatPanelAbierto = chatVisible && chatAbierto;
 
   return (
-    <div className="min-h-screen bg-background min-h-[100dvh]">
+    // data-chat-ia: los avisos fijos (avisos-servicios, avisos-tripulacion) lo leen para subir sobre el botón flotante.
+    <div
+      className="min-h-screen bg-background min-h-[100dvh]"
+      data-chat-ia={chatVisible ? (chatPanelAbierto ? "abierto" : "cerrado") : undefined}
+    >
       <a
         href="#contenido"
         className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground"
@@ -464,7 +473,9 @@ export function DashboardShell({
           "transition-[padding] duration-200 ease-out min-h-[100dvh]",
           /* Espacio lateral solo en escritorio cuando el sidebar está fijo visible */
           "lg:pl-72",
-          showCollapsedChrome && "lg:!pl-[4.75rem]"
+          showCollapsedChrome && "lg:!pl-[4.75rem]",
+          // El panel del chat le quita su ancho al contenido en vez de taparlo.
+          chatPanelAbierto && "lg:pr-[400px]"
         )}
       >
         <RoleSwitchBanner />
@@ -494,6 +505,7 @@ export function DashboardShell({
           </div>
         </main>
       </div>
+      {chatVisible && <ChatFlotante abierto={chatPanelAbierto} onCambiar={setChatAbierto} />}
     </div>
   );
 }
