@@ -1,4 +1,4 @@
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { getCatalogosTickets } from "@/app/api/actions/tickets";
 import { getTicketsGestion } from "@/app/api/actions/tickets-gestion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,7 +11,7 @@ interface Props {
 export default async function GestionTicketsPage(props: Props) {
   const searchParams = await props.searchParams;
   // Solo gestores (misma lista que es_gestor_tickets() en la base).
-  const profile = await requireRole(["ADMIN", "ANALISTA", "COORDINACION", "TECNICO"]);
+  const profile = await requirePermiso("soporte.pantalla.soporte_gestion");
 
   const [tickets, catalogos] = await Promise.all([
     getTicketsGestion({

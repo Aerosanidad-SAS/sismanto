@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { getTicketGestion } from "@/app/api/actions/tickets-gestion";
 import { DetalleTicketGestion } from "@/components/soporte/detalle-ticket-gestion";
 
 export default async function GestionTicketPage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
-  const profile = await requireRole(["ADMIN", "ANALISTA", "COORDINACION", "TECNICO"]);
+  const profile = await requirePermiso("soporte.pantalla.soporte_gestion");
 
   const id = Number(params.id);
   if (!Number.isInteger(id) || id <= 0) notFound();

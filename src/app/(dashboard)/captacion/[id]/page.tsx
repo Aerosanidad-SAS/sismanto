@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { getCamposObligatorios, getCaptacion, getCatalogosCaptacion } from "@/app/api/actions/captacion";
 import { FormularioCaptacion } from "@/components/captacion/formulario-captacion";
 import { ROLES_CAPTACION_LISTA, puedeAdministrarCaptacion } from "@/lib/captacion";
 
 export default async function CaptacionDetallePage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
-  const profile = await requireRole(ROLES_CAPTACION_LISTA);
+  const profile = await requirePermiso("captacion.pantalla.captacion_informes");
   // Editar es solo del Administrador (cargo 1 de SISRES); los demás roles ven el registro.
   const puedeEditar = puedeAdministrarCaptacion(profile.role_codigo);
 

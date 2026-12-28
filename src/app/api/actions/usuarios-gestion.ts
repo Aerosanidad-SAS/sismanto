@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { auditar } from "@/lib/auditoria";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { toggleUserActiveSchema } from "@/lib/validations";
 import {
   confirmacionEliminarValida,
@@ -23,7 +23,7 @@ const SIN_CLAVE_SERVICIO = "SUPABASE_SERVICE_ROLE_KEY no configurado.";
  * lo impide, Postgres revierte todo. `confirmacion` se vuelve a validar aquí: el diálogo no es una barrera.
  */
 export async function eliminarUsuario(userId: string, confirmacion: string) {
-  const caller = await requireRole(["ADMIN"]);
+  const caller = await requirePermiso("usuarios.eliminar.usuario");
   const id = toggleUserActiveSchema.shape.userId.safeParse(userId);
   if (!id.success) return { error: "ID de usuario inválido" };
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return { error: SIN_CLAVE_SERVICIO };
@@ -81,7 +81,7 @@ export async function eliminarUsuario(userId: string, confirmacion: string) {
  * por cédula sigue igual (se resuelve al correo de Auth en cada ingreso).
  */
 export async function cambiarCorreoUsuario(userId: string, correoNuevo: string) {
-  const caller = await requireRole(["ADMIN"]);
+  const caller = await requirePermiso("usuarios.editar.correo_usuario");
   const id = toggleUserActiveSchema.shape.userId.safeParse(userId);
   if (!id.success) return { error: "ID de usuario inválido" };
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return { error: SIN_CLAVE_SERVICIO };

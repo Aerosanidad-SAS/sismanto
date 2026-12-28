@@ -1,5 +1,5 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { listarPrestamos } from "@/app/api/actions/formatos-ti-prestamo";
 import { FormatosPaginacion } from "@/components/formatos-ti/formatos-paginacion";
 import { PrestamoTabla } from "@/components/formatos-ti/prestamo-tabla";
@@ -11,7 +11,7 @@ export default async function PrestamoPage(
   }
 ) {
   const searchParams = await props.searchParams;
-  await requireRole([...ROLES_FORMATOS_TI]);
+  await requirePermiso("formatos_ti.pantalla.formatos_ti_acta_entrega");
   const estado = paramTexto(searchParams, "estado");
   const filtros = {
     q: paramTexto(searchParams, "q"),

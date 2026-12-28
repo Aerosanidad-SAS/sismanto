@@ -7,7 +7,7 @@ import { formatNumber } from "@/lib/utils";
 import { ClipboardList, Plus, Upload } from "lucide-react";
 import { MantenimientoFiltrosForm } from "@/components/mantenimientos/mantenimiento-filtros";
 import { MantenimientosTabla } from "@/components/mantenimientos/mantenimientos-tabla";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { esPaginaFueraDeRango, mensajeErrorLista } from "@/lib/errores-lista";
 
 export const metadata = { title: "Mantenimientos" };
@@ -112,7 +112,7 @@ export default async function MantenimientosPage(
   }
 ) {
   const searchParams = await props.searchParams;
-  const perfil = await requireRole(["ADMIN", "MANTENIMIENTO", "ANALISTA"]);
+  const perfil = await requirePermiso("mantenimiento.pantalla.mantenimientos");
   const p = Number(searchParams.mPagina);
   const pagina = Number.isInteger(p) && p > 0 ? p : 1;
   const [{ filas: mantenimientos, total, error: errorLista, fueraDeRango }, categories] = await Promise.all([

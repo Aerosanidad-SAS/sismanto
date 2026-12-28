@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { getCatalogosCaptacion } from "@/app/api/actions/captacion";
 import { getProcedimientosExternos } from "@/app/api/actions/captacion-procedimientos";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,7 +16,7 @@ interface Props {
 export default async function ProcedimientosExternosPage(props: Props) {
   const searchParams = await props.searchParams;
   // Mismos roles que la captación completa: puede_captacion() en la base (migración 080).
-  const profile = await requireRole(ROLES_CAPTACION_LISTA);
+  const profile = await requirePermiso("captacion.pantalla.captacion_informes");
 
   const [filas, catalogos] = await Promise.all([getProcedimientosExternos(searchParams), getCatalogosCaptacion()]);
 

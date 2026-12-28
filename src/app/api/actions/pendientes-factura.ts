@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { auditar } from "@/lib/auditoria";
 import { hoyBogota } from "@/lib/fechas";
 import { createClient } from "@/lib/supabase/server";
@@ -20,7 +20,7 @@ export interface PendienteFactura {
 }
 
 export async function listarPendientesFactura(): Promise<{ pendientes: PendienteFactura[]; error?: string }> {
-  await requireRole([...ROLES]);
+  await requirePermiso("mantenimiento.ver.pendientes_factura");
   const { data, error } = await (createClient() as any)
     .from("maintenance_pending")
     .select("id, vehicle_id, fecha, descripcion, kilometraje, proveedor, vehicles(placa)")
@@ -44,7 +44,7 @@ const nuevoSchema = z.object({
 });
 
 export async function anotarPendienteFactura(input: z.infer<typeof nuevoSchema>): Promise<{ id?: number; error?: string }> {
-  await requireRole([...ROLES]);
+  await requirePermiso("mantenimiento.crear.pendiente_factura");
   const parsed = nuevoSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
   const p = parsed.data;
@@ -63,7 +63,7 @@ export async function anotarPendienteFactura(input: z.infer<typeof nuevoSchema>)
 
 /** Cierra pendientes. Con `idManto` quedan enlazados al registro completo; sin él es un cierre a mano. */
 export async function cerrarPendientesFactura(ids: number[], idManto?: number): Promise<{ error?: string }> {
-  await requireRole([...ROLES]);
+  await requirePermiso("mantenimiento.editar.pendientes_factura");
   const parsed = z.array(z.number().int().positive()).min(1).max(50).safeParse(ids);
   if (!parsed.success) return { error: "Pendiente inválido" };
 

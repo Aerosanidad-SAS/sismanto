@@ -1,4 +1,4 @@
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { getLlaveMapsNavegador, listarCotizaciones } from "@/app/api/actions/cotizaciones";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CotizadorRutas } from "@/components/cotizaciones/cotizador-rutas";
@@ -6,7 +6,7 @@ import { HistorialCotizaciones } from "@/components/cotizaciones/historial-cotiz
 import { ROLES_COTIZACION } from "@/lib/cotizacion-ruta";
 
 export default async function CotizacionesPage() {
-  await requireRole([...ROLES_COTIZACION]);
+  await requirePermiso("servicios.pantalla.cotizaciones");
   const [llave, cotizaciones] = await Promise.all([getLlaveMapsNavegador(), listarCotizaciones()]);
 
   return (

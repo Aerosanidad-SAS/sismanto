@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { auditar } from "@/lib/auditoria";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
@@ -41,7 +41,7 @@ type Fila = Record<string, any>;
  * (`FILAS_POR_LOTE_USUARIOS`).
  */
 export async function cargarUsuarios(filas: FilaUsuarioCruda[], confirmar: boolean): Promise<ReporteUsuarios | { error: string }> {
-  const caller = await requireRole(["ADMIN", "ANALISTA"]);
+  const caller = await requirePermiso("usuarios.crear.usuarios");
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return { error: "SUPABASE_SERVICE_ROLE_KEY no configurado." };
   if (filas.length > 500) return { error: "Máximo 500 filas por archivo." };
 

@@ -1,4 +1,4 @@
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { getCatalogosCaptacion } from "@/app/api/actions/captacion";
 import { FormularioProcedimientos } from "@/components/captacion/formulario-procedimientos";
 import { ROLES_CAPTACION_LISTA } from "@/lib/captacion";
@@ -6,7 +6,7 @@ import { ROLES_CAPTACION_LISTA } from "@/lib/captacion";
 export const metadata = { title: "Nuevo registro de procedimientos" };
 
 export default async function NuevoProcedimientoExternoPage() {
-  await requireRole(ROLES_CAPTACION_LISTA);
+  await requirePermiso("captacion.pantalla.captacion_informes");
   const catalogos = await getCatalogosCaptacion();
 
   return (

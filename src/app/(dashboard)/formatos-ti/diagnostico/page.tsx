@@ -1,5 +1,5 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { listarDiagnosticos } from "@/app/api/actions/formatos-ti-diagnostico";
 import { DiagnosticoTabla } from "@/components/formatos-ti/diagnostico-tabla";
 import { FormatosPaginacion } from "@/components/formatos-ti/formatos-paginacion";
@@ -11,7 +11,7 @@ export default async function DiagnosticoPage(
   }
 ) {
   const searchParams = await props.searchParams;
-  await requireRole([...ROLES_FORMATOS_TI]);
+  await requirePermiso("formatos_ti.pantalla.formatos_ti_acta_entrega");
   const tipo = paramTexto(searchParams, "tipo");
   const filtros = {
     q: paramTexto(searchParams, "q"),

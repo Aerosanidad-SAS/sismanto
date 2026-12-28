@@ -22,7 +22,7 @@ import {
   type RazonCambio,
   type RazonCodigo,
 } from "@/lib/cambio-vehiculo";
-import { getProfile, requireRole } from "./auth";
+import { getProfile, requirePermiso } from "./auth";
 import { getUsuariosPorRol } from "./regulacion";
 
 // Tipado laxo a propósito: el cliente de Supabase colapsa a `never` en este repo (ver CLAUDE.md).
@@ -52,7 +52,7 @@ async function conductoresOVEM(): Promise<{ user_id: string; nombre: string }[]>
 
 /** Programación de un día: titulares + quién opera cada vehículo. Hoy y futuro se materializan desde los titulares. */
 export async function getProgramacionDelDia(fecha: string): Promise<ProgramacionDelDia> {
-  await requireRole([...ROLES_LECTURA]);
+  await requirePermiso("servicios.ver.programacion_del_dia");
   const hoy = hoyBogota();
   const dia = esDia(fecha) ? fecha : hoy;
   const editable = dia >= hoy;
@@ -91,7 +91,7 @@ export async function getProgramacionDelDia(fecha: string): Promise<Programacion
  * historial de titulares queda en la tabla y los días ya registrados no cambian.
  */
 export async function setTitulares(vehicleId: string, userIds: string[]) {
-  const profile = await requireRole([...ROLES_PROGRAMACION]);
+  const profile = await requirePermiso("servicios.editar.titulares");
   const malo = validarConductores(userIds);
   if (malo) return { error: malo };
 
@@ -155,7 +155,7 @@ export interface TrasladoServicios {
  * Devuelve los traslados (origen → destino) para ofrecer mover los servicios sin iniciar.
  */
 export async function cambiarOperadoresDelDia(vehicleId: string, fecha: string, userIds: string[], nota?: string, cambio?: RazonCambio) {
-  const profile = await requireRole([...ROLES_PROGRAMACION]);
+  const profile = await requirePermiso("servicios.editar.titulares");
   const malo = validarConductores(userIds);
   if (malo) return { error: malo };
   const hoy = hoyBogota();
@@ -301,7 +301,7 @@ export interface NovedadAbierta {
 
 /** Novedades abiertas (o en proceso) de los vehículos de origen, para enlazar la razón del cambio. */
 export async function getNovedadesAbiertas(vehicleIds: string[]): Promise<NovedadAbierta[]> {
-  await requireRole([...ROLES_PROGRAMACION]);
+  await requirePermiso("servicios.ver.entregas_turno");
   const ids = vehicleIds.filter((id) => UUID.test(id)).slice(0, 10);
   if (ids.length === 0) return [];
   const supabase = createClient() as any;
@@ -324,7 +324,7 @@ export async function getNovedadesAbiertas(vehicleIds: string[]): Promise<Noveda
 
 /** Historial de cambios de vehículo (con su razón) por vehículo (origen o destino) o por conductor, en un rango. */
 export async function getCambiosDeVehiculo(filtro: FiltroCambios): Promise<CambioVehiculo[]> {
-  await requireRole([...ROLES_LECTURA]);
+  await requirePermiso("servicios.ver.programacion_del_dia");
   if (validarFiltroCambios(filtro)) return [];
   const supabase = createClient() as any;
   let q = supabase
@@ -479,7 +479,7 @@ export interface HistorialOperacion {
 
 /** Historial para cruzar con novedades y daños: por vehículo o por conductor, en un rango (máx. 366 días). */
 export async function getHistorialOperacion(filtro: { vehicleId?: string; userId?: string; desde: string; hasta: string }): Promise<HistorialOperacion[]> {
-  await requireRole([...ROLES_LECTURA]);
+  await requirePermiso("servicios.ver.programacion_del_dia");
   if (!esDia(filtro.desde) || !esDia(filtro.hasta) || filtro.hasta < filtro.desde) return [];
   const supabase = createClient() as any;
   let q = supabase

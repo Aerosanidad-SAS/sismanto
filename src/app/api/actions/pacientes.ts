@@ -8,7 +8,7 @@ import { patientSchema, patientSchemaEdicion } from "@/lib/validations";
 import { getCamposObligatoriosModulo } from "@/app/api/actions/campos-obligatorios";
 import { camposFaltantes, mensajeFaltantes, obligatoriosPaciente } from "@/lib/campos-obligatorios";
 import { z } from "zod";
-import { getProfile, requireRole } from "@/app/api/actions/auth";
+import { getProfile, requirePermiso } from "@/app/api/actions/auth";
 import { cedulaPacienteValida, CEDULA_PACIENTE_MIN, puedeDesactivarPaciente, puedeEscribirPaciente } from "@/lib/pacientes-reglas";
 import { EXPORT_PACIENTES_MAX_FILAS, ROLES_EXPORTAR_PACIENTES, type PacienteExport } from "@/lib/pacientes-export";
 import {
@@ -213,7 +213,7 @@ export async function eliminarPaciente(id: number) {
 
 /** Todos los pacientes (activos e inactivos, como SISRES) para el Excel, en lotes de 1000, con tope EXPORT_PACIENTES_MAX_FILAS. */
 export async function exportarPacientes() {
-  await requireRole([...ROLES_EXPORTAR_PACIENTES]);
+  await requirePermiso("pacientes.ver.pacientes");
   const supabase = createClient();
   const filas: PacienteExport[] = [];
   const LOTE = 1000; // PostgREST devuelve máximo 1000 filas por consulta

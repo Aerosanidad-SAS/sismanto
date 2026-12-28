@@ -10,7 +10,7 @@ import { createElement } from "react";
 import type { BiomedicalEquipmentFormData, BiomedicalMaintenanceFormData } from "@/lib/validations";
 import { biomedicalEquipmentSchema, biomedicalMaintenanceSchema } from "@/lib/validations";
 import { HojaVidaBiomedicaPdf } from "@/lib/pdf/hoja-vida-biomedica";
-import { getProfile, requireRole } from "@/app/api/actions/auth";
+import { getProfile, requirePermiso } from "@/app/api/actions/auth";
 import { z } from "zod";
 import { auditar } from "@/lib/auditoria";
 import { tipoImagenPorContenido } from "@/lib/imagen-contenido";
@@ -192,7 +192,7 @@ export async function subirFotoEquipoBiomedico(
   equipmentId: number,
   file: File
 ): Promise<{ error: string; success?: undefined } | { error?: undefined; success: true; ruta: string }> {
-  await requireRole([...ROLES_FOTO_EQUIPO]);
+  await requirePermiso("biomedica.crear.foto_equipo_biomedico");
   const idParsed = z.number().int().positive().safeParse(equipmentId);
   if (!idParsed.success) return { error: "ID inválido" };
   if (file.size > MAX_BYTES_FOTO_EQUIPO) return { error: `La foto no puede pesar más de ${MAX_MB_FOTO_EQUIPO} MB` };

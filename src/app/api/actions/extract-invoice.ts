@@ -2,7 +2,7 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@/lib/supabase/server";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { cerrarPendientesFactura } from "@/app/api/actions/pendientes-factura";
 import { revalidatePath } from "next/cache";
 
@@ -81,7 +81,7 @@ Responde ÚNICAMENTE con JSON válido sin texto adicional:
 export async function extractInvoiceAction(
   formData: FormData
 ): Promise<{ data?: ExtractedInvoiceData; error?: string }> {
-  await requireRole(["ADMIN", "ANALISTA", "MANTENIMIENTO"]);
+  await requirePermiso("mantenimiento.editar.factura_mantenimiento");
 
   const file = formData.get("file") as File | null;
   if (!file) return { error: "No se recibió ningún archivo" };
@@ -153,7 +153,7 @@ export async function aprobarFacturaMantenimiento(
   data: AprobarFacturaData,
   forzar = false
 ): Promise<{ success?: boolean; idManto?: number; error?: string; aviso?: string; duplicado?: DuplicadoInfo }> {
-  await requireRole(["ADMIN", "ANALISTA", "MANTENIMIENTO"]);
+  await requirePermiso("mantenimiento.editar.factura_mantenimiento");
 
   if (!data.vehicleId) return { error: "Debe seleccionar un vehículo." };
   if (!data.fecha) return { error: "La fecha es requerida." };

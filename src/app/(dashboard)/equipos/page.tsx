@@ -6,7 +6,7 @@ import {
   getChecklistsBiomedicos,
   getEquiposBiomedicos,
 } from "@/app/api/actions/inventario-biomedico";
-import { getProfile, requireRole } from "@/app/api/actions/auth";
+import { getProfile, requirePermiso } from "@/app/api/actions/auth";
 import { EquiposTabla } from "@/components/equipos/equipos-tabla";
 
 export const metadata = { title: "Equipos" };
@@ -14,7 +14,7 @@ export const metadata = { title: "Equipos" };
 const ROLES_EDICION = ["ADMIN", "MANTENIMIENTO", "ANALISTA"];
 
 export default async function EquiposPage() {
-  await requireRole(["ADMIN", "MANTENIMIENTO", "COORDINACION", "ANALISTA", "VISTA"]);
+  await requirePermiso("biomedica.pantalla.equipos_checklists");
   const [profile, equipos, checklists] = await Promise.all([
     getProfile(),
     getEquiposBiomedicos(),

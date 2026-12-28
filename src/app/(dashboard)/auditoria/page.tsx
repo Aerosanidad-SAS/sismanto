@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { listarAuditoria } from "@/app/api/actions/auditoria";
 import {
   ACCIONES_AUDITORIA,
@@ -50,7 +50,7 @@ export default async function AuditoriaPage(
   props: { searchParams: Promise<Record<string, string | string[] | undefined>> }
 ) {
   const searchParams = await props.searchParams;
-  await requireRole(["ADMIN"]);
+  await requirePermiso("auditoria.pantalla.auditoria");
   const filtros = leerFiltrosAuditoria(searchParams);
   const { filas, total, error } = await listarAuditoria(filtros);
 

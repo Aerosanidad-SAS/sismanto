@@ -1,7 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { costosPorVehiculo } from "@/lib/costos-vehiculo";
 import { isReferenceSparkCombustionPlaca } from "@/lib/fleet-reference-plates";
 import { hoyBogota, type Dia } from "@/lib/fechas";
@@ -38,7 +38,7 @@ async function seguro<T>(nombre: string, f: () => Promise<T>): Promise<T | null>
 }
 
 export async function getKpisMantenimiento(desde: Dia, hasta: Dia): Promise<KpisMantenimiento> {
-  await requireRole(["ADMIN", "GERENCIAL", "ANALISTA"]);
+  await requirePermiso("mantenimiento.ver.kpis_mantenimiento");
   const supabase = createClient();
   const hoy = hoyBogota();
 

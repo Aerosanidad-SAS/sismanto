@@ -7,7 +7,7 @@ import type { MedicalServiceFormData } from "@/lib/validations";
 import { medicalServiceSchema, ETAPAS_SERVICIO } from "@/lib/validations";
 import { CAMPOS_PASO_SERVICIO, pasoADevolver } from "@/lib/estado-servicio";
 import { sanitizarTelefono, enviarPlantilla } from "@/lib/notifications/whatsapp";
-import { getProfile, requireRole } from "@/app/api/actions/auth";
+import { getProfile, requirePermiso } from "@/app/api/actions/auth";
 import { centroVisible, puedeCrearServicio, type UserRole } from "@/lib/auth-utils";
 import { ciudadDeCentro } from "@/lib/servicios-centro";
 import { ciudadRegistroAlCrear, ERROR_CIUDAD_REGISTRO } from "@/lib/servicio-ciudad-registro";
@@ -272,7 +272,7 @@ export async function getServiciosMedicos(filtro?: { etapa?: string; desde?: str
 export async function getDetalleServicioTripulacion(
   id: number
 ): Promise<{ error: string } | { nombre: string; cedula: string; diagnostico: string; notas: string }> {
-  await requireRole(["ADMIN", "OVEM", "MEDICO", "AUXILIAR_ENFERMERIA"]);
+  await requirePermiso("servicios.ver.detalle_servicio_tripulacion");
   const idParsed = z.number().int().positive().safeParse(id);
   if (!idParsed.success) return { error: "ID inválido" };
 
@@ -352,7 +352,7 @@ async function aplicarFiltrosServicios(query: any, filtros: FiltrosServicios, ce
 // importados sin fecha de registro (190 al 15/10/2026) que tapaban a los recién creados: el regulador subía un servicio y no lo veía.
 /** Una página de servicios con el total, para la lista paginada de 100. */
 export async function buscarServicios(filtros: FiltrosServicios, pagina: number) {
-  const profile = await requireRole(ROLES_LISTA_SERVICIOS);
+  const profile = await requirePermiso("servicios.ver.servicios");
   const supabase = createClient();
   const desde = (Math.max(1, pagina) - 1) * SERVICIOS_POR_PAGINA;
 
@@ -374,7 +374,7 @@ export async function buscarServicios(filtros: FiltrosServicios, pagina: number)
  * Para marcar en verde o en rojo el selector de móvil del formulario de servicio.
  */
 export async function getMovilesEnServicio(): Promise<string[]> {
-  const profile = await requireRole(ROLES_LISTA_SERVICIOS);
+  const profile = await requirePermiso("servicios.ver.servicios");
   const supabase = createClient();
   const query = supabase
     .from("medical_services")
@@ -399,7 +399,7 @@ const DIAS_SUGERENCIAS_ASESOR = 180;
  * y baja a ~80 ms. De paso deja fuera las fechas de registro futuras (error del ETL).
  */
 export async function sugerirAsesores(texto: string): Promise<string[]> {
-  const profile = await requireRole(ROLES_LISTA_SERVICIOS);
+  const profile = await requirePermiso("servicios.ver.servicios");
   const q = z.string().trim().min(2).max(60).safeParse(texto);
   if (!q.success) return [];
   const supabase = createClient();
@@ -428,7 +428,7 @@ export async function sugerirAsesores(texto: string): Promise<string[]> {
 
 /** Valores reales para los desplegables de cliente y ciudades (distintos, ordenados). */
 export async function getOpcionesFiltroServicios() {
-  const profile = await requireRole(ROLES_LISTA_SERVICIOS);
+  const profile = await requirePermiso("servicios.ver.servicios");
   const supabase = createClient();
   const query = supabase
     .from("medical_services")
@@ -445,7 +445,7 @@ export async function getOpcionesFiltroServicios() {
 
 /** Filas para el Excel, con los mismos filtros de la lista (tope EXPORT_MAX_FILAS). */
 export async function exportarServicios(filtros: FiltrosServicios) {
-  const profile = await requireRole(ROLES_LISTA_SERVICIOS);
+  const profile = await requirePermiso("servicios.ver.servicios");
   const supabase = createClient();
   const filas: Record<string, unknown>[] = [];
   // Datos del paciente solo para quien ya puede exportar pacientes: a los demás roles no se les vuelca la tabla por aquí.
@@ -494,7 +494,7 @@ export async function exportarServicios(filtros: FiltrosServicios) {
  * Independiente de la página y los filtros, como en SISRES.
  */
 export async function getServiciosParaAvisos() {
-  const profile = await requireRole(ROLES_LISTA_SERVICIOS);
+  const profile = await requirePermiso("servicios.ver.servicios");
   const supabase = createClient();
   const en60 = new Date(Date.now() + 60 * 60_000).toISOString();
   const query = supabase
@@ -822,7 +822,7 @@ export async function cambiarEtapaVarios(
   etapaNueva: "FINALIZADO" | "CANCELADO",
   motivo?: string
 ): Promise<{ error?: string; aplicados: number; fallidos: { id: number; error: string }[] }> {
-  await requireRole(ROLES_CIERRE_EN_BLOQUE);
+  await requirePermiso("servicios.editar.servicios");
   const lista = z.array(z.number().int().positive()).min(1).max(MAX_CIERRE_EN_BLOQUE).safeParse([...new Set(ids)]);
   if (!lista.success) return { error: `Elige entre 1 y ${MAX_CIERRE_EN_BLOQUE} servicios.`, aplicados: 0, fallidos: [] };
 
@@ -849,7 +849,7 @@ export async function cambiarEtapaVarios(
 
 /** Cuántos servicios hay en cada vista de la pantalla Servicios (Hoy y Estancados), dentro de lo que ve quien pregunta. */
 export async function contarVistasServicios(ciudad?: string) {
-  const profile = await requireRole(ROLES_LISTA_SERVICIOS);
+  const profile = await requirePermiso("servicios.ver.servicios");
   const supabase = createClient();
   const centro = centroVisible(profile);
   const hoy = hoyBogota();
@@ -1015,7 +1015,7 @@ export async function eliminarServicioMedico(id: number) {
  * la ruta, no una URL pública — ver getUrlBoletaSalida() para mostrarla.
  */
 export async function subirBoletaSalida(servicioId: number, file: File) {
-  await requireRole(ROLES_BOLETA_SALIDA);
+  await requirePermiso("servicios.crear.boleta_salida");
 
   const idParsed = z.number().int().positive().safeParse(servicioId);
   if (!idParsed.success) return { error: "ID inválido" };

@@ -6,7 +6,7 @@ import { camposTripulacionDestino, serviciosMovibles, tripulacionVigente } from 
 import { createClient } from "@/lib/supabase/server";
 import { auditar } from "@/lib/auditoria";
 import { programarPushTripulacion } from "@/lib/avisos-push";
-import { getProfile, requireRole } from "./auth";
+import { getProfile, requirePermiso } from "./auth";
 import { centroVisible } from "@/lib/auth-utils";
 import { condicionServiciosVisibles } from "@/lib/servicios-centro-servidor";
 import { errorSiVehiculoDeOtroCentro } from "@/lib/vehiculo-centro";
@@ -18,7 +18,7 @@ import { z } from "zod";
 import { inicioVentanaAbiertos } from "@/lib/servicios-abiertos";
 
 export async function toggleVehicleStatus(vehicleId: string, nuevoEstado: "OPERATIVO" | "FUERA_DE_SERVICIO") {
-  const profile = await requireRole(["ADMIN", "ANALISTA", "REGULACION", "MANTENIMIENTO"]);
+  const profile = await requirePermiso("vehiculos.editar.especificaciones_vehiculo");
 
   const parsed = toggleVehicleStatusSchema.safeParse({ vehicleId, nuevoEstado });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
@@ -80,7 +80,7 @@ export async function asignarTripulacion(
   fechaInicio: string,
   fechaFin?: string
 ) {
-  const profile = await requireRole(["ADMIN", "ANALISTA", "REGULACION", "OVEM"]);
+  const profile = await requirePermiso("vehiculos.editar.tripulacion");
 
   // OVEM solo puede asignarse a sí mismo, y solo con rol OVEM
   if (profile.role_codigo === "OVEM" && (userId !== profile.user_id || rol !== "OVEM")) {
@@ -171,7 +171,7 @@ async function liberarOtrosVehiculos(supabase: ReturnType<typeof createClient>, 
 }
 
 export async function unassignVehicle(assignmentId: number) {
-  await requireRole(["ADMIN", "ANALISTA", "REGULACION"]);
+  await requirePermiso("vehiculos.editar.vehiculo");
   const idParsed = z.number().int().positive().safeParse(assignmentId);
   if (!idParsed.success) return { error: idParsed.error.issues[0]?.message ?? "Datos inválidos" };
 
@@ -205,7 +205,7 @@ export interface ServicioMovibleResumen {
  * solo los programados ese día (y los que no tienen hora de programación). Alimenta el «¿mover los N servicios?».
  */
 export async function getServiciosMovibles(vehicleId: string, fecha?: string): Promise<ServicioMovibleResumen[]> {
-  await requireRole(["ADMIN", "REGULACION"]);
+  await requirePermiso("vehiculos.ver.servicios_movibles");
   if (!UUID_VEHICULO.safeParse(vehicleId).success) return [];
   const supabase = createClient() as any;
   let q = supabase
@@ -235,7 +235,7 @@ export async function getServiciosMovibles(vehicleId: string, fecha?: string): P
  * mueven esos (los que no cumplan se ignoran).
  */
 export async function reasignarServiciosAVehiculo(vehicleOrigenId: string, vehicleDestinoId: string, servicioIds?: number[]) {
-  await requireRole(["ADMIN", "REGULACION"]);
+  await requirePermiso("vehiculos.editar.servicios_a_vehiculo");
   const o = UUID_VEHICULO.safeParse(vehicleOrigenId);
   const d = UUID_VEHICULO.safeParse(vehicleDestinoId);
   if (!o.success || !d.success) return { error: "Vehículo inválido" };
@@ -392,7 +392,7 @@ export interface MantenimientoPendiente {
  * vencido o próximo según el plan.
  */
 export async function getTableroRegulacion() {
-  await requireRole(["ADMIN", "ANALISTA", "REGULACION"]);
+  await requirePermiso("vehiculos.ver.tablero_vehiculos");
   const supabase = createClient();
   const centro = centroVisible(await getProfile());
   const condicionCentro = centro ? await condicionServiciosVisibles(centro.id, centro.codigo) : null;

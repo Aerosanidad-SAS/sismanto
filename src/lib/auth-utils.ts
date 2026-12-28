@@ -112,7 +112,8 @@ export function getDefaultRoute(role: UserRole): string {
     case "FARMACIA":       return "/farmacia";
     case "TECNICO":        return "/soporte";
     case "AEROPUERTO":     return "/soporte";
-    default:               return "/login";
+    // Rol creado en Usuarios y permisos: Soporte técnico se abre para cualquier sesión, así que no hay bucle de redirecciones.
+    default:               return "/soporte";
   }
 }
 

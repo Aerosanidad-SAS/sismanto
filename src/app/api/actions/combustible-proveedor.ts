@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { auditar } from "@/lib/auditoria";
 import {
   analizarCarga,
@@ -56,7 +56,7 @@ async function leerUltimaCarga(supabase: any): Promise<UltimaCargaCombustible | 
 
 /** «Última carga de combustible»: para ver de un vistazo si la semana ya se subió. */
 export async function getUltimaCargaCombustible(): Promise<UltimaCargaCombustible | null> {
-  await requireRole(["ADMIN", "ANALISTA"]);
+  await requirePermiso("combustible.ver.ultima_carga_combustible");
   return leerUltimaCarga(createClient() as any);
 }
 
@@ -72,7 +72,7 @@ export async function cargarCombustibleProveedor(
   archivo: string,
   confirmar: boolean
 ): Promise<ReporteCombustible | { error: string }> {
-  const profile = await requireRole(["ADMIN", "ANALISTA"]);
+  const profile = await requirePermiso("combustible.crear.combustible_proveedor");
   if (!Array.isArray(hoja) || hoja.length === 0) return { error: "El archivo está vacío." };
   if (hoja.length > MAX_FILAS) return { error: `El archivo tiene más de ${MAX_FILAS} filas; súbelo por partes.` };
 

@@ -1,5 +1,5 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { listarBajas } from "@/app/api/actions/formatos-ti-baja";
 import { BajaTabla } from "@/components/formatos-ti/baja-tabla";
 import { FormatosPaginacion } from "@/components/formatos-ti/formatos-paginacion";
@@ -12,7 +12,7 @@ export default async function BajaPage(
   }
 ) {
   const searchParams = await props.searchParams;
-  await requireRole([...ROLES_FORMATOS_TI]);
+  await requirePermiso("formatos_ti.pantalla.formatos_ti_acta_entrega");
   const tipo = paramTexto(searchParams, "tipo");
   const causa = paramTexto(searchParams, "causa");
   const filtros = {

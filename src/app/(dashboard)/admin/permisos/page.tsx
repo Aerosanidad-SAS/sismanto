@@ -1,9 +1,9 @@
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { getModulosOcultosPorRol } from "@/app/api/actions/permisos";
 import { PermisosModulos } from "@/components/admin/permisos-modulos";
 
 export default async function PermisosPage() {
-  await requireRole(["ADMIN"]);
+  await requirePermiso("usuarios.pantalla.admin_permisos");
   const ocultos = await getModulosOcultosPorRol();
 
   return (
