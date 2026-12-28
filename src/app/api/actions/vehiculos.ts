@@ -231,6 +231,10 @@ export async function actualizarVehiculo(id: string, formData: VehicleFormData, 
     );
     if (errPlan) {
       console.error("[vehiculos] no se movieron los ítems del plan de la placa anterior:", errPlan.code, errPlan.message);
+      // La placa ya quedó guardada: las páginas que la muestran deben refrescarse antes de avisar del error.
+      revalidatePath("/configuracion");
+      revalidatePath("/vehiculos");
+      revalidatePath(`/vehiculos/${idParsed.data}`);
       return { error: `La placa quedó corregida, pero los ítems del plan de mantenimiento que decían ${cambio.anterior} no se actualizaron. Avisa a soporte.` };
     }
   }

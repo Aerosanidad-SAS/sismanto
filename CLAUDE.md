@@ -82,7 +82,7 @@ Middleware (`src/middleware.ts`) protects `(dashboard)` and refreshes sessions.
 
 **Data flow:** Server Components → Supabase directly. Mutations via Server Actions (`src/app/api/actions/`) with Zod validation → `{ data, error }`. RLS enforces access at DB layer.
 
-## RBAC — 12 roles
+## RBAC — 13 roles
 
 | Role | Access |
 |------|--------|
@@ -98,6 +98,7 @@ Middleware (`src/middleware.ts`) protects `(dashboard)` and refreshes sessions.
 | Vista | Read-only across Pacientes/Servicios |
 | Tecnico | Support only (`/soporte`): manages tickets |
 | Aeropuerto | Support only (`/soporte`): own tickets |
+| Farmacia | Pharmacy inventory and controlled-substance counts (`/farmacia`) |
 
 Full role list lives in `src/lib/auth-utils.ts` (`UserRole` type) — treat this table as a summary, that file as the source of truth.
 
