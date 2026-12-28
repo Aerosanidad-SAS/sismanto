@@ -1,5 +1,54 @@
 # Navegación unificada — arquitectura de información Aeromanto + SISRES
 
+## Menú vigente (2026-12-28, texto de Daniel)
+
+La definición única está en `src/lib/navegacion.ts` (`MENU`): grupos, entradas y pestañas hijas. `NAV_GROUPS` sale de ahí y registra cada ruta con sus roles (lo usan `rolesDeRuta`, el ocultamiento por rol y Administración → Permisos). Ninguna ruta cambió de URL ni de roles; lo prueba `src/lib/navegacion-matriz.test.ts` contra una copia de los roles de antes.
+
+| Grupo | Entradas (› pestañas) |
+|---|---|
+| — | Dashboard · Portal OVEM |
+| Operación médica | Sala de control · Servicios · Cotizador de rutas · Prestadores de salud (`/proveedores`) |
+| — | Captación aeroportuaria › Captaciones, Procedimientos y ambulancias externas, Aerolíneas, Aeropuertos |
+| Pacientes | Pacientes · Valoraciones |
+| Flota y equipos | Vehículos · Novedades · Plan preventivo · Mantenimientos · Combustible · Equipos biomédicos |
+| Farmacia | Inventario · Tablero de la regente |
+| Clientes y comunicaciones | Clientes · Campañas WhatsApp |
+| Indicadores | KPIs de flota › KPIs, AI Insights · Estadísticas de servicios |
+| — | Capacitaciones |
+| Soporte TI | Soporte técnico · Gestión de tickets · Indicadores de soporte · Formatos TI › Acta de entrega, Diagnóstico, Baja, Entrega y préstamo |
+| Administración | Usuarios y permisos › Usuarios, Permisos · Configuración · Sistema › Integraciones, Configuración general, Estado del entorno, Configuración de soporte · Bitácora |
+
+Reglas de las pestañas:
+- Son enlaces a las rutas de siempre; cada página sigue validando su rol en el servidor (`requireRole(rolesDeRuta(...))`).
+- La entrada se ve si el rol abre al menos una pestaña y lleva a la primera que abre. La barra muestra solo las que abre y no se pinta si es una sola. La activa sale de la URL (barra solo en la ruta exacta de la pestaña, no en subpáginas como `/captacion/nueva`).
+- Lo ocultado en Administración → Permisos también sale de la barra y del destino de la entrada.
+
+Chat IA: sale del menú y pasa a un botón flotante (ADMIN, GERENCIAL y, desde ahora, ANALISTA). `/ai-chat` sigue abriendo el chat a página completa. `/dotacion` redirige a `/inventario`.
+
+### Qué ve cada rol, antes y después
+
+| Rol | Antes | Después | Diferencia |
+|---|---|---|---|
+| ADMIN | Todo | Todo, reagrupado; chat flotante | Ninguna |
+| ANALISTA | Dashboard, Sala, Servicios, Cotizador, Farmacia (tablero), Pacientes, Valoraciones, Vehículos, Mantenimientos, Novedades, Combustible, Equipos, 4 Formatos TI, Campañas, KPIs, Estadísticas, AI Insights, Chat IA (daba 403), Configuración, Usuarios, Aerolíneas, Aeropuertos, Clientes, Proveedores, Captación, Procedimientos, Soporte, Gestión, Indicadores de soporte | Lo mismo; Usuarios y permisos sin barra (solo Usuarios); Captación con 4 pestañas; KPIs de flota con 2 | **El chat funciona** |
+| GERENCIAL | Dashboard, Farmacia (tablero), Combustible, KPIs, Estadísticas, AI Insights, Chat IA, Soporte | Dashboard, Farmacia › Tablero, Flota › Combustible, Indicadores › KPIs de flota (KPIs, AI Insights), Estadísticas, Soporte TI › Soporte técnico, chat flotante | Ninguna |
+| REGULACION | Sala, Servicios, Cotizador, Pacientes, Vehículos, Plan preventivo, Novedades, Clientes, Proveedores, Captación, Procedimientos, Soporte | Los mismos en sus grupos; Captación con 2 pestañas | Ninguna |
+| OVEM | Portal OVEM, Capacitaciones, Soporte | Igual | Ninguna |
+| COORDINACION | Dashboard, Servicios, Pacientes, Plan preventivo, Capacitaciones, Estadísticas, AI Insights, Captación, Procedimientos, Soporte, Gestión, Indicadores de soporte | Igual; «KPIs de flota» lo lleva directo a AI Insights (sin barra) | Ninguna |
+| MEDICO | Servicios, Inventario, Pacientes, Valoraciones, Aerolíneas, Aeropuertos, Captación, Procedimientos, Soporte | Igual; Captación con 4 pestañas | Ninguna |
+| AUXILIAR_ENFERMERIA | Servicios, Inventario, Pacientes, Captación, Procedimientos, Soporte | Igual; Captación con 2 pestañas | Ninguna |
+| MANTENIMIENTO | Dashboard, Vehículos, Plan preventivo, Mantenimientos, Novedades, Equipos, Soporte | Igual | Ninguna |
+| FARMACIA | Inventario, Farmacia (tablero), Soporte | Farmacia › Inventario, Tablero de la regente; Soporte | Ninguna |
+| VISTA | Servicios, Pacientes, Valoraciones, Equipos, Aerolíneas, Aeropuertos, Soporte | Igual; Aerolíneas y Aeropuertos ahora dentro de «Captación aeroportuaria» (solo esas 2 pestañas) | Ninguna en acceso |
+| TECNICO | Soporte, Gestión, Indicadores de soporte | Igual | Ninguna |
+| AEROPUERTO | Soporte | Igual | Ninguna |
+
+Dotación e insumos ya no estaba en el menú (lo retiró el commit de farmacia); su reemplazo es Farmacia › Inventario.
+
+---
+
+## Propuesta original (histórica)
+
 **Estado:** 🟡 propuesta de trabajo, no decidida. Sirve como punto de partida para que Daniel (y León) la ajusten — no es la versión final.
 **Cuándo se ejecuta:** Fase 1 del plan (`PLAN_INTEGRACION_SISRES.md`), en paralelo con el mapeo de roles (§5/§7) — el menú final depende de qué roles terminen existiendo y qué ve cada uno, así que este documento y la resolución de RBAC avanzan juntos, no uno antes que el otro.
 
