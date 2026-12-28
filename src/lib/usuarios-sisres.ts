@@ -54,10 +54,9 @@ export const datosPersonalesSchema = z.object({
     .string()
     .trim()
     .refine((v) => v === "" || /^[0-9+()\s-]{7,30}$/.test(v), "Celular inválido: solo números, espacios, + y guion (7 a 30)"),
-  departamento: texto(100)
-    .transform((v) => (v ? resolverDepartamento(v) : v))
-    .refine((v) => v !== null, "El departamento no está en la lista del DANE: elígelo del desplegable")
-    .transform((v) => v ?? ""),
+  // Ya no se escribe a mano (sale de la ciudad de trabajo). Se normaliza si se reconoce; un valor viejo de SISRES que no
+  // se reconoce se conserva, porque este campo ya no está a la vista para corregirlo y guardar no debe fallar por él.
+  departamento: texto(100).transform((v) => (v ? resolverDepartamento(v) ?? v : v)),
 });
 
 /** Nombre completo a partir de las cuatro partes, sin espacios dobles. Vacío si no hay ninguna. */

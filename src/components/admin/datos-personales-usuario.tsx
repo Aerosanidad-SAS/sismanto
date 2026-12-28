@@ -5,8 +5,6 @@ import { guardarDatosPersonales } from "@/app/api/actions/usuarios-datos";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { CatalogCombobox } from "@/components/forms/catalog-combobox";
-import { DEPARTAMENTOS_COLOMBIA } from "@/lib/colombia-geo";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RH_VALIDOS, type DatosPersonalesUsuario } from "@/lib/usuarios-sisres";
@@ -17,7 +15,8 @@ const NINGUNO = "__ninguno__";
 
 /**
  * Los campos de usuario que SISRES tenía y SISMANTO no: tipo de documento, nombres y apellidos por separado, fecha de
- * nacimiento, RH, celular y departamento. Se usan al crear un usuario y en «Datos personales» de cada fila.
+ * nacimiento, RH y celular. El departamento de SISRES es el de trabajo: se elige con la ciudad donde trabaja, en el
+ * bloque laboral del formulario. Se usan al crear un usuario y en «Datos personales» de cada fila.
  * Solo los ve y edita un ADMIN (son datos sensibles).
  */
 export function CamposDatosPersonales({
@@ -94,19 +93,6 @@ export function CamposDatosPersonales({
         <div>
           <Label htmlFor={`${prefijoId}-celular`}>Celular</Label>
           <Input id={`${prefijoId}-celular`} inputMode="tel" value={valores.celular} onChange={(e) => set("celular", e.target.value)} placeholder="3001234567" className="mt-1" autoComplete="off" />
-        </div>
-        <div>
-          <Label htmlFor={`${prefijoId}-departamento`}>Departamento donde trabaja</Label>
-          <div className="mt-1">
-            <CatalogCombobox
-              id={`${prefijoId}-departamento`}
-              options={[...DEPARTAMENTOS_COLOMBIA]}
-              value={valores.departamento}
-              onChange={(v) => set("departamento", v)}
-              placeholder="Selecciona o busca…"
-              allowCustom={false}
-            />
-          </div>
         </div>
       </div>
     </div>

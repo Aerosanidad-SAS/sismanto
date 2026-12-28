@@ -27,10 +27,12 @@ test("crear usuario: la ciudad se valida contra el catálogo en el servidor", ()
   assert.equal(createUserAsAdminSchema.safeParse({ ...base, ciudad: "Medallo" }).success, false);
 });
 
-test("datos personales: el departamento se valida contra el catálogo", () => {
+test("datos personales: el departamento se normaliza y un valor viejo no reconocido no impide guardar", () => {
   const ok = datosPersonalesSchema.safeParse({ ...DATOS_PERSONALES_VACIOS, departamento: "antioquia" });
   assert.ok(ok.success);
   if (ok.success) assert.equal(ok.data.departamento, "Antioquia");
   assert.ok(datosPersonalesSchema.safeParse(DATOS_PERSONALES_VACIOS).success);
-  assert.equal(datosPersonalesSchema.safeParse({ ...DATOS_PERSONALES_VACIOS, departamento: "Antiokia" }).success, false);
+  const viejo = datosPersonalesSchema.safeParse({ ...DATOS_PERSONALES_VACIOS, departamento: "Antiokia" });
+  assert.ok(viejo.success);
+  if (viejo.success) assert.equal(viejo.data.departamento, "Antiokia");
 });

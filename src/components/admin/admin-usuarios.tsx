@@ -108,9 +108,12 @@ function CamposPerfilUsuario({
   onChange,
   roles,
   centros,
+  onDepartamentoTrabajo,
 }: {
   valores: CamposPerfil;
   onChange: (valores: CamposPerfil) => void;
+  /** Al crear, el departamento elegido se guarda con los datos de SISRES (`user_profile_extra.departamento`). */
+  onDepartamentoTrabajo?: (departamento: string) => void;
   roles: AdminUsuariosProps["roles"];
   centros: AdminUsuariosProps["centros"];
 }) {
@@ -141,9 +144,16 @@ function CamposPerfilUsuario({
         </p>
       </div>
       <div>
-        <Label>Ciudad donde trabaja</Label>
+        <Label>Departamento y ciudad donde trabaja</Label>
         <div className="mt-1">
-          <SelectorMunicipio idPrefijo="perfil-trabajo" ciudad={valores.ciudad} onChange={(c) => set("ciudad", c)} />
+          <SelectorMunicipio
+            idPrefijo="perfil-trabajo"
+            ciudad={valores.ciudad}
+            onChange={(c, d) => {
+              set("ciudad", c);
+              onDepartamentoTrabajo?.(d);
+            }}
+          />
         </div>
         <p className="mt-1 text-xs text-muted-foreground">
           Ciudad de origen por defecto al crear servicios. No es la ciudad de expedición de la cédula.
@@ -931,7 +941,13 @@ export function AdminUsuarios({ users, roles, centros, extras = {}, puedeDatosPe
                 className="mt-1"
               />
             </div>
-            <CamposPerfilUsuario valores={nuevo} onChange={setNuevo} roles={roles} centros={centros} />
+            <CamposPerfilUsuario
+              valores={nuevo}
+              onChange={setNuevo}
+              roles={roles}
+              centros={centros}
+              onDepartamentoTrabajo={(d) => setDatosNuevo((x) => ({ ...x, departamento: d }))}
+            />
             {puedeDatosPersonales && (
               <fieldset className="space-y-3 rounded-md border p-3">
                 <legend className="px-1 text-sm font-medium">Datos personales (de SISRES)</legend>
