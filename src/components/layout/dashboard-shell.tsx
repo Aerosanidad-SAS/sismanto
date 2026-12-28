@@ -28,7 +28,8 @@ import { RoleSwitcher, RoleSwitchBanner } from "@/components/dev/role-switcher";
 import { CampanaAlertas } from "@/components/layout/campana-alertas";
 import { AvisosTripulacion } from "@/components/avisos/avisos-tripulacion";
 import { MENU, type NavItem } from "@/lib/navegacion";
-import { moduloDeRuta, rutasVisibles } from "@/lib/permisos";
+import { entradaDePestana, moduloDeRuta, rutasVisibles } from "@/lib/permisos";
+import { TabsDeRuta } from "./tabs-de-ruta";
 import { getRedirectFor } from "./role-redirects";
 import { ShellContentSkeleton } from "./skeletons";
 
@@ -148,6 +149,10 @@ export function DashboardShell({
 
   // Módulo de la página actual (el href registrado más largo que la contiene): marca la entrada activa.
   const moduloActual = pathname ? moduloDeRuta(pathname) : null;
+
+  // Barra de pestañas: solo en la ruta exacta de una pestaña, con las que el rol abre. Con una sola no aporta nada.
+  const entradaActual = pathname ? entradaDePestana(pathname) : null;
+  const pestanas = entradaActual ? rutasVisibles(entradaActual, profile.role_codigo, ocultos) : [];
 
   const navGroups = useMemo(() => {
     const visible = MENU.map((g) => ({
@@ -475,7 +480,18 @@ export function DashboardShell({
             "pb-[max(1.25rem,env(safe-area-inset-bottom))]"
           )}
         >
-          <div className="max-w-[1600px] mx-auto">{redirectTo ? <ShellContentSkeleton /> : children}</div>
+          <div className="max-w-[1600px] mx-auto">
+            {redirectTo ? (
+              <ShellContentSkeleton />
+            ) : (
+              <>
+                {entradaActual && pestanas.length > 1 && pathname && (
+                  <TabsDeRuta titulo={entradaActual.name} tabs={pestanas} activa={pathname} />
+                )}
+                {children}
+              </>
+            )}
+          </div>
         </main>
       </div>
     </div>
