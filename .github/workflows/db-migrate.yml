@@ -1,10 +1,8 @@
-# Applies pending migrations to the shared staging Supabase project whenever
-# `dev` or `staging` moves, i.e. only after a PR is merged. Replaces running
-# `npm run db:apply` by hand, and the rule "never apply from an unmerged branch".
-#
-# Vercel deploys the branches on its own (native Git integration), so this
-# workflow only handles the database. Migrations are additive/idempotent, so a
-# deploy that lands a few seconds before them is harmless.
+# MANUAL ONLY. Applies pending migrations to the cloud Supabase project
+# SISMANTO_Staging. The `dev` and `staging` sites now run on our own server,
+# each with its own database, and the server migrates them when it publishes
+# (see ENTORNOS.md). Nothing migrates the cloud project on merge anymore: run
+# this by hand if it has to catch up with the code.
 #
 # Production is NOT migrated from here: no production credentials live in
 # GitHub until the org moves to a plan with protected branches/environments.
@@ -12,20 +10,20 @@
 # Requires the repo secret DATABASE_URL_STAGING (Supabase → Connect →
 # "Session pooler" URI of SISMANTO_Staging; the direct host is IPv6-only and
 # GitHub runners cannot reach it).
-name: DB migrate
+name: DB migrate nube (manual)
 
 on:
-  push:
-    branches: [dev, staging]
+  workflow_dispatch:
 
-# dev and staging share ONE database: serialize every run, never cancel one
-# midway through a migration.
+# One database: serialize every run, never cancel one midway through a migration.
 concurrency:
   group: db-migrate-staging
   cancel-in-progress: false
 
 jobs:
   migrate:
+    # Never apply migrations from an unmerged branch.
+    if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/staging'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
