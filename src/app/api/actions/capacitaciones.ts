@@ -38,7 +38,7 @@ const questionSchema = z.object({
 
 const assignSchema = z.object({
   training_id: z.number().int().positive(),
-  user_ids: z.array(z.string().uuid()).min(1),
+  user_ids: z.array(z.string().guid()).min(1),
   fecha_limite: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
 });
 

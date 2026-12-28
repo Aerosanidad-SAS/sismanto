@@ -2,8 +2,7 @@
  * Lectura y plantilla del Excel de destinatarios (SISRES: includes/wa/xlsxReader.php, generarPlantillaXlsx.php).
  *
  * Se usa SOLO desde el navegador de quien sube el archivo: el Excel se lee allí y al servidor llegan filas ya
- * convertidas a JSON (que el servidor vuelve a validar). Así el archivo no se procesa en el servidor: la versión de
- * `xlsx` del proyecto (0.18.5) tiene vulnerabilidades conocidas al leer archivos no confiables (prototipos y ReDoS).
+ * convertidas a JSON (que el servidor vuelve a validar). Así un archivo no confiable no se procesa en el servidor.
  */
 import { MAX_BYTES_EXCEL } from "@/lib/campanas-destinatarios";
 

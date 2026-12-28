@@ -13,9 +13,12 @@
  * Sin --confirmar solo informa (no escribe). Es repetible: no duplica un (vehículo, tarea, fecha) que ya existe.
  */
 import { readFileSync, writeFileSync } from "fs";
+import { createRequire } from "module";
 import { createClient } from "@supabase/supabase-js";
-import XLSX from "xlsx";
 import { claveServicio, faltaKm, fechaExcel, itemDelPlan, kmDelServicio, norm, tareasDelServicio } from "./lib/mapeo-plan.mjs";
+
+// Con import, xlsx 0.20 carga su versión sin acceso a disco y readFile falla.
+const XLSX = createRequire(import.meta.url)("xlsx");
 
 const CONFIRMAR = process.argv.includes("--confirmar");
 const MANTO_FILE = process.env.MANTO_FILE;

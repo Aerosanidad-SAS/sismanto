@@ -23,7 +23,7 @@ export interface ServicioPorConfirmar {
  */
 export async function getServiciosPorConfirmar(vehicleId: string): Promise<ServicioPorConfirmar[]> {
   await requireRole([...ROLES_CONFIRMAN]);
-  if (!z.string().uuid().safeParse(vehicleId).success) return [];
+  if (!z.string().guid().safeParse(vehicleId).success) return [];
   const supabase = createClient() as any;
   const hoy = hoyBogota();
   const { data, error } = await supabase

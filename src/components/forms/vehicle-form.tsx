@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { vehicleSchema, type VehicleFormData } from "@/lib/validations";
+import { vehicleSchema, type VehicleFormData, type VehicleFormInput } from "@/lib/validations";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,7 +48,7 @@ export function VehicleForm({ centros, vehicle, onSuccess, onCancel }: VehicleFo
     setValue,
     watch,
     formState: { errors },
-  } = useForm<VehicleFormData>({
+  } = useForm<VehicleFormInput, unknown, VehicleFormData>({
     resolver: zodResolver(vehicleSchema),
     defaultValues: vehicle
       ? {

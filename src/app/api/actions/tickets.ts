@@ -126,7 +126,7 @@ export async function crearTicket(formData: FormData) {
   const aNombreDe = formData.get("solicitante_id");
   if (typeof aNombreDe === "string" && aNombreDe && aNombreDe !== user.id) {
     if (!puedeGestionarTickets(profile.role_codigo)) return { error: "Sin permisos para registrar a nombre de otra persona" };
-    if (!z.string().uuid().safeParse(aNombreDe).success) return { error: "Persona inválida" };
+    if (!z.string().guid().safeParse(aNombreDe).success) return { error: "Persona inválida" };
     const { data: nombre } = await createClient().rpc("nombre_solicitante_ticket", { p_user_id: aNombreDe });
     if (!nombre) return { error: "No se encontró a la persona seleccionada" };
     solicitanteId = aNombreDe;

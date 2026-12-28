@@ -67,7 +67,7 @@ async function novedadesAbiertasDe(supabase: any, vehicleId: string): Promise<No
   return ((data ?? []) as Fila[]).map((i) => ({ id: Number(i.id), descripcion: String(i.descripcion), fechaReporte: String(i.fecha_reporte) }));
 }
 
-const idSchema = z.string().uuid("Vehículo inválido");
+const idSchema = z.string().guid("Vehículo inválido");
 
 /** Estado del cierre de hoy del OVEM en un vehículo: km inicial, bloqueos, cierre ya hecho y siguiente conductor. */
 export async function getContextoCierre(vehicleId: string): Promise<ContextoCierre | { error: string }> {
@@ -166,7 +166,7 @@ export async function cerrarTurno(data: DatosCierreTurno) {
   const id = idSchema.safeParse(data?.vehicleId);
   if (!id.success) return { error: id.error.issues[0]?.message ?? "Vehículo inválido" };
   const vehicleId = id.data;
-  const entregadoA = data.entregadoA ? z.string().uuid().safeParse(data.entregadoA) : null;
+  const entregadoA = data.entregadoA ? z.string().guid().safeParse(data.entregadoA) : null;
   if (entregadoA && !entregadoA.success) return { error: "El conductor al que entregas no es válido." };
 
   const supabase = createClient() as any;

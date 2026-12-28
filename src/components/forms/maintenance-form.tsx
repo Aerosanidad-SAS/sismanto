@@ -10,6 +10,7 @@ import {
   maintenanceSchema,
   supplierSchema,
   type MaintenanceFormData,
+  type MaintenanceFormInput,
   type SupplierFormData,
 } from "@/lib/validations";
 import { Button } from "@/components/ui/button";
@@ -86,7 +87,7 @@ export function MaintenanceForm({
     setValue,
     watch,
     formState: { errors },
-  } = useForm<MaintenanceFormData>({
+  } = useForm<MaintenanceFormInput, unknown, MaintenanceFormData>({
     resolver: zodResolver(maintenanceSchema),
     defaultValues: {
       fecha: new Date(),

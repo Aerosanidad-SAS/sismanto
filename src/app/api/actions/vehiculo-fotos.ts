@@ -41,7 +41,7 @@ export async function subirFotoVehiculo(
   file: File
 ): Promise<{ error: string; success?: undefined } | { error?: undefined; success: true; ruta: string }> {
   await requireRole([...ROLES_FOTO_VEHICULO]);
-  const idParsed = z.string().uuid("ID de vehículo inválido").safeParse(vehicleId);
+  const idParsed = z.string().guid("ID de vehículo inválido").safeParse(vehicleId);
   if (!idParsed.success) return { error: "ID inválido" };
   if (!esLadoVehiculo(lado)) return { error: "Lado inválido" };
 

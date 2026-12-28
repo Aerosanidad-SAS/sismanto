@@ -8,29 +8,27 @@ import { errorDeDocumento, mensajeCelular, normalizarCelularColombia, normalizar
 
 // Schema de validación para mantenimiento
 export const maintenanceSchema = z.object({
-  vehicleId: z.string({ required_error: 'Selecciona un vehículo' }).uuid('Selecciona un vehículo'),
+  vehicleId: z.string({ error: 'Selecciona un vehículo' }).guid('Selecciona un vehículo'),
   // Se compara al validar, no al cargar el módulo: un `new Date()` en la definición se congelaba y rechazaba la fecha de hoy.
   fecha: z
-    .date({ required_error: 'Selecciona la fecha', invalid_type_error: 'Selecciona la fecha' })
+    .date({ error: 'Selecciona la fecha' })
     .refine((d) => d.getTime() <= Date.now(), 'No puede ser fecha futura'),
   kilometrajeActual: z
-    .number({ required_error: 'Ingresa el kilometraje', invalid_type_error: 'Ingresa el kilometraje' })
+    .number({ error: 'Ingresa el kilometraje' })
     .int('El kilometraje debe ser un número entero')
     .positive('Kilometraje debe ser positivo'),
-  tipo: z.enum(['PREVENTIVO', 'CORRECTIVO'], {
-    required_error: 'Debe seleccionar un tipo de mantenimiento',
-  }),
+  tipo: z.enum(['PREVENTIVO', 'CORRECTIVO'], { error: 'Debe seleccionar un tipo de mantenimiento' }),
   categoriaId: z
-    .number({ required_error: 'Debe seleccionar una categoría', invalid_type_error: 'Debe seleccionar una categoría' })
+    .number({ error: 'Debe seleccionar una categoría' })
     .int()
     .positive('Debe seleccionar una categoría'),
   descripcionTrabajo: z.string().min(10, 'Mínimo 10 caracteres'),
   proveedor: z.string().min(1, 'Requerido'),
   supplierId: z.number().int().optional(),
-  valor: z.number({ required_error: 'Ingresa el valor', invalid_type_error: 'Ingresa el valor' }).nonnegative('El valor no puede ser negativo'),
+  valor: z.number({ error: 'Ingresa el valor' }).nonnegative('El valor no puede ser negativo'),
   numeroFactura: z.string().optional(),
   tiempoFueraServicioHoras: z
-    .number({ invalid_type_error: 'Ingresa las horas (0 si no estuvo fuera de servicio)' })
+    .number({ error: 'Ingresa las horas (0 si no estuvo fuera de servicio)' })
     .nonnegative('Las horas no pueden ser negativas')
     .default(0),
   notasAdicionales: z.string().optional(),
@@ -40,11 +38,12 @@ export const maintenanceSchema = z.object({
 });
 
 export type MaintenanceFormData = z.infer<typeof maintenanceSchema>;
+export type MaintenanceFormInput = z.input<typeof maintenanceSchema>;
 
 // Schema de validación para incidente/novedad (severidad opcional si el reporter no la define; servidor usa MEDIA)
 export const incidentSchema = z
   .object({
-    vehicleId: z.string().uuid('ID de vehículo inválido'),
+    vehicleId: z.string().guid('ID de vehículo inválido'),
     descripcion: z.string().max(2000, 'Máximo 2000 caracteres'),
     severidad: z.enum(['BAJA', 'MEDIA', 'ALTA']).optional(),
     reportadoPor: z.string().min(3, 'Mínimo 3 caracteres'),
@@ -55,11 +54,12 @@ export const incidentSchema = z
   .superRefine((v, ctx) => {
     // Con un hallazgo crítico basta con el hallazgo: el detalle es opcional (en una emergencia no se bloquea el reporte).
     if (!v.hallazgoCritico && v.descripcion.length < 10) {
-      ctx.addIssue({ code: z.ZodIssueCode.too_small, minimum: 10, type: 'string', inclusive: true, message: 'Mínimo 10 caracteres', path: ['descripcion'] });
+      ctx.addIssue({ code: 'too_small', minimum: 10, origin: 'string', inclusive: true, message: 'Mínimo 10 caracteres', path: ['descripcion'] });
     }
   });
 
 export type IncidentFormData = z.infer<typeof incidentSchema>;
+export type IncidentFormInput = z.input<typeof incidentSchema>;
 
 export const updateIncidentPrioridadSchema = z.object({
   incidentId: z.number().int().positive(),
@@ -96,9 +96,10 @@ export const vehicleSchema = z.object({
 });
 
 export type VehicleFormData = z.infer<typeof vehicleSchema>;
+export type VehicleFormInput = z.input<typeof vehicleSchema>;
 
 export const vehicleGeneralSchema = z.object({
-  vehicleId: z.string().uuid("ID de vehículo inválido"),
+  vehicleId: z.string().guid("ID de vehículo inválido"),
   marca: z.string().optional(),
   modelo: z.string().optional(),
   linea: z.string().optional(),
@@ -115,7 +116,7 @@ export const vehicleGeneralSchema = z.object({
 export type VehicleGeneralFormData = z.infer<typeof vehicleGeneralSchema>;
 
 export const vehicleSpecsSchema = z.object({
-  vehicleId: z.string().uuid("ID de vehículo inválido"),
+  vehicleId: z.string().guid("ID de vehículo inválido"),
   tipo_llantas: z.string().min(1, 'Tipo de llantas es obligatorio'),
   aceite_usado: z.string().min(1, 'Aceite de motor es obligatorio'),
   ref_filtro_aceite: z.string().min(1, 'Filtro de aceite es obligatorio'),
@@ -155,7 +156,7 @@ export type SupplierFormData = z.infer<typeof supplierSchema>;
 // Schema para fuel log
 export const fuelLogSchema = z
   .object({
-    vehicleId: z.string().uuid(),
+    vehicleId: z.string().guid(),
     fecha: z.string(),
     kilometraje: z.number().int().nonnegative(),
     galones: z.number().positive("Los galones deben ser positivos"),
@@ -164,7 +165,7 @@ export const fuelLogSchema = z
   })
   .superRefine((row, ctx) => {
     if (Number.isNaN(Date.parse(String(row.fecha || "").trim()))) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Fecha inválida: "${row.fecha}"`, path: ["fecha"] });
+      ctx.addIssue({ code: "custom", message: `Fecha inválida: "${row.fecha}"`, path: ["fecha"] });
     }
   });
 
@@ -172,7 +173,7 @@ export type FuelLogFormData = z.infer<typeof fuelLogSchema>;
 
 // Schema de validación para registro de kilometraje
 export const mileageLogSchema = z.object({
-  vehicleId: z.string().uuid(),
+  vehicleId: z.string().guid(),
   fecha: z.date().max(new Date()),
   lecturaKilometraje: z.number().int().positive(),
 });
@@ -231,7 +232,7 @@ export const createUserAsAdminSchema = z.object({
 });
 
 export const updateUserAsAdminSchema = z.object({
-  userId: z.string().uuid("ID de usuario inválido"),
+  userId: z.string().guid("ID de usuario inválido"),
   nombreCompleto: z.string().trim().min(2, "Nombre demasiado corto").max(200),
   cedula: z.string().trim().min(4, "Documento inválido").max(20).optional().or(z.literal("")),
   ciudad: z.string().trim().max(100).optional().or(z.literal("")),
@@ -240,13 +241,13 @@ export const updateUserAsAdminSchema = z.object({
 });
 
 export const toggleUserActiveSchema = z.object({
-  userId: z.string().uuid("ID de usuario inválido"),
+  userId: z.string().guid("ID de usuario inválido"),
   activo: z.boolean(),
 });
 
 export const dailyCheckSchema = z.object({
-  userId: z.string().uuid("ID de usuario inválido"),
-  vehicleId: z.string().uuid("ID de vehículo inválido"),
+  userId: z.string().guid("ID de usuario inválido"),
+  vehicleId: z.string().guid("ID de vehículo inválido"),
   fecha: z.string().min(1, "Fecha requerida"),
   kilometrajeInicial: z
     .number()
@@ -281,14 +282,14 @@ const checklistResultItemSchema = z.object({
 
 /** Dotación e insumos verificados al recibir la ambulancia. */
 export const supplyCheckSchema = z.object({
-  vehicleId: z.string().uuid("ID de vehículo inválido"),
+  vehicleId: z.string().guid("ID de vehículo inválido"),
   observaciones: z.string().max(1000).optional(),
   items: z.array(checklistResultItemSchema).min(1, "No hay ítems de dotación para guardar"),
 });
 
 /** Tanqueo registrado por el OVEM desde el portal. */
 export const ovemFuelLogSchema = z.object({
-  vehicleId: z.string().uuid("Seleccione un vehículo"),
+  vehicleId: z.string().guid("Seleccione un vehículo"),
   fecha: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida")
@@ -306,7 +307,7 @@ export const ovemFuelLogSchema = z.object({
 /** Siniestro vial reportado por el OVEM. */
 export const roadAccidentSchema = z
   .object({
-    vehicleId: z.string().uuid("Seleccione un vehículo"),
+    vehicleId: z.string().guid("Seleccione un vehículo"),
     fechaHora: z.string().min(1, "Indique fecha y hora"),
     lugar: z.string().trim().min(5, "Indique dirección o punto de referencia"),
     descripcion: z.string().trim().min(10, "Mínimo 10 caracteres"),
@@ -335,16 +336,16 @@ export const roadAccidentSchema = z
   })
   .superRefine((row, ctx) => {
     if (Number.isNaN(Date.parse(row.fechaHora))) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Fecha y hora inválidas", path: ["fechaHora"] });
+      ctx.addIssue({ code: "custom", message: "Fecha y hora inválidas", path: ["fechaHora"] });
     } else if (Date.parse(row.fechaHora) > Date.now() + 5 * 60_000) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "La fecha no puede ser futura", path: ["fechaHora"] });
+      ctx.addIssue({ code: "custom", message: "La fecha no puede ser futura", path: ["fechaHora"] });
     }
     if (row.hayLesionados && !row.lesionadosDetalle) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Describa los lesionados", path: ["lesionadosDetalle"] });
+      ctx.addIssue({ code: "custom", message: "Describa los lesionados", path: ["lesionadosDetalle"] });
     }
     // Obligatorios de todo siniestro nuevo (migración 116) y sus excepciones con explicación escrita.
     for (const e of validarObligatoriosSiniestro(row)) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: e.message, path: [e.path] });
+      ctx.addIssue({ code: "custom", message: e.message, path: [e.path] });
     }
   });
 
@@ -352,22 +353,22 @@ export type RoadAccidentFormData = z.infer<typeof roadAccidentSchema>;
 
 
 export const updateKilometrajeOdometerSchema = z.object({
-  userId: z.string().uuid("ID de usuario inválido"),
-  vehicleId: z.string().uuid("ID de vehículo inválido"),
+  userId: z.string().guid("ID de usuario inválido"),
+  vehicleId: z.string().guid("ID de vehículo inválido"),
   fecha: z.string().min(1, "Fecha requerida"),
   kilometraje: z.number().int().nonnegative("Kilometraje inválido"),
 });
 
 export const toggleVehicleStatusSchema = z.object({
-  vehicleId: z.string().uuid("ID de vehículo inválido"),
+  vehicleId: z.string().guid("ID de vehículo inválido"),
   nuevoEstado: z.enum(["OPERATIVO", "FUERA_DE_SERVICIO"]),
 });
 
 export const ROLES_TRIPULACION = ["OVEM", "MEDICO", "AUXILIAR_ENFERMERIA"] as const;
 
 export const vehicleAssignmentSchema = z.object({
-  vehicleId: z.string().uuid("ID de vehículo inválido"),
-  userId: z.string().uuid("ID de usuario inválido"),
+  vehicleId: z.string().guid("ID de vehículo inválido"),
+  userId: z.string().guid("ID de usuario inválido"),
   rol: z.enum(ROLES_TRIPULACION).default("OVEM"),
   fechaInicio: parseableDateString,
   fechaFin: z.string().optional().nullable(),
@@ -379,7 +380,7 @@ export const metricasConsumoParamsSchema = z
   .object({
     fechaInicio: parseableDateString,
     fechaFin: parseableDateString,
-    vehicleId: z.string().uuid().optional(),
+    vehicleId: z.string().guid().optional(),
     centroId: z.number().int().positive().optional(),
   })
   .refine(
@@ -406,7 +407,7 @@ export const filaMantenimientoImportSchema = z
   })
   .superRefine((row, ctx) => {
     if (Number.isNaN(Date.parse(String(row.fecha || "").trim()))) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Fecha inválida: "${row.fecha}"`, path: ["fecha"] });
+      ctx.addIssue({ code: "custom", message: `Fecha inválida: "${row.fecha}"`, path: ["fecha"] });
     }
   });
 
@@ -422,7 +423,7 @@ export const filaCombustibleImportSchema = z
   })
   .superRefine((row, ctx) => {
     if (Number.isNaN(Date.parse(String(row.fecha || "").trim()))) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Fecha inválida: "${row.fecha}"`, path: ["fecha"] });
+      ctx.addIssue({ code: "custom", message: `Fecha inválida: "${row.fecha}"`, path: ["fecha"] });
     }
   });
 
@@ -435,11 +436,11 @@ function cleanImportString(v: unknown): string | undefined {
 /** Fila Excel/CSV vehículos (centro_codigo = operational_centers.codigo). */
 export const filaVehiculoImportSchema = z
   .object({
-    placa: z.unknown(),
+    placa: z.unknown().optional(),
     marca: z.unknown().optional(),
     modelo: z.unknown().optional(),
     linea: z.unknown().optional(),
-    centro_codigo: z.unknown(),
+    centro_codigo: z.unknown().optional(),
     tipo_combustible: z.unknown().optional(),
     tipo_llantas: z.unknown().optional(),
     tipo_bombillos: z.unknown().optional(),
@@ -483,21 +484,21 @@ export const filaVehiculoImportSchema = z
   .superRefine((row, ctx) => {
     if (row.placa.length < 5 || row.placa.length > 10) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "Placa debe tener entre 5 y 10 caracteres",
         path: ["placa"],
       });
     }
     if (!row.centro_codigo || row.centro_codigo.length < 1) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "centro_codigo es requerido (código del centro operativo)",
         path: ["centro_codigo"],
       });
     }
     if (row.vencimiento_soat && Number.isNaN(Date.parse(row.vencimiento_soat))) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: `Fecha inválida: "${row.vencimiento_soat}"`,
         path: ["vencimiento_soat"],
       });
@@ -507,7 +508,7 @@ export const filaVehiculoImportSchema = z
       Number.isNaN(Date.parse(row.vencimiento_tecnicomecanica))
     ) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: `Fecha inválida: "${row.vencimiento_tecnicomecanica}"`,
         path: ["vencimiento_tecnicomecanica"],
       });
@@ -516,15 +517,15 @@ export const filaVehiculoImportSchema = z
 
 export type FilaVehiculoImport = z.output<typeof filaVehiculoImportSchema>;
 
-/** Fila Excel/CSV proveedores */
+/** Fila Excel/CSV proveedores. Todo opcional: en zod 4 una columna ausente fallaría antes de llegar al mensaje propio. */
 export const filaProveedorImportSchema = z
   .object({
-    nombre:    z.unknown(),
+    nombre:    z.unknown().optional(),
     nit:       z.unknown().optional(),
-    telefono:  z.unknown(),
-    ciudad:    z.unknown(),
-    servicio:  z.unknown(),
-    direccion: z.unknown(),
+    telefono:  z.unknown().optional(),
+    ciudad:    z.unknown().optional(),
+    servicio:  z.unknown().optional(),
+    direccion: z.unknown().optional(),
     contacto:  z.unknown().optional(),
   })
   .transform((raw) => ({
@@ -537,11 +538,11 @@ export const filaProveedorImportSchema = z
     contacto:  cleanImportString(raw.contacto),
   }))
   .superRefine((row, ctx) => {
-    if (row.nombre.length < 3)    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Nombre debe tener al menos 3 caracteres", path: ["nombre"] });
-    if (!row.telefono)            ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Teléfono requerido",  path: ["telefono"] });
-    if (!row.ciudad)              ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Ciudad requerida",    path: ["ciudad"] });
-    if (row.servicio.length < 3)  ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Servicio requerido (mínimo 3 caracteres)", path: ["servicio"] });
-    if (row.direccion.length < 5) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Dirección requerida (mínimo 5 caracteres)", path: ["direccion"] });
+    if (row.nombre.length < 3)    ctx.addIssue({ code: "custom", message: "Nombre debe tener al menos 3 caracteres", path: ["nombre"] });
+    if (!row.telefono)            ctx.addIssue({ code: "custom", message: "Teléfono requerido",  path: ["telefono"] });
+    if (!row.ciudad)              ctx.addIssue({ code: "custom", message: "Ciudad requerida",    path: ["ciudad"] });
+    if (row.servicio.length < 3)  ctx.addIssue({ code: "custom", message: "Servicio requerido (mínimo 3 caracteres)", path: ["servicio"] });
+    if (row.direccion.length < 5) ctx.addIssue({ code: "custom", message: "Dirección requerida (mínimo 5 caracteres)", path: ["direccion"] });
   });
 
 export type FilaProveedorImport = z.output<typeof filaProveedorImportSchema>;
@@ -613,7 +614,7 @@ export const patientFieldsSchema = z.object({
     .trim()
     .min(1, "Escribe el número de documento")
     .max(25, "El documento es demasiado largo"),
-  tipo_documento: z.enum(TIPOS_DOCUMENTO, { errorMap: () => ({ message: "Selecciona un tipo de documento válido" }) }),
+  tipo_documento: z.enum(TIPOS_DOCUMENTO, { error: "Selecciona un tipo de documento válido" }),
   nombre1: z.string().trim().min(2, "Nombre requerido").max(60),
   nombre2: optStr,
   apellido1: z.string().trim().min(2, "Apellido requerido").max(60),
@@ -645,14 +646,14 @@ type CamposPaciente = z.output<typeof patientFieldsSchema>;
 function refinarPaciente(p: CamposPaciente, ctx: z.RefinementCtx, guardado?: PacienteGuardado) {
   const documentoIgual = guardado !== undefined && p.cedula === guardado.cedula.trim();
   const errorDoc = documentoIgual ? null : errorDeDocumento(p.tipo_documento, p.cedula);
-  if (errorDoc) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["cedula"], message: errorDoc });
+  if (errorDoc) ctx.addIssue({ code: "custom", path: ["cedula"], message: errorDoc });
   const celularIgual = guardado !== undefined && (p.celular ?? "") === (guardado.celular ?? "").trim();
   if (!celularIgual && p.celular && normalizarCelularColombia(p.celular) === null) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["celular"], message: mensajeCelular() });
+    ctx.addIssue({ code: "custom", path: ["celular"], message: mensajeCelular() });
   }
   // En la edición el apellido solo se exige completo si la persona lo cambió: los históricos traen «—» o «0».
   if (guardado !== undefined && p.apellido1.length < 2 && p.apellido1 !== guardado.apellido1.trim()) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["apellido1"], message: "Apellido requerido" });
+    ctx.addIssue({ code: "custom", path: ["apellido1"], message: "Apellido requerido" });
   }
 }
 
@@ -762,13 +763,13 @@ export const METODO_PAGO_OPCIONES = [
 // libre medico/auxiliar/ovem de abajo (ver migración 050). Un servicio
 // puede tener médico_user_id sin vehicle_id/ovem_user_id: prestador
 // externo con su propio vehículo (típico de Medicina Domiciliaria).
-const optUuid = z.string().uuid().optional().or(z.literal("")).transform((v) => (v ? v : undefined));
+const optUuid = z.string().guid().optional().or(z.literal("")).transform((v) => (v ? v : undefined));
 
 export const medicalServiceSchema = z.object({
   patient_id: z.number().int().positive().optional(),
   nombre_completo: z.string().trim().min(3, "Nombre del paciente requerido").max(200),
   tipo_servicio: z.string().trim().min(2, "Tipo de servicio requerido").max(60),
-  vehicle_id: z.string().uuid().optional().or(z.literal("")).transform((v) => (v ? v : undefined)),
+  vehicle_id: z.string().guid().optional().or(z.literal("")).transform((v) => (v ? v : undefined)),
   ovem_user_id: optUuid,
   medico_user_id: optUuid,
   auxiliar_user_id: optUuid,
@@ -984,7 +985,7 @@ export const ticketSchema = z.object({
   sede: z.string().trim().min(1, "Selecciona la sede").max(100),
   area: z.string().trim().min(1, "Selecciona el área que solicita el soporte").max(100),
   categoria: z.string().trim().min(1, "Selecciona la categoría").max(100),
-  prioridad: z.enum(TICKET_PRIORIDADES, { errorMap: () => ({ message: "Selecciona la prioridad" }) }),
+  prioridad: z.enum(TICKET_PRIORIDADES, { error: "Selecciona la prioridad" }),
   celular: z
     .string()
     .trim()
@@ -1034,7 +1035,7 @@ export const ticketCatalogoTipoSchema = z.enum(["sedes", "areas", "categorias"])
 const textoOpc = (max: number) =>
   z.string().trim().max(max, `Máximo ${max} caracteres`).optional().transform((v) => (v ? v : undefined));
 const textoReq = (max: number, msg: string) => z.string().trim().min(1, msg).max(max, `Máximo ${max} caracteres`);
-const codigo = (min: number, max: number, msg: string) => z.coerce.number({ invalid_type_error: msg }).int(msg).min(min, msg).max(max, msg);
+const codigo = (min: number, max: number, msg: string) => z.coerce.number({ error: msg }).int(msg).min(min, msg).max(max, msg);
 const vacioAUndefined = z.literal("").transform(() => undefined);
 
 export const captacionSchema = z
@@ -1044,7 +1045,7 @@ export const captacionSchema = z
     aeropuerto_atencion: textoReq(150, "Selecciona el aeropuerto de atención"),
     paciente_id: z.coerce.number().int().positive().optional().or(vacioAUndefined),
     tipo_identificacion: z.enum(["CC", "RC", "TI", "CE", "PA", "MS", "AS", "CD", "NV"], {
-      errorMap: () => ({ message: "Selecciona el tipo de identificación" }),
+      error: "Selecciona el tipo de identificación",
     }),
     numero_identificacion: textoReq(18, "El número de identificación es obligatorio"),
     primer_nombre: textoReq(30, "El primer nombre es obligatorio"),
@@ -1052,7 +1053,7 @@ export const captacionSchema = z
     primer_apellido: textoReq(30, "El primer apellido es obligatorio"),
     segundo_apellido: textoOpc(30),
     fecha_nacimiento: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha de nacimiento inválida").optional().or(vacioAUndefined),
-    sexo: z.enum(["F", "M"], { errorMap: () => ({ message: "Selecciona el sexo" }) }),
+    sexo: z.enum(["F", "M"], { error: "Selecciona el sexo" }),
     nacionalidad: textoReq(35, "La nacionalidad es obligatoria"),
     pais_residencia: textoReq(80, "Selecciona el país de residencia"),
     pais_procedencia: textoReq(80, "Selecciona el país de procedencia"),
@@ -1095,7 +1096,7 @@ export const captacionSchema = z
     medico_atendio: textoReq(100, "Indica el médico que atendió"),
   })
   .superRefine((d, ctx) => {
-    const falta = (path: string, message: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, path: [path], message });
+    const falta = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
     if (d.remision && !d.ips_receptora) falta("ips_receptora", "Selecciona la IPS receptora (999 si es desconocida)");
     if (d.recibio_medicamentos && !d.medicamento) falta("medicamento", "Indica el nombre del medicamento");
     if (d.recibio_medicamentos && d.evento_adverso_medicamento === undefined) falta("evento_adverso_medicamento", "Indica si hubo evento adverso");

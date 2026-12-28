@@ -92,7 +92,7 @@ export async function crearProcedimientosExternos(datos: CaptacionProcedimientos
 
 /** Eliminar = desactivar todas las líneas del lote (como la captación completa). Solo ADMIN. */
 export async function eliminarProcedimientosExternos(lote: string) {
-  const loteOk = z.string().uuid().safeParse(lote);
+  const loteOk = z.string().guid().safeParse(lote);
   const profile = await getProfile();
   if (!loteOk.success) return { error: "Registro inválido" };
   if (!profile || !puedeAdministrarCaptacion(profile.role_codigo)) return { error: "Solo un Administrador puede eliminar estos registros" };
