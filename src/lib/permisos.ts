@@ -4,6 +4,9 @@ import { MENU, NAV_GROUPS, claveDeRuta, tienePestanas, type EntradaConPestanas, 
 // Qué rutas del menú ve cada quien: las que su rol tiene con el permiso menu.<clave> (migración 172, Usuarios y
 // permisos). Esto ordena la interfaz; las páginas verifican el mismo permiso con requirePermiso y la base aplica su RLS.
 
+/** Solo el rol ADMIN los tiene; la base lo impone (trigger rol_permisos_guardia, migración 172). */
+export const PERMISOS_SOLO_ADMIN: readonly string[] = ["usuarios.gestionar_permisos", "menu.admin_permisos"];
+
 export const MODULOS: readonly NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 
 /** Rutas del menú que quedan fuera para quien tiene estos permisos. */

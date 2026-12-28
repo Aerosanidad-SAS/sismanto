@@ -1,5 +1,6 @@
 "use server";
 
+import { PERMISOS_SOLO_ADMIN } from "@/lib/permisos";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -78,7 +79,8 @@ export async function crearRol(datos: z.input<typeof crearSchema>): Promise<{ id
   if (error) return { error: error.code === "23505" ? `Ya existe un rol con el código ${codigo}` : error.message };
   if (copiarDe) {
     const { data: origen, error: eLeer } = await s.from("rol_permisos").select("permiso_codigo").eq("role_id", copiarDe);
-    const filas = (origen ?? []).map((f: any) => ({ role_id: rol.id, permiso_codigo: f.permiso_codigo }));
+    const filas = (origen ?? []).filter((f: any) => !PERMISOS_SOLO_ADMIN.includes(f.permiso_codigo))
+      .map((f: any) => ({ role_id: rol.id, permiso_codigo: f.permiso_codigo }));
     const eCopia = eLeer ?? (filas.length ? (await s.from("rol_permisos").insert(filas)).error : null);
     if (eCopia) return { error: `El rol quedó creado, pero no se copiaron sus permisos: ${eCopia.message}` };
   }
@@ -107,6 +109,7 @@ export async function guardarPermisosRol(roleId: number, codigos: string[]): Pro
   const antes = new Set<string>((actuales ?? []).map((f: any) => f.permiso_codigo));
   const despues = new Set(parsed.data.codigos);
   const agregar = [...despues].filter((c) => !antes.has(c));
+  if (agregar.some((c) => PERMISOS_SOLO_ADMIN.includes(c))) return { error: "Gestionar roles y permisos es solo del rol ADMIN" };
   const quitar = [...antes].filter((c) => !despues.has(c));
   if (agregar.length) {
     const { error } = await s.from("rol_permisos").insert(agregar.map((c) => ({ role_id: roleId, permiso_codigo: c })));

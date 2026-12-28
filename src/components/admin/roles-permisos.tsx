@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toaster";
+import { PERMISOS_SOLO_ADMIN } from "@/lib/permisos";
 import {
   crearRol, eliminarRol, getUsuariosDeRol, guardarPermisosRol, moverUsuarios,
   type PermisoFila, type RolFila, type UsuarioDeRol,
@@ -58,12 +59,13 @@ export function RolesPermisos({ roles, permisos, otorgados, miRolId }: Props) {
     const q = buscar.trim().toLowerCase();
     const m = new Map<string, PermisoFila[]>();
     for (const p of permisos) {
+      if (rol?.codigo !== "ADMIN" && PERMISOS_SOLO_ADMIN.includes(p.codigo)) continue; // no se pueden otorgar a otro rol
       if (q && !`${p.descripcion} ${NOMBRE_MODULO[p.modulo] ?? p.modulo}`.toLowerCase().includes(q)) continue;
       const k = p.codigo.startsWith("menu.") ? "menu" : p.modulo;
       m.set(k, [...(m.get(k) ?? []), p]);
     }
     return [...m.entries()].sort(([a], [b]) => (a === "menu" ? -1 : b === "menu" ? 1 : (NOMBRE_MODULO[a] ?? a).localeCompare(NOMBRE_MODULO[b] ?? b)));
-  }, [permisos, buscar]);
+  }, [permisos, buscar, rol?.codigo]);
 
   async function elegirRol(id: number) {
     if (cambios && !(await confirm({ title: "Hay cambios sin guardar", description: "Si cambias de rol se pierden.", confirmLabel: "Descartar" }))) return;

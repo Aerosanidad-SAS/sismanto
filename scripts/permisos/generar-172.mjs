@@ -185,12 +185,21 @@ BEGIN
      AND EXISTS (SELECT 1 FROM roles WHERE id = OLD.role_id) THEN
     RAISE EXCEPTION 'El rol ADMIN no puede perder el permiso de gestionar permisos';
   END IF;
+  -- Gestionar roles y permisos es solo de ADMIN: quien lo tuviera podría armarse un rol con todo y dárselo a otro.
+  IF TG_OP = 'INSERT' AND NEW.permiso_codigo IN ('usuarios.gestionar_permisos', 'menu.admin_permisos')
+     AND v_rol_codigo IS DISTINCT FROM 'ADMIN' THEN
+    RAISE EXCEPTION 'Gestionar roles y permisos es solo del rol ADMIN';
+  END IF;
   IF auth.uid() IS NOT NULL
      AND v_fila.role_id = (SELECT role_id FROM user_profiles WHERE user_id = auth.uid() AND activo LIMIT 1) THEN
     RAISE EXCEPTION 'No puedes cambiar los permisos de tu propio rol';
   END IF;
   RETURN v_fila;
 END $$;
+
+-- Si alguna vez se otorgó a otro rol, se quita (la regla del trigger es la de arriba).
+DELETE FROM rol_permisos rp USING roles r
+WHERE rp.role_id = r.id AND r.codigo <> 'ADMIN' AND rp.permiso_codigo IN ('usuarios.gestionar_permisos', 'menu.admin_permisos');
 
 CREATE OR REPLACE FUNCTION user_profiles_guardia_turno()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
