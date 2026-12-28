@@ -12,6 +12,7 @@ import {
   type VehicleGeneralFormData,
 } from "@/lib/validations";
 import { z } from "zod";
+import { revisarCambioPlaca } from "@/lib/vehiculo-placa";
 import { requireRole } from "@/app/api/actions/auth";
 import { centroVisible } from "@/lib/auth-utils";
 import { errorSiVehiculoDeOtroCentro } from "@/lib/vehiculo-centro";
@@ -139,7 +140,7 @@ export async function crearVehiculo(formData: VehicleFormData) {
   return { success: true, vehicleId: (nuevo as { id: string } | null)?.id ?? null };
 }
 
-export async function actualizarVehiculo(id: string, formData: VehicleFormData) {
+export async function actualizarVehiculo(id: string, formData: VehicleFormData, motivoPlaca?: string) {
   const profile = await requireRole(["ADMIN", "ANALISTA", "REGULACION"]);
   const idParsed = z.string().uuid("ID de vehículo inválido").safeParse(id);
   if (!idParsed.success) return { error: idParsed.error.issues[0]?.message ?? "Datos inválidos" };
@@ -157,6 +158,16 @@ export async function actualizarVehiculo(id: string, formData: VehicleFormData) 
     return { error: "No puedes cambiar el centro operativo de un vehículo." };
   }
 
+  const { data: actual } = await supabase.from("vehicles").select("placa").eq("id", idParsed.data).single();
+  if (!actual) return { error: "Vehículo no encontrado" };
+  const placaActual = (actual as { placa: string }).placa;
+  const cambio = revisarCambioPlaca(placaActual, fd.placa, profile.role_codigo === "ADMIN", motivoPlaca);
+  if ("error" in cambio) return { error: cambio.error };
+  if (cambio.cambia) {
+    const { data: otro } = await supabase.from("vehicles").select("id").eq("placa", cambio.nueva).neq("id", idParsed.data).maybeSingle();
+    if (otro) return { error: `Ya existe otro vehículo con la placa ${cambio.nueva}.` };
+  }
+
   const { data: centro } = await supabase
     .from("operational_centers")
     .select("codigo")
@@ -166,7 +177,8 @@ export async function actualizarVehiculo(id: string, formData: VehicleFormData) 
   const { error } = await supabase
     .from("vehicles")
     .update({
-      placa: fd.placa.toUpperCase(),
+      // Antes el servidor aceptaba cualquier placa que llegara; ahora solo cambia con la regla de revisarCambioPlaca.
+      placa: cambio.cambia ? cambio.nueva : placaActual,
       marca: fd.marca || null,
       modelo: fd.modelo || null,
       linea: fd.linea || null,
@@ -201,7 +213,27 @@ export async function actualizarVehiculo(id: string, formData: VehicleFormData) 
     })
     .eq("id", idParsed.data);
 
-  if (error) return { error: error.message };
+  if (error) {
+    if (error.code === "23505") return { error: `Ya existe otro vehículo con la placa ${fd.placa.toUpperCase()}.` };
+    return { error: error.message };
+  }
+  if (cambio.cambia) {
+    // Los ítems del plan que aplican a una sola placa la guardan como texto: se mueven con ella.
+    const { error: errPlan } = await (supabase as any)
+      .from("maintenance_plan_items")
+      .update({ aplica_a: cambio.nueva })
+      .eq("aplica_a", cambio.anterior);
+    await auditar(
+      "MODIFICAR",
+      "vehiculos",
+      idParsed.data,
+      `Placa corregida de ${cambio.anterior} a ${cambio.nueva}. Motivo: ${motivoPlaca!.trim()}`
+    );
+    if (errPlan) {
+      console.error("[vehiculos] no se movieron los ítems del plan de la placa anterior:", errPlan.code, errPlan.message);
+      return { error: `La placa quedó corregida, pero los ítems del plan de mantenimiento que decían ${cambio.anterior} no se actualizaron. Avisa a soporte.` };
+    }
+  }
   await auditar("MODIFICAR", "vehiculos", idParsed.data, "Vehículo actualizado");
   revalidatePath("/configuracion");
   revalidatePath("/vehiculos");

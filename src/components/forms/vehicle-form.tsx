@@ -33,9 +33,12 @@ interface VehicleFormProps {
   vehicle?: Vehicle & { operational_centers?: { id: number; nombre: string; codigo: string } | null };
   onSuccess?: () => void;
   onCancel?: () => void;
+  /** ADMIN: puede corregir la placa de un vehículo existente, con motivo. */
+  puedeCorregirPlaca?: boolean;
 }
 
-export function VehicleForm({ centros, vehicle, onSuccess, onCancel }: VehicleFormProps) {
+export function VehicleForm({ centros, vehicle, onSuccess, onCancel, puedeCorregirPlaca = false }: VehicleFormProps) {
+  const [motivoPlaca, setMotivoPlaca] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** Fotos elegidas al crear (el vehículo todavía no tiene id para subirlas); se suben justo después de crearlo. */
@@ -112,13 +115,14 @@ export function VehicleForm({ centros, vehicle, onSuccess, onCancel }: VehicleFo
   const tipoPlan = watch("tipo_plan");
   const tipoRefrigerante = watch("tipo_refrigerante");
   const aceiteUsado = watch("aceite_usado");
+  const cambiaPlaca = isEditing && (watch("placa") ?? "").trim().toUpperCase() !== vehicle!.placa;
 
   const onSubmit = async (data: VehicleFormData) => {
     setIsSubmitting(true);
     setError(null);
     try {
       const result = isEditing
-        ? await actualizarVehiculo(vehicle!.id, data)
+        ? await actualizarVehiculo(vehicle!.id, data, motivoPlaca)
         : await crearVehiculo(data);
       if (result.error) {
         setError(result.error);
@@ -169,10 +173,29 @@ export function VehicleForm({ centros, vehicle, onSuccess, onCancel }: VehicleFo
               {...register("placa")}
               className="mt-1 uppercase"
               placeholder="ABC123"
-              disabled={isEditing}
+              readOnly={isEditing && !puedeCorregirPlaca}
             />
             {errors.placa && (
               <p className="text-xs text-red-600 mt-1">{errors.placa.message}</p>
+            )}
+            {isEditing && !puedeCorregirPlaca && (
+              <p className="text-xs text-muted-foreground mt-1">Solo un administrador puede corregir la placa.</p>
+            )}
+            {cambiaPlaca && (
+              <div className="mt-2">
+                <Label htmlFor="motivo-placa">Motivo de la corrección *</Label>
+                <Textarea
+                  id="motivo-placa"
+                  value={motivoPlaca}
+                  onChange={(e) => setMotivoPlaca(e.target.value)}
+                  className="mt-1"
+                  rows={2}
+                  placeholder="Ej.: se digitó mal al crearlo; la tarjeta de propiedad dice…"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  El historial sigue con el vehículo. Queda en la bitácora con la placa anterior.
+                </p>
+              </div>
             )}
           </div>
           <div>

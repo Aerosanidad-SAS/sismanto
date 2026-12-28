@@ -44,9 +44,11 @@ import type { OperationalCenter, Vehicle } from "@/types";
 interface VehiculosTabProps {
   vehicles: any[];
   centros: OperationalCenter[];
+  /** Solo el ADMIN corrige la placa de un vehículo existente. */
+  esAdmin?: boolean;
 }
 
-export function VehiculosTab({ vehicles, centros }: VehiculosTabProps) {
+export function VehiculosTab({ vehicles, centros, esAdmin = false }: VehiculosTabProps) {
   const router = useRouter();
   const [openDialog, setOpenDialog] = useState<"new" | string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -171,6 +173,7 @@ export function VehiculosTab({ vehicles, centros }: VehiculosTabProps) {
                           <VehicleForm
                             centros={centros}
                             vehicle={v}
+                            puedeCorregirPlaca={esAdmin}
                             onSuccess={handleSuccess}
                             onCancel={() => setOpenDialog(null)}
                           />
