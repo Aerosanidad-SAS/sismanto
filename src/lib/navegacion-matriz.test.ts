@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 import type { UserRole } from "@/lib/auth-utils";
 import { CHAT_IA, MENU, NAV_GROUPS, rolesDeRuta, tienePestanas } from "./navegacion";
-import { entradaDePestana, moduloDeRuta, rutasVisibles } from "./permisos";
+import { entradaDePestana, moduloDeRuta, ocultosDeRol, rutasVisibles } from "./permisos";
 
 // Roles por ruta del menú ANTES de la reorganización del 2026-12-28 (commit 509a1ea). La reorganización solo cambia el
 // lugar de cada pantalla: si una ruta gana o pierde un rol aquí, es un cambio de permisos y no se cuela por el menú.
@@ -67,7 +67,7 @@ test("cada rol ve en el menú las mismas rutas que antes; el Chat IA pasa al bot
   const roles = new Set(Object.values(ROLES_HOY).flat());
   for (const rol of roles) {
     const antes = Object.entries(ROLES_HOY).filter(([, r]) => r.includes(rol)).map(([h]) => h).filter((h) => h !== CHAT_IA.href);
-    const despues = MENU.flatMap((g) => g.entries).flatMap((e) => rutasVisibles(e, rol, []).map((i) => i.href));
+    const despues = MENU.flatMap((g) => g.entries).flatMap((e) => rutasVisibles(e, ocultosDeRol(rol)).map((i) => i.href));
     assert.deepEqual(ordenar(despues), ordenar(antes), rol);
   }
   assert.equal(MENU.flatMap((g) => g.entries).some((e) => !tienePestanas(e) && e.href === CHAT_IA.href), false);
@@ -75,12 +75,12 @@ test("cada rol ve en el menú las mismas rutas que antes; el Chat IA pasa al bot
 
 test("casos mixtos: la entrada lleva a la primera pestaña que el rol abre", () => {
   const entrada = (n: string) => MENU.flatMap((g) => g.entries).find((e) => e.name === n)!;
-  assert.deepEqual(rutasVisibles(entrada("KPIs de flota"), "COORDINACION", []).map((i) => i.href), ["/ai-insights"]);
-  assert.deepEqual(rutasVisibles(entrada("Captación aeroportuaria"), "VISTA", []).map((i) => i.href), ["/aerolineas", "/aeropuertos"]);
-  assert.deepEqual(rutasVisibles(entrada("Usuarios y permisos"), "ANALISTA", []).map((i) => i.href), ["/admin/usuarios"]);
-  assert.deepEqual(rutasVisibles(entrada("Sistema"), "ANALISTA", []), []);
-  // Una pestaña oculta desde Administración → Permisos sale de la barra y del destino de la entrada.
-  assert.deepEqual(rutasVisibles(entrada("KPIs de flota"), "GERENCIAL", ["/kpis"]).map((i) => i.href), ["/ai-insights"]);
+  assert.deepEqual(rutasVisibles(entrada("KPIs de flota"), ocultosDeRol("COORDINACION")).map((i) => i.href), ["/ai-insights"]);
+  assert.deepEqual(rutasVisibles(entrada("Captación aeroportuaria"), ocultosDeRol("VISTA")).map((i) => i.href), ["/aerolineas", "/aeropuertos"]);
+  assert.deepEqual(rutasVisibles(entrada("Usuarios y permisos"), ocultosDeRol("ANALISTA")).map((i) => i.href), ["/admin/usuarios"]);
+  assert.deepEqual(rutasVisibles(entrada("Sistema"), ocultosDeRol("ANALISTA")), []);
+  // Una pestaña sin su permiso menu.* (Usuarios y permisos) sale de la barra y del destino de la entrada.
+  assert.deepEqual(rutasVisibles(entrada("KPIs de flota"), [...ocultosDeRol("GERENCIAL"), "/kpis"]).map((i) => i.href), ["/ai-insights"]);
 });
 
 test("la pestaña activa sale de la URL y la configuración de soporte es de Sistema, no de Soporte técnico", () => {

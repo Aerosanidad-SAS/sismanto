@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@/lib/supabase/server";
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import {
   toolGetNovedades,
   toolGetVehiculos,
@@ -11,7 +11,6 @@ import {
 import { checkBudget, logUsage } from "@/lib/ai-presupuesto";
 import { crearMantenimiento } from "@/app/api/actions/mantenimientos";
 import { errorDeHerramienta } from "@/lib/ai-chat-herramientas";
-import { rolesDeRuta } from "@/lib/navegacion";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -134,8 +133,8 @@ export async function POST(req: NextRequest) {
   // perfil activo. Antes se pedía la columna inexistente user_profiles.role_codigo y toda petición daba 403.
   const profile = await getProfile();
 
-  // Mismos roles que el botón flotante y /ai-chat (CHAT_IA en navegacion.ts): ADMIN, GERENCIAL y ANALISTA.
-  if (!profile || !rolesDeRuta("/ai-chat").includes(profile.role_codigo)) {
+  // Mismo permiso que el botón flotante y /ai-chat (menu.ai_chat, migración 172).
+  if (!profile || !(await getMisPermisos()).includes("menu.ai_chat")) {
     return NextResponse.json({ error: "Sin permisos para el chat IA" }, { status: 403 });
   }
 

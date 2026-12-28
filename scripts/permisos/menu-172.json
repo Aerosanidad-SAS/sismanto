@@ -1,0 +1,567 @@
+[
+  {
+    "codigo": "menu.dashboard",
+    "href": "/",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Dashboard",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "COORDINACION",
+      "GERENCIAL",
+      "MANTENIMIENTO"
+    ]
+  },
+  {
+    "codigo": "menu.ovem",
+    "href": "/ovem",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Portal OVEM",
+    "roles": [
+      "ADMIN",
+      "OVEM"
+    ]
+  },
+  {
+    "codigo": "menu.regulacion",
+    "href": "/regulacion",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Operación médica → Sala de control",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "REGULACION"
+    ]
+  },
+  {
+    "codigo": "menu.servicios",
+    "href": "/servicios",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Operación médica → Servicios",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "AUXILIAR_ENFERMERIA",
+      "COORDINACION",
+      "MEDICO",
+      "REGULACION",
+      "VISTA"
+    ]
+  },
+  {
+    "codigo": "menu.cotizaciones",
+    "href": "/cotizaciones",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Operación médica → Cotizador de rutas",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "REGULACION"
+    ]
+  },
+  {
+    "codigo": "menu.proveedores",
+    "href": "/proveedores",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Operación médica → Prestadores de salud",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "REGULACION"
+    ]
+  },
+  {
+    "codigo": "menu.captacion",
+    "href": "/captacion",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Captación aeroportuaria → Captaciones",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "AUXILIAR_ENFERMERIA",
+      "COORDINACION",
+      "MEDICO",
+      "REGULACION"
+    ]
+  },
+  {
+    "codigo": "menu.captacion_procedimientos",
+    "href": "/captacion/procedimientos",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Captación aeroportuaria → Procedimientos y ambulancias externas",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "AUXILIAR_ENFERMERIA",
+      "COORDINACION",
+      "MEDICO",
+      "REGULACION"
+    ]
+  },
+  {
+    "codigo": "menu.aerolineas",
+    "href": "/aerolineas",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Captación aeroportuaria → Aerolíneas",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "MEDICO",
+      "VISTA"
+    ]
+  },
+  {
+    "codigo": "menu.aeropuertos",
+    "href": "/aeropuertos",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Captación aeroportuaria → Aeropuertos",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "MEDICO",
+      "VISTA"
+    ]
+  },
+  {
+    "codigo": "menu.pacientes",
+    "href": "/pacientes",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Pacientes → Pacientes",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "AUXILIAR_ENFERMERIA",
+      "COORDINACION",
+      "MEDICO",
+      "REGULACION",
+      "VISTA"
+    ]
+  },
+  {
+    "codigo": "menu.valoraciones",
+    "href": "/valoraciones",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Pacientes → Valoraciones",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "MEDICO",
+      "VISTA"
+    ]
+  },
+  {
+    "codigo": "menu.vehiculos",
+    "href": "/vehiculos",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Flota y equipos → Vehículos",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "MANTENIMIENTO",
+      "REGULACION"
+    ]
+  },
+  {
+    "codigo": "menu.novedades",
+    "href": "/novedades",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Flota y equipos → Novedades",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "MANTENIMIENTO",
+      "REGULACION"
+    ]
+  },
+  {
+    "codigo": "menu.proximos_mantenimientos",
+    "href": "/proximos-mantenimientos",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Flota y equipos → Plan preventivo",
+    "roles": [
+      "ADMIN",
+      "COORDINACION",
+      "MANTENIMIENTO",
+      "REGULACION"
+    ]
+  },
+  {
+    "codigo": "menu.mantenimientos",
+    "href": "/mantenimientos",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Flota y equipos → Mantenimientos",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "MANTENIMIENTO"
+    ]
+  },
+  {
+    "codigo": "menu.combustible",
+    "href": "/combustible",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Flota y equipos → Combustible",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "GERENCIAL"
+    ]
+  },
+  {
+    "codigo": "menu.equipos",
+    "href": "/equipos",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Flota y equipos → Equipos biomédicos",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "MANTENIMIENTO",
+      "VISTA"
+    ]
+  },
+  {
+    "codigo": "menu.inventario",
+    "href": "/inventario",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Farmacia → Inventario",
+    "roles": [
+      "ADMIN",
+      "AUXILIAR_ENFERMERIA",
+      "FARMACIA",
+      "MEDICO"
+    ]
+  },
+  {
+    "codigo": "menu.farmacia",
+    "href": "/farmacia",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Farmacia → Tablero de la regente",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "FARMACIA",
+      "GERENCIAL"
+    ]
+  },
+  {
+    "codigo": "menu.clientes",
+    "href": "/clientes",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Clientes y comunicaciones → Clientes",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "REGULACION"
+    ]
+  },
+  {
+    "codigo": "menu.comunicaciones",
+    "href": "/comunicaciones",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Clientes y comunicaciones → Campañas WhatsApp",
+    "roles": [
+      "ADMIN",
+      "ANALISTA"
+    ]
+  },
+  {
+    "codigo": "menu.kpis",
+    "href": "/kpis",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Indicadores → KPIs",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "GERENCIAL"
+    ]
+  },
+  {
+    "codigo": "menu.ai_insights",
+    "href": "/ai-insights",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Indicadores → AI Insights",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "COORDINACION",
+      "GERENCIAL"
+    ]
+  },
+  {
+    "codigo": "menu.estadisticas",
+    "href": "/estadisticas",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Indicadores → Estadísticas de servicios",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "COORDINACION",
+      "GERENCIAL"
+    ]
+  },
+  {
+    "codigo": "menu.capacitaciones",
+    "href": "/capacitaciones",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Capacitaciones → Capacitaciones",
+    "roles": [
+      "ADMIN",
+      "COORDINACION",
+      "OVEM"
+    ]
+  },
+  {
+    "codigo": "menu.soporte",
+    "href": "/soporte",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Soporte TI → Soporte técnico",
+    "roles": [
+      "ADMIN",
+      "AEROPUERTO",
+      "ANALISTA",
+      "AUXILIAR_ENFERMERIA",
+      "COORDINACION",
+      "FARMACIA",
+      "GERENCIAL",
+      "MANTENIMIENTO",
+      "MEDICO",
+      "OVEM",
+      "REGULACION",
+      "TECNICO",
+      "VISTA"
+    ]
+  },
+  {
+    "codigo": "menu.soporte_gestion",
+    "href": "/soporte/gestion",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Soporte TI → Gestión de tickets",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "COORDINACION",
+      "TECNICO"
+    ]
+  },
+  {
+    "codigo": "menu.soporte_indicadores",
+    "href": "/soporte/indicadores",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Soporte TI → Indicadores de soporte",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "COORDINACION",
+      "TECNICO"
+    ]
+  },
+  {
+    "codigo": "menu.formatos_ti_acta_entrega",
+    "href": "/formatos-ti/acta-entrega",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Soporte TI → Acta de entrega",
+    "roles": [
+      "ADMIN",
+      "ANALISTA"
+    ]
+  },
+  {
+    "codigo": "menu.formatos_ti_diagnostico",
+    "href": "/formatos-ti/diagnostico",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Soporte TI → Diagnóstico",
+    "roles": [
+      "ADMIN",
+      "ANALISTA"
+    ]
+  },
+  {
+    "codigo": "menu.formatos_ti_baja",
+    "href": "/formatos-ti/baja",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Soporte TI → Baja",
+    "roles": [
+      "ADMIN",
+      "ANALISTA"
+    ]
+  },
+  {
+    "codigo": "menu.formatos_ti_prestamo",
+    "href": "/formatos-ti/prestamo",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Soporte TI → Entrega y préstamo",
+    "roles": [
+      "ADMIN",
+      "ANALISTA"
+    ]
+  },
+  {
+    "codigo": "menu.admin_usuarios",
+    "href": "/admin/usuarios",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Administración → Usuarios",
+    "roles": [
+      "ADMIN",
+      "ANALISTA"
+    ]
+  },
+  {
+    "codigo": "menu.admin_permisos",
+    "href": "/admin/permisos",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Administración → Permisos",
+    "roles": [
+      "ADMIN"
+    ]
+  },
+  {
+    "codigo": "menu.configuracion",
+    "href": "/configuracion",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Administración → Configuración",
+    "roles": [
+      "ADMIN",
+      "ANALISTA"
+    ]
+  },
+  {
+    "codigo": "menu.admin_integraciones",
+    "href": "/admin/integraciones",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Administración → Integraciones",
+    "roles": [
+      "ADMIN"
+    ]
+  },
+  {
+    "codigo": "menu.admin_configuracion_general",
+    "href": "/admin/configuracion-general",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Administración → Configuración general",
+    "roles": [
+      "ADMIN"
+    ]
+  },
+  {
+    "codigo": "menu.admin_entorno",
+    "href": "/admin/entorno",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Administración → Estado del entorno",
+    "roles": [
+      "ADMIN"
+    ]
+  },
+  {
+    "codigo": "menu.soporte_configuracion",
+    "href": "/soporte/configuracion",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Administración → Configuración de soporte",
+    "roles": [
+      "ADMIN"
+    ]
+  },
+  {
+    "codigo": "menu.auditoria",
+    "href": "/auditoria",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Administración → Bitácora",
+    "roles": [
+      "ADMIN"
+    ]
+  },
+  {
+    "codigo": "menu.ai_chat",
+    "href": "/ai-chat",
+    "modulo": "menu",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Ver en el menú y abrir Asistente → Chat IA",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "GERENCIAL"
+    ]
+  }
+]

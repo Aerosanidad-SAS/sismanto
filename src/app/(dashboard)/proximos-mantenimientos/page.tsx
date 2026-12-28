@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { getProximosMantenimientos } from "@/app/api/actions/proximos-mantenimientos";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { rolesDeRuta } from "@/lib/navegacion";
 import {
   contar,
   diasEstimados,
@@ -72,7 +71,7 @@ function Fila({
 }
 
 export default async function ProximosMantenimientosPage() {
-  const profile = await requireRole(rolesDeRuta("/proximos-mantenimientos"));
+  const profile = await requirePermiso("menu.proximos_mantenimientos");
   const { vehiculos, posteriores, error } = await getProximosMantenimientos({ detalle: true });
   const canLog = profile.role_codigo === "ADMIN" || profile.role_codigo === "MANTENIMIENTO";
   // null = quien mira no puede ligar (no se le cargan las facturas).

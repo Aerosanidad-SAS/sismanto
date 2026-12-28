@@ -154,13 +154,13 @@ export function DashboardShell({
 
   // Barra de pestañas: solo en la ruta exacta de una pestaña, con las que el rol abre. Con una sola no aporta nada.
   const entradaActual = pathname ? entradaDePestana(pathname) : null;
-  const pestanas = entradaActual ? rutasVisibles(entradaActual, profile.role_codigo, ocultos) : [];
+  const pestanas = entradaActual ? rutasVisibles(entradaActual, ocultos) : [];
 
   const navGroups = useMemo(() => {
     const visible = MENU.map((g) => ({
       label: g.label,
       items: g.entries.flatMap((e): EntradaVisible[] => {
-        const rutas = rutasVisibles(e, profile.role_codigo, ocultos).map((i) => i.href);
+        const rutas = rutasVisibles(e, ocultos).map((i) => i.href);
         return rutas.length > 0 ? [{ name: e.name, icon: e.icon, hint: e.hint, href: rutas[0], rutas }] : [];
       }),
     })).filter((g) => g.items.length > 0);
@@ -181,7 +181,7 @@ export function DashboardShell({
 
   const showCollapsedChrome = sidebarCollapsed;
   // /ai-chat ya es el chat a página completa: ahí no va el botón.
-  const chatVisible = moduloVisible(CHAT_IA, profile.role_codigo, ocultos) && pathname !== CHAT_IA.href;
+  const chatVisible = moduloVisible(CHAT_IA, ocultos) && pathname !== CHAT_IA.href;
   const chatPanelAbierto = chatVisible && chatAbierto;
 
   return (

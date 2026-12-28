@@ -22,13 +22,14 @@ test("cada permiso del servidor conserva los roles de su requireRole original", 
 });
 
 test("cada uso del catálogo sigue en su archivo y cada requirePermiso del código está en un catálogo", () => {
-  const codigos = new Set([...catalogo.map((p) => p.codigo), ...[...sql170.matchAll(/^\s+\('([a-z_.0-9]+)', '/gm)].map((m) => m[1])]);
+  const menu: { codigo: string }[] = JSON.parse(readFileSync("scripts/permisos/menu-172.json", "utf8"));
+  const codigos = new Set([...catalogo.map((p) => p.codigo), ...menu.map((m) => m.codigo),
+    ...[...sql170.matchAll(/^\s+\('([a-z_.0-9]+)', '/gm)].map((m) => m[1])]);
   for (const p of catalogo) for (const u of p.usos) {
     assert.ok(readFileSync(u.archivo, "utf8").includes(`requirePermiso("${p.codigo}")`), `${u.archivo} ya no usa ${p.codigo}`);
   }
   for (const f of archivos("src")) {
-    for (const m of readFileSync(f, "utf8").matchAll(/requirePermiso\("([^"]+)"\)/g)) {
-      if (m[1].startsWith("menu.")) continue; // los del menú se prueban contra navegacion.ts
+    for (const m of readFileSync(f, "utf8").matchAll(/(?:requirePermiso\(|includes\()"((?:menu|[a-z_]+)\.[a-z_.0-9]+)"\)/g)) {
       assert.ok(codigos.has(m[1]), `${f}: ${m[1]} no existe en las migraciones 170 ni 172`);
     }
   }

@@ -1,6 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { getProfile, requireRole } from "@/app/api/actions/auth";
-import { rolesDeRuta } from "@/lib/navegacion";
+import { getProfile, requirePermiso } from "@/app/api/actions/auth";
 import { listVehicleServiceRevenue } from "@/app/api/actions/service-revenue";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -108,7 +107,7 @@ export default async function VehicleDetailPage(
     params: Promise<{ id: string }>;
   }
 ) {
-  await requireRole(rolesDeRuta("/vehiculos"));
+  await requirePermiso("menu.vehiculos");
   const params = await props.params;
   const vehicle = await getVehicle(params.id);
 

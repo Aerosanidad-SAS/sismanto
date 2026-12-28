@@ -4,6 +4,7 @@
 //   node scripts/permisos/generar-172.mjs                            -> regenera el SQL desde servidor-172.json
 // Las rutas del menú (rolesDeRuta) se dejan: van a los permisos menu.* de la misma migración.
 import { readFileSync, writeFileSync } from "node:fs";
+import { execSync } from "node:child_process";
 import { join } from "node:path";
 import { inventario } from "./inventario-servidor.mjs";
 
@@ -165,6 +166,12 @@ ${otorgar.join(",\n")}
 ) AS v(codigo, rol) JOIN roles r ON r.codigo = v.rol
 ON CONFLICT DO NOTHING;
 
+-- Lo que un administrador le había ocultado a un rol en el menú (migración 107) se respeta: ese rol no recibe el permiso.
+DELETE FROM rol_permisos rp USING roles r, rol_modulo_oculto o, (VALUES
+${menu.map((m) => `  (${lit(m.href)}, ${lit(m.codigo)})`).join(",\n")}
+) AS v(href, codigo)
+WHERE o.role_codigo = r.codigo AND o.role_codigo <> 'ADMIN' AND o.href = v.href AND rp.role_id = r.id AND rp.permiso_codigo = v.codigo;
+
 -- La 170 impedía otorgar un permiso que quien otorga no tiene. Con los permisos del servidor eso deja a ADMIN sin poder
 -- armar roles operativos (cerrar turno es solo de OVEM). Quien gestiona permisos ya puede todo lo demás; lo que sigue
 -- protegido es su propio rol y el permiso de gestionar de ADMIN.
@@ -207,6 +214,13 @@ if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, "/").replace(/
   if (!permisos.length) throw new Error("Catálogo vacío: corre con --inventariar sobre el código con requireRole");
   writeFileSync(rutaJson, JSON.stringify(permisos, null, 2) + "\n");
   console.log(`${permisos.length} permisos para ${permisos.reduce((n, p) => n + p.usos.length, 0)} llamadas`);
-  writeFileSync(join(RAIZ, "scripts/migrations/172_permisos_servidor_y_menu.sql"), sql172(permisos));
+  // Menú: roles por ruta de src/lib/navegacion.ts (con tsx). menu-172.json fija la foto con la que se generó la migración.
+  const rutaMenu = join(RAIZ, "scripts/permisos/menu-172.json");
+  const menu = process.argv.includes("--inventariar") || process.argv.includes("--menu")
+    ? JSON.parse(execSync("npx tsx scripts/permisos/menu-172.ts", { cwd: RAIZ, encoding: "utf8" }))
+    : JSON.parse(readFileSync(rutaMenu, "utf8"));
+  writeFileSync(rutaMenu, JSON.stringify(menu, null, 2) + "\n");
+  writeFileSync(join(RAIZ, "scripts/migrations/172_permisos_servidor_y_menu.sql"), sql172(permisos, menu));
+  console.log(`${menu.length} permisos del menú`);
   if (process.argv.includes("--aplicar")) console.log(`${aplicar(permisos)} archivos reescritos`);
 }

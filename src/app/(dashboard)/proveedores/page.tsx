@@ -1,6 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { requireRole } from "@/app/api/actions/auth";
-import { rolesDeRuta } from "@/lib/navegacion";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { getDirectorioProveedores } from "@/app/api/actions/directorios";
 import { PrestadoresDirectorio } from "@/components/proveedores/prestadores-directorio";
 import { puedeEditarPrestadores } from "@/lib/prestadores";
@@ -9,7 +8,7 @@ import { puedeExportar } from "@/lib/exportar-listado";
 export const metadata = { title: "Proveedores" };
 
 export default async function ProveedoresPage() {
-  const profile = await requireRole(rolesDeRuta("/proveedores"));
+  const profile = await requirePermiso("menu.proveedores");
   const proveedores = await getDirectorioProveedores();
   return (
     <div className="space-y-8">

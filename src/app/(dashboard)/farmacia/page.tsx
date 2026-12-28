@@ -1,13 +1,12 @@
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { getTableroFarmacia } from "@/app/api/actions/farmacia";
 import { TableroFarmacia } from "@/components/farmacia/tablero-farmacia";
-import { rolesDeRuta } from "@/lib/navegacion";
 
 export const metadata = { title: "Farmacia" };
 
 /** Tablero de la regente: qué ubicaciones contaron hoy, quién, faltantes y diferencias contra lo esperado. */
 export default async function FarmaciaPage() {
-  await requireRole(rolesDeRuta("/farmacia"));
+  await requirePermiso("menu.farmacia");
   const filas = await getTableroFarmacia();
   return (
     <div className="space-y-6">

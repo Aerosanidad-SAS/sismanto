@@ -15,8 +15,7 @@ import { getClientes } from "@/app/api/actions/clientes";
 import { getOpcionesServicio } from "@/app/api/actions/servicios-opciones";
 import { getEpsCatalog } from "@/app/api/actions/pacientes";
 import { getCamposObligatoriosModulo, getCamposRequeridosServicios } from "@/app/api/actions/campos-obligatorios";
-import { getProfile, requireRole } from "@/app/api/actions/auth";
-import { rolesDeRuta } from "@/lib/navegacion";
+import { getProfile, requirePermiso } from "@/app/api/actions/auth";
 import { getFleetWithAssignments, getUsuariosPorRol } from "@/app/api/actions/regulacion";
 import { ServiciosTabla } from "@/components/servicios/servicios-tabla";
 import { MisServicios } from "@/components/servicios/mis-servicios";
@@ -64,7 +63,7 @@ export default async function ServiciosPage(
   const searchParams = await props.searchParams;
   const hoyIso = hoyBogota();
   const { filtros, pagina } = leerFiltros(searchParams);
-  const profile = await requireRole(rolesDeRuta("/servicios"));
+  const profile = await requirePermiso("menu.servicios");
   // Con centro asignado (Regulación, Coordinación…) la lista es de su ciudad y nada más: sin selector ni resumen de la otra.
   const centroDelPerfil = centroVisible(profile);
   const ciudadFija = centroDelPerfil ? ciudadDeCentro(centroDelPerfil.codigo) : null;

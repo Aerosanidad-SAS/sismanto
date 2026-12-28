@@ -1,12 +1,11 @@
-import { requireRole } from "@/app/api/actions/auth";
-import { rolesDeRuta } from "@/lib/navegacion";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { ChatInterface } from "@/components/ai/ChatInterface";
 
 export const metadata = { title: "Asistente" };
 
 export default async function AIChatPage() {
   // Se conserva para los marcadores: abre el chat a página completa (aquí no se pinta el botón flotante).
-  await requireRole(rolesDeRuta("/ai-chat"));
+  await requirePermiso("menu.ai_chat");
 
   return (
     <div className="flex flex-col h-[calc(100vh-4rem)] max-h-[calc(100vh-4rem)] p-4 md:p-6">

@@ -3,8 +3,7 @@ import { redirect } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { buscarPacientes, getEpsCatalog, getResumenPacientes } from "@/app/api/actions/pacientes";
 import { formatNumber } from "@/lib/utils";
-import { requireRole } from "@/app/api/actions/auth";
-import { rolesDeRuta } from "@/lib/navegacion";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { PacientesTabla } from "@/components/pacientes/pacientes-tabla";
 import { getCamposObligatoriosModulo } from "@/app/api/actions/campos-obligatorios";
 import { ExportarPacientes } from "@/components/pacientes/exportar-pacientes";
@@ -24,7 +23,7 @@ export default async function PacientesPage(
   }
 ) {
   // Datos clínicos: el OVEM (y cualquier rol que el menú no incluya) vuelve a su pantalla aunque escriba la URL.
-  const profile = await requireRole(rolesDeRuta("/pacientes"));
+  const profile = await requirePermiso("menu.pacientes");
   const searchParams = await props.searchParams;
   const { q, pagina } = leerBusquedaPacientes(searchParams);
   const [{ pacientes, total, error: errorLista, fueraDeRango }, resumen, epsOptions, obligatorios] = await Promise.all([

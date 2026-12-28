@@ -1,10 +1,9 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { getProfile } from "@/app/api/actions/auth";
+import { getProfile, getMisPermisos } from "@/app/api/actions/auth";
 import { centroVisible } from "@/lib/auth-utils";
 import { leerTodo } from "@/lib/leer-todo";
-import { rolesDeRuta } from "@/lib/navegacion";
 import { hoyBogota, sumarDias } from "@/lib/fechas";
 import {
   agruparPorVehiculo,
@@ -29,7 +28,7 @@ export async function getProximosMantenimientos({ detalle = false }: { detalle?:
   error?: string;
 }> {
   const profile = await getProfile();
-  if (!profile || !rolesDeRuta("/proximos-mantenimientos").includes(profile.role_codigo)) return { visible: false, vehiculos: [] };
+  if (!profile || !(await getMisPermisos()).includes("menu.proximos_mantenimientos")) return { visible: false, vehiculos: [] };
 
   const centro = centroVisible(profile);
   const supabase = createClient() as any;

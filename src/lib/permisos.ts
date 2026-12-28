@@ -1,23 +1,19 @@
 import type { UserRole } from "@/lib/auth-utils";
-import { MENU, NAV_GROUPS, tienePestanas, type EntradaConPestanas, type EntradaMenu, type NavItem } from "./navegacion";
+import { MENU, NAV_GROUPS, claveDeRuta, tienePestanas, type EntradaConPestanas, type EntradaMenu, type NavItem } from "./navegacion";
 
-// Módulos del menú que el administrador le oculta a un rol (Administración → Permisos, migración 107).
-// El código (NAV_GROUPS) dice qué módulos PUEDE ver cada rol; la tabla rol_modulo_oculto solo guarda lo que se le
-// quitó. Esto restringe la interfaz (menú y rutas); la RLS de la base no cambia.
+// Qué rutas del menú ve cada quien: las que su rol tiene con el permiso menu.<clave> (migración 172, Usuarios y
+// permisos). Esto ordena la interfaz; las páginas verifican el mismo permiso con requirePermiso y la base aplica su RLS.
 
 export const MODULOS: readonly NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 
-/** Roles que aparecen en el menú, menos ADMIN: a ADMIN no se le oculta nada (no se quedaría sin esta pantalla). */
-export const ROLES_CONFIGURABLES: readonly UserRole[] = Array.from(new Set(MODULOS.flatMap((m) => m.roles))).filter(
-  (r) => r !== "ADMIN"
-);
+/** Rutas del menú que quedan fuera para quien tiene estos permisos. */
+export function rutasSinPermiso(permisos: readonly string[]): string[] {
+  return MODULOS.map((m) => m.href).filter((href) => !permisos.includes(`menu.${claveDeRuta(href)}`));
+}
 
-/** Solo se puede ocultar un módulo que el código le da al rol. */
-export function rolPuedeOcultar(rol: string, href: string): boolean {
-  return (
-    (ROLES_CONFIGURABLES as readonly string[]).includes(rol) &&
-    MODULOS.some((m) => m.href === href && (m.roles as readonly string[]).includes(rol))
-  );
+/** Lo que la 172 siembra para un rol del sistema: las rutas cuyo `roles` no lo incluye. Lo usan las pruebas. */
+export function ocultosDeRol(rol: UserRole): string[] {
+  return MODULOS.filter((m) => !m.roles.includes(rol)).map((m) => m.href);
 }
 
 /**
@@ -38,20 +34,20 @@ export function rutaOculta(pathname: string, ocultos: readonly string[]): boolea
   return modulo !== null && ocultos.includes(modulo);
 }
 
-/** Módulos del menú que el rol ve: los que el código le da, menos los ocultos. */
-export function moduloVisible(item: NavItem, rol: UserRole, ocultos: readonly string[]): boolean {
-  return item.roles.includes(rol) && !ocultos.includes(item.href);
+/** Una ruta del menú se ve si no está entre las ocultas (rutasSinPermiso). */
+export function moduloVisible(item: NavItem, ocultos: readonly string[]): boolean {
+  return !ocultos.includes(item.href);
 }
 
 /** A dónde mandar a alguien que abrió un módulo oculto: su inicio si lo sigue viendo; si no, el primer módulo visible. */
-export function rutaDeRespaldo(rol: UserRole, ocultos: readonly string[], inicio: string): string | null {
+export function rutaDeRespaldo(ocultos: readonly string[], inicio: string): string | null {
   if (!rutaOculta(inicio, ocultos)) return inicio;
-  return MODULOS.find((m) => moduloVisible(m, rol, ocultos))?.href ?? null;
+  return MODULOS.find((m) => moduloVisible(m, ocultos))?.href ?? null;
 }
 
 /** Rutas de una entrada del menú que el rol abre: sus pestañas visibles, o la entrada misma. Vacío = no se muestra. */
-export function rutasVisibles(entrada: EntradaMenu, rol: UserRole, ocultos: readonly string[]): NavItem[] {
-  return (tienePestanas(entrada) ? entrada.tabs : [entrada]).filter((i) => moduloVisible(i, rol, ocultos));
+export function rutasVisibles(entrada: EntradaMenu, ocultos: readonly string[]): NavItem[] {
+  return (tienePestanas(entrada) ? entrada.tabs : [entrada]).filter((i) => moduloVisible(i, ocultos));
 }
 
 /** Entrada con pestañas de la que es pestaña esta ruta exacta (la barra no se pinta en subpáginas como /captacion/nueva). */
