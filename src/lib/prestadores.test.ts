@@ -12,6 +12,11 @@ describe("prestadorSchema", () => {
     assert.equal(prestadorSchema.safeParse({ numero: "", nombre: "X" }).success, false);
   });
 
+  it("el servidor acepta lo que ya validó el formulario, con los opcionales vacíos", () => {
+    const delFormulario = prestadorSchema.parse({ numero: "900123456", nombre: "Clínica Ejemplo", ciudad: "", correo: "", area: "" });
+    assert.deepEqual(prestadorSchema.parse(delFormulario), delFormulario);
+  });
+
   it("respeta el tamaño de las columnas y el catálogo de áreas", () => {
     assert.equal(prestadorSchema.safeParse({ numero: "900", nombre: "Uno", digito_verificacion: "123" }).success, false);
     assert.equal(prestadorSchema.safeParse({ numero: "900", nombre: "Uno", area: "OTRA" }).success, false);

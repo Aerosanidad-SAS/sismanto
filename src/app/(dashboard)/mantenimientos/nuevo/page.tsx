@@ -60,6 +60,8 @@ export default async function NuevoMantenimientoPage() {
               vehicles={vehicles}
               categories={categoriasAgrupadas}
               proveedores={proveedores}
+              // Los mismos roles que la política insert_suppliers de la base.
+              puedeCrearProveedor={["ADMIN", "ANALISTA"].includes(profile.role_codigo)}
             />
           </Suspense>
         </CardContent>
