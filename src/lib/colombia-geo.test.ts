@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { ciudadDelCatalogo, resolverDepartamento } from "./colombia-geo";
+import { createUserAsAdminSchema } from "./validations";
+import { datosPersonalesSchema, DATOS_PERSONALES_VACIOS } from "./usuarios-sisres";
+
+test("departamento escrito de cualquier forma se guarda con el nombre oficial; uno inventado no", () => {
+  assert.equal(resolverDepartamento("ANTIOQUIA"), "Antioquia");
+  assert.equal(resolverDepartamento("bogota"), "Bogotá D.C.");
+  assert.equal(resolverDepartamento("Antiokia"), null);
+  assert.equal(resolverDepartamento(""), null);
+});
+
+test("ciudad del catálogo: vacía pasa, conocida se normaliza, desconocida es null", () => {
+  assert.equal(ciudadDelCatalogo(""), "");
+  assert.equal(ciudadDelCatalogo("medellin"), "Medellín");
+  assert.equal(ciudadDelCatalogo("Medallo"), null);
+});
+
+test("crear usuario: la ciudad se valida contra el catálogo en el servidor", () => {
+  const base = { email: "a@b.co", password: "12345678", nombreCompleto: "Ana Pérez", roleCodigo: "OVEM" as const };
+  const ok = createUserAsAdminSchema.safeParse({ ...base, ciudad: "MEDELLIN" });
+  assert.ok(ok.success);
+  if (ok.success) assert.equal(ok.data.ciudad, "Medellín");
+  assert.ok(createUserAsAdminSchema.safeParse({ ...base, ciudad: "" }).success);
+  assert.ok(createUserAsAdminSchema.safeParse(base).success);
+  assert.equal(createUserAsAdminSchema.safeParse({ ...base, ciudad: "Medallo" }).success, false);
+});
+
+test("datos personales: el departamento se valida contra el catálogo", () => {
+  const ok = datosPersonalesSchema.safeParse({ ...DATOS_PERSONALES_VACIOS, departamento: "antioquia" });
+  assert.ok(ok.success);
+  if (ok.success) assert.equal(ok.data.departamento, "Antioquia");
+  assert.ok(datosPersonalesSchema.safeParse(DATOS_PERSONALES_VACIOS).success);
+  assert.equal(datosPersonalesSchema.safeParse({ ...DATOS_PERSONALES_VACIOS, departamento: "Antiokia" }).success, false);
+});

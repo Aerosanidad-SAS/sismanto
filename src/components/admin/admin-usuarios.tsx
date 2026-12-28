@@ -41,6 +41,7 @@ import { cn } from "@/lib/utils";
 import { UsuariosCargaMasiva } from "@/components/admin/usuarios-carga-masiva";
 import { HelpTrigger } from "@/components/ui/help-trigger";
 import { CamposDatosPersonales, DialogDatosPersonales } from "@/components/admin/datos-personales-usuario";
+import { SelectorMunicipio } from "@/components/forms/selector-municipio";
 import {
   filtrarYOrdenar,
   hayFiltrosUsuarios,
@@ -140,15 +141,12 @@ function CamposPerfilUsuario({
         </p>
       </div>
       <div>
-        <Label>Ciudad</Label>
-        <Input
-          value={valores.ciudad}
-          onChange={(e) => set("ciudad", e.target.value)}
-          placeholder="Bogotá"
-          className="mt-1"
-        />
+        <Label>Ciudad donde trabaja</Label>
+        <div className="mt-1">
+          <SelectorMunicipio idPrefijo="perfil-trabajo" ciudad={valores.ciudad} onChange={(c) => set("ciudad", c)} />
+        </div>
         <p className="mt-1 text-xs text-muted-foreground">
-          Ciudad de origen por defecto al crear servicios.
+          Ciudad de origen por defecto al crear servicios. No es la ciudad de expedición de la cédula.
         </p>
       </div>
       <div>
@@ -556,12 +554,9 @@ export function AdminUsuarios({ users, roles, centros, extras = {}, puedeDatosPe
                         />
                       </TableCell>
                       <TableCell>
-                        <Input
-                          value={edicion.ciudad}
-                          onChange={(e) => setCampo("ciudad", e.target.value)}
-                          onKeyDown={teclas}
-                          className="h-8 w-36"
-                        />
+                        <div className="w-72">
+                          <SelectorMunicipio idPrefijo="editar-trabajo" compacto ciudad={edicion.ciudad} onChange={(c) => setCampo("ciudad", c)} />
+                        </div>
                       </TableCell>
                       <TableCell>
                         <Select value={edicion.centroId} onValueChange={(v) => setCampo("centroId", v)}>

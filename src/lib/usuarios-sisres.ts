@@ -1,6 +1,7 @@
 // Datos personales de un usuario que SISRES guardaba y SISMANTO no tenía dónde poner (migración 133, `user_profile_extra`).
 // Puro (sin red ni base de datos) para probarlo: lo usan la acción de servidor y el formulario de Administración → Usuarios.
 import { z } from "zod";
+import { resolverDepartamento } from "@/lib/colombia-geo";
 import { esDia, hoyBogota } from "@/lib/fechas";
 import { TIPOS_DOCUMENTO } from "@/lib/validations";
 
@@ -53,7 +54,10 @@ export const datosPersonalesSchema = z.object({
     .string()
     .trim()
     .refine((v) => v === "" || /^[0-9+()\s-]{7,30}$/.test(v), "Celular inválido: solo números, espacios, + y guion (7 a 30)"),
-  departamento: texto(100),
+  departamento: texto(100)
+    .transform((v) => (v ? resolverDepartamento(v) : v))
+    .refine((v) => v !== null, "El departamento no está en la lista del DANE: elígelo del desplegable")
+    .transform((v) => v ?? ""),
 });
 
 /** Nombre completo a partir de las cuatro partes, sin espacios dobles. Vacío si no hay ninguna. */

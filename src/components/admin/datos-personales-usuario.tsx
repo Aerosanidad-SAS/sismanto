@@ -5,6 +5,8 @@ import { guardarDatosPersonales } from "@/app/api/actions/usuarios-datos";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { CatalogCombobox } from "@/components/forms/catalog-combobox";
+import { DEPARTAMENTOS_COLOMBIA } from "@/lib/colombia-geo";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RH_VALIDOS, type DatosPersonalesUsuario } from "@/lib/usuarios-sisres";
@@ -94,8 +96,17 @@ export function CamposDatosPersonales({
           <Input id={`${prefijoId}-celular`} inputMode="tel" value={valores.celular} onChange={(e) => set("celular", e.target.value)} placeholder="3001234567" className="mt-1" autoComplete="off" />
         </div>
         <div>
-          <Label htmlFor={`${prefijoId}-departamento`}>Departamento</Label>
-          <Input id={`${prefijoId}-departamento`} value={valores.departamento} onChange={(e) => set("departamento", e.target.value)} placeholder="Antioquia" className="mt-1" autoComplete="off" />
+          <Label htmlFor={`${prefijoId}-departamento`}>Departamento donde trabaja</Label>
+          <div className="mt-1">
+            <CatalogCombobox
+              id={`${prefijoId}-departamento`}
+              options={[...DEPARTAMENTOS_COLOMBIA]}
+              value={valores.departamento}
+              onChange={(v) => set("departamento", v)}
+              placeholder="Selecciona o busca…"
+              allowCustom={false}
+            />
+          </div>
         </div>
       </div>
     </div>
