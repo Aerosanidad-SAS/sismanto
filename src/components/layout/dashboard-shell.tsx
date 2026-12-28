@@ -27,8 +27,8 @@ import { Button } from "@/components/ui/button";
 import { RoleSwitcher, RoleSwitchBanner } from "@/components/dev/role-switcher";
 import { CampanaAlertas } from "@/components/layout/campana-alertas";
 import { AvisosTripulacion } from "@/components/avisos/avisos-tripulacion";
-import { NAV_GROUPS } from "@/lib/navegacion";
-import { moduloVisible } from "@/lib/permisos";
+import { MENU, type NavItem } from "@/lib/navegacion";
+import { moduloDeRuta, rutasVisibles } from "@/lib/permisos";
 import { getRedirectFor } from "./role-redirects";
 import { ShellContentSkeleton } from "./skeletons";
 
@@ -59,9 +59,8 @@ const FLAT_MENU_ROLES: readonly UserRole[] = ["OVEM", "REGULACION"];
 // FARMACIA recibe aquí los avisos de faltantes del inventario.
 const ROLES_TRIPULACION: readonly UserRole[] = ["OVEM", "MEDICO", "AUXILIAR_ENFERMERIA", "FARMACIA"];
 
-function isActiveHref(pathname: string | null, href: string): boolean {
-  return pathname === href || (href !== "/" && Boolean(pathname?.startsWith(href)));
-}
+/** Entrada visible del menú: lleva a la primera ruta que el rol abre y se marca activa si la página es una de sus rutas. */
+type EntradaVisible = { name: string; icon: NavItem["icon"]; hint: string; href: string; rutas: string[] };
 
 /**
  * Client shell of the dashboard (menu, drawer, collapse state). The profile and the modules hidden for the role arrive
@@ -147,10 +146,16 @@ export function DashboardShell({
     };
   }, [mobileNavOpen]);
 
+  // Módulo de la página actual (el href registrado más largo que la contiene): marca la entrada activa.
+  const moduloActual = pathname ? moduloDeRuta(pathname) : null;
+
   const navGroups = useMemo(() => {
-    const visible = NAV_GROUPS.map((g) => ({
-      ...g,
-      items: g.items.filter((n) => moduloVisible(n, profile.role_codigo, ocultos)),
+    const visible = MENU.map((g) => ({
+      label: g.label,
+      items: g.entries.flatMap((e): EntradaVisible[] => {
+        const rutas = rutasVisibles(e, profile.role_codigo, ocultos).map((i) => i.href);
+        return rutas.length > 0 ? [{ name: e.name, icon: e.icon, hint: e.hint, href: rutas[0], rutas }] : [];
+      }),
     })).filter((g) => g.items.length > 0);
     if (!FLAT_MENU_ROLES.includes(profile.role_codigo)) return visible;
     return [{ label: null, items: visible.flatMap((g) => g.items) }];
@@ -158,7 +163,7 @@ export function DashboardShell({
 
   // La sección de la página actual siempre se abre al navegar (las demás conservan lo que el usuario dejó).
   useEffect(() => {
-    const activa = navGroups.find((g) => g.label && g.items.some((n) => isActiveHref(pathname, n.href)));
+    const activa = navGroups.find((g) => g.label && g.items.some((n) => n.rutas.includes(moduloActual ?? "")));
     if (activa?.label) {
       const label = activa.label;
       setOpenGroups((prev) => (prev[label] ? prev : { ...prev, [label]: true }));
@@ -349,7 +354,7 @@ export function DashboardShell({
           {navGroups.map((group, gi) => {
             const label = group.label;
             const open = label === null || openGroups[label] === true;
-            const groupHasActive = group.items.some((n) => isActiveHref(pathname, n.href));
+            const groupHasActive = group.items.some((n) => n.rutas.includes(moduloActual ?? ""));
             const panelId = `nav-group-${gi}`;
             return (
             <div key={label ?? `grupo-${gi}`} className={cn(gi > 0 && "pt-1")}>
@@ -385,7 +390,7 @@ export function DashboardShell({
               >
                 {group.items.map((item) => {
                   const Icon = item.icon;
-                  const isActive = isActiveHref(pathname, item.href);
+                  const isActive = item.rutas.includes(moduloActual ?? "");
                   return (
                     <Link
                       key={item.name}

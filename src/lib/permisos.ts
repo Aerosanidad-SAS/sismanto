@@ -1,5 +1,5 @@
 import type { UserRole } from "@/lib/auth-utils";
-import { NAV_GROUPS, type NavItem } from "./navegacion";
+import { MENU, NAV_GROUPS, tienePestanas, type EntradaConPestanas, type EntradaMenu, type NavItem } from "./navegacion";
 
 // Módulos del menú que el administrador le oculta a un rol (Administración → Permisos, migración 107).
 // El código (NAV_GROUPS) dice qué módulos PUEDE ver cada rol; la tabla rol_modulo_oculto solo guarda lo que se le
@@ -47,4 +47,17 @@ export function moduloVisible(item: NavItem, rol: UserRole, ocultos: readonly st
 export function rutaDeRespaldo(rol: UserRole, ocultos: readonly string[], inicio: string): string | null {
   if (!rutaOculta(inicio, ocultos)) return inicio;
   return MODULOS.find((m) => moduloVisible(m, rol, ocultos))?.href ?? null;
+}
+
+/** Rutas de una entrada del menú que el rol abre: sus pestañas visibles, o la entrada misma. Vacío = no se muestra. */
+export function rutasVisibles(entrada: EntradaMenu, rol: UserRole, ocultos: readonly string[]): NavItem[] {
+  return (tienePestanas(entrada) ? entrada.tabs : [entrada]).filter((i) => moduloVisible(i, rol, ocultos));
+}
+
+/** Entrada con pestañas de la que es pestaña esta ruta exacta (la barra no se pinta en subpáginas como /captacion/nueva). */
+export function entradaDePestana(pathname: string): EntradaConPestanas | null {
+  for (const g of MENU) {
+    for (const e of g.entries) if (tienePestanas(e) && e.tabs.some((t) => t.href === pathname)) return e;
+  }
+  return null;
 }
