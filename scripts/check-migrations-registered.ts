@@ -1,6 +1,6 @@
 /**
  * Comprueba que TODA migración de scripts/migrations/ esté registrada en MIGRATIONS de scripts/apply-database.ts.
- * El pipeline (db-migrate.yml → `npm run db:apply`) solo aplica lo que esté en esa lista: una migración que no se
+ * El pipeline (el servidor al publicar → `npm run db:apply`) solo aplica lo que esté en esa lista: una migración que no se
  * registra se puede mergear, pasar el CI y no aplicarse nunca (pasó con las migraciones 068 a 076 hasta que se notó).
  *
  * También avisa de números repetidos (cosmético: el pipeline registra por nombre, no por número) y de entradas
