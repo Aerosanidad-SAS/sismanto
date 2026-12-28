@@ -102,3 +102,14 @@ export function resolverCiudad(ciudad: string | null | undefined): { departament
   }
   return null;
 }
+
+/** Nombre oficial del departamento escrito de cualquier forma («ANTIOQUIA», «antioquia»); null si no existe. */
+export function resolverDepartamento(departamento: string | null | undefined): string | null {
+  if (!departamento?.trim()) return null;
+  const objetivo = sinAcentos(departamento);
+  if (objetivo === "bogota" || objetivo.startsWith("bogota ")) return "Bogotá D.C.";
+  return DEPARTAMENTOS_COLOMBIA.find((d) => sinAcentos(d) === objetivo) ?? null;
+}
+
+/** Para un esquema zod: vacío pasa; si no, nombre oficial del municipio o error. */
+export const ciudadDelCatalogo = (v: string) => (v === "" ? "" : resolverCiudad(v)?.ciudad ?? null);

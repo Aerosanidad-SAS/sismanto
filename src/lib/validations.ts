@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ciudadDelCatalogo } from '@/lib/colombia-geo';
 import { esDia } from '@/lib/fechas';
 import { HALLAZGOS_CRITICOS } from '@/lib/hallazgos-criticos';
 import { validarObligatoriosSiniestro } from '@/lib/siniestro-datos';
@@ -226,7 +227,14 @@ export const createUserAsAdminSchema = z.object({
   password: z.string().min(8, "La contraseña debe tener al menos 8 caracteres"),
   nombreCompleto: z.string().min(2, "Nombre demasiado corto"),
   cedula: z.string().trim().min(4, "Documento inválido").max(20).optional().or(z.literal("")),
-  ciudad: z.string().trim().max(100).optional().or(z.literal("")),
+  ciudad: z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .transform((v) => (v ? ciudadDelCatalogo(v) : v))
+    .refine((v) => v !== null, "La ciudad no está en la lista de municipios del DANE: elígela del desplegable")
+    .transform((v) => v ?? ""),
   operationalCenterId: z.number().int().positive("Centro inválido").nullable().optional(),
   roleCodigo: userRoleEnum,
 });
@@ -235,7 +243,14 @@ export const updateUserAsAdminSchema = z.object({
   userId: z.string().guid("ID de usuario inválido"),
   nombreCompleto: z.string().trim().min(2, "Nombre demasiado corto").max(200),
   cedula: z.string().trim().min(4, "Documento inválido").max(20).optional().or(z.literal("")),
-  ciudad: z.string().trim().max(100).optional().or(z.literal("")),
+  ciudad: z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .transform((v) => (v ? ciudadDelCatalogo(v) : v))
+    .refine((v) => v !== null, "La ciudad no está en la lista de municipios del DANE: elígela del desplegable")
+    .transform((v) => v ?? ""),
   operationalCenterId: z.number().int().positive("Centro inválido").nullable(),
   roleCodigo: userRoleEnum,
 });

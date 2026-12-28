@@ -15,7 +15,8 @@ const NINGUNO = "__ninguno__";
 
 /**
  * Los campos de usuario que SISRES tenía y SISMANTO no: tipo de documento, nombres y apellidos por separado, fecha de
- * nacimiento, RH, celular y departamento. Se usan al crear un usuario y en «Datos personales» de cada fila.
+ * nacimiento, RH y celular. El departamento de SISRES es el de trabajo: se elige con la ciudad donde trabaja, en el
+ * bloque laboral del formulario. Se usan al crear un usuario y en «Datos personales» de cada fila.
  * Solo los ve y edita un ADMIN (son datos sensibles).
  */
 export function CamposDatosPersonales({
@@ -92,10 +93,6 @@ export function CamposDatosPersonales({
         <div>
           <Label htmlFor={`${prefijoId}-celular`}>Celular</Label>
           <Input id={`${prefijoId}-celular`} inputMode="tel" value={valores.celular} onChange={(e) => set("celular", e.target.value)} placeholder="3001234567" className="mt-1" autoComplete="off" />
-        </div>
-        <div>
-          <Label htmlFor={`${prefijoId}-departamento`}>Departamento</Label>
-          <Input id={`${prefijoId}-departamento`} value={valores.departamento} onChange={(e) => set("departamento", e.target.value)} placeholder="Antioquia" className="mt-1" autoComplete="off" />
         </div>
       </div>
     </div>

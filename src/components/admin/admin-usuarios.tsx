@@ -41,6 +41,7 @@ import { cn } from "@/lib/utils";
 import { UsuariosCargaMasiva } from "@/components/admin/usuarios-carga-masiva";
 import { HelpTrigger } from "@/components/ui/help-trigger";
 import { CamposDatosPersonales, DialogDatosPersonales } from "@/components/admin/datos-personales-usuario";
+import { SelectorMunicipio } from "@/components/forms/selector-municipio";
 import {
   filtrarYOrdenar,
   hayFiltrosUsuarios,
@@ -107,9 +108,12 @@ function CamposPerfilUsuario({
   onChange,
   roles,
   centros,
+  onDepartamentoTrabajo,
 }: {
   valores: CamposPerfil;
   onChange: (valores: CamposPerfil) => void;
+  /** Al crear, el departamento elegido se guarda con los datos de SISRES (`user_profile_extra.departamento`). */
+  onDepartamentoTrabajo?: (departamento: string) => void;
   roles: AdminUsuariosProps["roles"];
   centros: AdminUsuariosProps["centros"];
 }) {
@@ -140,15 +144,19 @@ function CamposPerfilUsuario({
         </p>
       </div>
       <div>
-        <Label>Ciudad</Label>
-        <Input
-          value={valores.ciudad}
-          onChange={(e) => set("ciudad", e.target.value)}
-          placeholder="Bogotá"
-          className="mt-1"
-        />
+        <Label>Departamento y ciudad donde trabaja</Label>
+        <div className="mt-1">
+          <SelectorMunicipio
+            idPrefijo="perfil-trabajo"
+            ciudad={valores.ciudad}
+            onChange={(c, d) => {
+              set("ciudad", c);
+              onDepartamentoTrabajo?.(d);
+            }}
+          />
+        </div>
         <p className="mt-1 text-xs text-muted-foreground">
-          Ciudad de origen por defecto al crear servicios.
+          Ciudad de origen por defecto al crear servicios. No es la ciudad de expedición de la cédula.
         </p>
       </div>
       <div>
@@ -556,12 +564,9 @@ export function AdminUsuarios({ users, roles, centros, extras = {}, puedeDatosPe
                         />
                       </TableCell>
                       <TableCell>
-                        <Input
-                          value={edicion.ciudad}
-                          onChange={(e) => setCampo("ciudad", e.target.value)}
-                          onKeyDown={teclas}
-                          className="h-8 w-36"
-                        />
+                        <div className="w-72">
+                          <SelectorMunicipio idPrefijo="editar-trabajo" compacto ciudad={edicion.ciudad} onChange={(c) => setCampo("ciudad", c)} />
+                        </div>
                       </TableCell>
                       <TableCell>
                         <Select value={edicion.centroId} onValueChange={(v) => setCampo("centroId", v)}>
@@ -936,7 +941,13 @@ export function AdminUsuarios({ users, roles, centros, extras = {}, puedeDatosPe
                 className="mt-1"
               />
             </div>
-            <CamposPerfilUsuario valores={nuevo} onChange={setNuevo} roles={roles} centros={centros} />
+            <CamposPerfilUsuario
+              valores={nuevo}
+              onChange={setNuevo}
+              roles={roles}
+              centros={centros}
+              onDepartamentoTrabajo={(d) => setDatosNuevo((x) => ({ ...x, departamento: d }))}
+            />
             {puedeDatosPersonales && (
               <fieldset className="space-y-3 rounded-md border p-3">
                 <legend className="px-1 text-sm font-medium">Datos personales (de SISRES)</legend>
