@@ -38,6 +38,8 @@ async function fetchMantenimientos(searchParams: {
   mProv?: string;
   mFac?: string;
   mSoporte?: string;
+  mEstado?: string;
+  mSinFac?: string;
 }, pagina: number) {
   const vacio = { filas: [], total: 0, error: null, fueraDeRango: false };
   try {
@@ -86,6 +88,10 @@ async function fetchMantenimientos(searchParams: {
     if (categoriaIds) q = q.in("categoria_id", categoriaIds);
     // «Sin soporte»: correctivos registrados con la regla de Airplan (migración 139) que no tienen archivo.
     if (searchParams.mSoporte === "sin") q = q.eq("requiere_soporte", true).is("soporte_path", null);
+    // Aprobación (migración 173) y «sin factura»: ni número, ni factura procesada, ni soporte.
+    const estado = searchParams.mEstado?.trim();
+    if (estado === "PENDIENTE" || estado === "APROBADO" || estado === "RECHAZADO") q = (q as any).eq("estado_aprobacion", estado);
+    if (searchParams.mSinFac === "1") q = q.is("numero_factura", null).is("invoice_job_id", null).is("soporte_path", null);
 
     const { data, count, error } = await q;
     const filas = data || [];
@@ -107,6 +113,8 @@ export default async function MantenimientosPage(
       mProv?: string;
       mFac?: string;
       mSoporte?: string;
+      mEstado?: string;
+      mSinFac?: string;
       mPagina?: string;
     }>;
   }
@@ -179,6 +187,8 @@ export default async function MantenimientosPage(
               proveedor: searchParams.mProv,
               factura: searchParams.mFac,
               soporte: searchParams.mSoporte,
+              estado: searchParams.mEstado,
+              sinFactura: searchParams.mSinFac,
             }}
           />
         </CardContent>
@@ -202,6 +212,7 @@ export default async function MantenimientosPage(
             key={enlacePagina(pagina)}
             mantenimientos={mantenimientos as any}
             categories={categories}
+            esAdmin={perfil.role_codigo === "ADMIN"}
           />
           {paginas > 1 && (
             <nav aria-label="Páginas de mantenimientos" className="mt-4 flex items-center gap-3 text-sm">

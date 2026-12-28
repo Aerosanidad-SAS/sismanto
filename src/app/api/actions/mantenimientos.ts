@@ -7,6 +7,10 @@ import type { MaintenanceFormData } from "@/lib/validations";
 import { maintenanceSchema } from "@/lib/validations";
 import { requirePermiso } from "@/app/api/actions/auth";
 import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import { diaEnBogota } from "@/lib/fechas";
+import { getAlertsForVehicle, getPlanItems } from "@/app/api/actions/plan-mantenimiento";
+import { errorMotivoRechazo, trabajosParaRegistro, type TrabajoRegistro } from "@/lib/registro-plan";
 import {
   esRutaSoporteDe,
   rutaSoporte,
@@ -69,12 +73,12 @@ export async function crearMantenimiento(formData: MaintenanceFormData) {
       };
     }
 
-    // 2. Insertar el mantenimiento
-    const { data: manto, error } = await supabase
-      .from("maintenance_records")
-      .insert({
+    // 2. Registro + cumplimiento de los trabajos del plan marcados, en una sola transacción (migración 173).
+    const fecha = diaEnBogota(payload.fecha);
+    const { data: idManto, error } = await (supabase as any).rpc("registrar_mantenimiento", {
+      p_record: {
         vehicle_id: payload.vehicleId,
-        fecha: payload.fecha.toISOString().split("T")[0],
+        fecha,
         kilometraje_actual: payload.kilometrajeActual,
         tipo: payload.tipo,
         categoria_id: payload.categoriaId,
@@ -89,14 +93,15 @@ export async function crearMantenimiento(formData: MaintenanceFormData) {
         soporte_path: payload.soportePath || null,
         // Regla de Airplan: un correctivo se puede guardar sin soporte, pero queda marcado «sin soporte».
         requiere_soporte: payload.tipo === "CORRECTIVO",
-      })
-      .select()
-      .single();
+      },
+      p_plan_item_ids: payload.planItemIds ?? [],
+    });
 
     if (error) {
       await quitarSoporte();
       return { error: error.message };
     }
+    const manto = { id_manto: idManto as number };
 
     // 3. Si cierra una novedad, actualizar incident
     if (payload.incidentId) {
@@ -114,7 +119,7 @@ export async function crearMantenimiento(formData: MaintenanceFormData) {
     await supabase.from("mileage_logs").upsert(
       {
         vehicle_id: payload.vehicleId,
-        fecha: payload.fecha.toISOString().split("T")[0],
+        fecha,
         lectura_kilometraje: payload.kilometrajeActual,
       },
       { onConflict: "vehicle_id,fecha" }
@@ -134,10 +139,11 @@ export async function crearMantenimiento(formData: MaintenanceFormData) {
     await auditar("INSERTAR", "mantenimientos", payload.vehicleId, "Mantenimiento registrado");
     revalidatePath("/mantenimientos");
     revalidatePath(`/vehiculos/${payload.vehicleId}`);
+    revalidatePath("/proximos-mantenimientos");
     revalidatePath("/");
     revalidatePath("/novedades");
 
-    return { success: true, data: manto };
+    return { success: true, data: manto, cumplidos: (payload.planItemIds ?? []).length };
   } catch (error) {
     await quitarSoporte();
     return {
@@ -229,4 +235,78 @@ export async function getNovedadesAbiertasPorVehiculo(vehicleId: string) {
     .order("fecha_reporte", { ascending: false });
 
   return data || [];
+}
+
+// ── Plan preventivo en el registro (migración 173) ─────────────────────────────────────────────────────────────
+
+const ROLES_REGISTRAN = ["ADMIN", "ANALISTA", "MANTENIMIENTO"] as const;
+
+/** Trabajos del plan del vehículo con su estado, para las casillas del registro. Vacío si no tiene plan. */
+export async function getTrabajosPlan(vehicleId: string): Promise<TrabajoRegistro[]> {
+  await requireRole([...ROLES_REGISTRAN]);
+  if (!z.string().guid().safeParse(vehicleId).success) return [];
+  const [items, alertas] = await Promise.all([getPlanItems(vehicleId), getAlertsForVehicle(vehicleId)]);
+  return trabajosParaRegistro(items, alertas);
+}
+
+const idMantoSchema = z.number().int().positive();
+
+/** Trabajos del plan del vehículo del registro y los que ese registro cumplió. */
+export async function getCumplimientoRegistro(
+  idManto: number
+): Promise<{ trabajos: TrabajoRegistro[]; marcados: number[] } | { error: string }> {
+  await requireRole([...ROLES_REGISTRAN]);
+  if (!idMantoSchema.safeParse(idManto).success) return { error: "ID inválido" };
+  const supabase = createClient() as any;
+  const [{ data: registro }, { data: logs }] = await Promise.all([
+    supabase.from("maintenance_records").select("vehicle_id").eq("id_manto", idManto).maybeSingle(),
+    supabase.from("vehicle_maintenance_log").select("plan_item_id").eq("maintenance_record_id", idManto),
+  ]);
+  if (!registro) return { error: "No encontramos ese mantenimiento." };
+  const [items, alertas] = await Promise.all([getPlanItems(registro.vehicle_id), getAlertsForVehicle(registro.vehicle_id)]);
+  return {
+    trabajos: trabajosParaRegistro(items, alertas),
+    marcados: ((logs ?? []) as { plan_item_id: number }[]).map((l) => l.plan_item_id),
+  };
+}
+
+/** Corrige qué trabajos del plan cubrió un registro: agrega o quita cumplimientos (RPC, en una transacción). */
+export async function corregirCumplimiento(idManto: number, planItemIds: number[]): Promise<{ error: string | null }> {
+  await requireRole([...ROLES_REGISTRAN]);
+  const ok = z.object({ id: idMantoSchema, ids: z.array(z.number().int().positive()).max(50) }).safeParse({ id: idManto, ids: planItemIds });
+  if (!ok.success) return { error: "Datos inválidos" };
+  const supabase = createClient() as any;
+  const { error } = await supabase.rpc("actualizar_cumplimiento_registro", { p_id_manto: idManto, p_plan_item_ids: ok.data.ids });
+  if (error) return { error: error.message };
+  await auditar("MODIFICAR", "mantenimientos", idManto, `Cumplimiento del plan corregido (${ok.data.ids.length} trabajos)`);
+  revalidatePath("/mantenimientos");
+  revalidatePath("/proximos-mantenimientos");
+  return { error: null };
+}
+
+/**
+ * Aprobar o rechazar un registro (solo ADMIN; el trigger de la 173 también lo exige). Aprobar suma el costo;
+ * rechazar lo saca de costos y borra el cumplimiento del plan que había hecho.
+ */
+export async function aprobarMantenimiento(idManto: number, aprobar: boolean, motivo = ""): Promise<{ error: string | null }> {
+  await requireRole(["ADMIN"]);
+  if (!idMantoSchema.safeParse(idManto).success) return { error: "ID inválido" };
+  if (!aprobar) {
+    const sinMotivo = errorMotivoRechazo(motivo);
+    if (sinMotivo) return { error: sinMotivo };
+  }
+  const supabase = createClient() as any;
+  const { data, error } = await supabase
+    .from("maintenance_records")
+    .update(aprobar ? { estado_aprobacion: "APROBADO", motivo_rechazo: null } : { estado_aprobacion: "RECHAZADO", motivo_rechazo: motivo.trim() })
+    .eq("id_manto", idManto)
+    .eq("estado_aprobacion", "PENDIENTE")
+    .select("id_manto");
+  if (error) return { error: error.message };
+  if (!data?.length) return { error: "Ese mantenimiento ya no está pendiente. Recarga la página." };
+  await auditar("MODIFICAR", "mantenimientos", idManto, aprobar ? "Mantenimiento aprobado" : `Mantenimiento rechazado: ${motivo.trim()}`);
+  revalidatePath("/mantenimientos");
+  revalidatePath("/proximos-mantenimientos");
+  revalidatePath("/");
+  return { error: null };
 }

@@ -37,12 +37,17 @@ import {
   subirSoporteMantenimiento,
   getUltimoKilometrajeVehiculo,
   getNovedadesAbiertasPorVehiculo,
+  getTrabajosPlan,
 } from "@/app/api/actions/mantenimientos";
+import { TrabajosPlanCasillas } from "@/components/mantenimientos/trabajos-plan-casillas";
+import { leerItemsDeUrl } from "@/lib/tablero-plan";
+import { exigeKm, marcadosValidos, type TrabajoRegistro } from "@/lib/registro-plan";
 import { crearProveedor } from "@/app/api/actions/proveedores";
 import { formatCurrency } from "@/lib/utils";
 import { SOPORTE_FORMATOS, SOPORTE_TAMANO_MAXIMO } from "@/lib/soporte-mantenimiento";
 import type { Vehicle, MaintenanceCategory, Supplier } from "@/types";
 import { Plus } from "lucide-react";
+import { toast } from "@/components/ui/toaster";
 
 interface MaintenanceFormProps {
   vehicles: Pick<Vehicle, "id" | "placa">[];
@@ -61,6 +66,11 @@ export function MaintenanceForm({
   const searchParams = useSearchParams();
   const prefillVehicleId = searchParams.get("vehicleId") || undefined;
   const prefillIncidentId = searchParams.get("incidentId");
+  // Desde Plan preventivo: «Registrar los seleccionados» llega con ?vehicleId=…&tipo=PREVENTIVO&items=1,2.
+  const prefillTipo = searchParams.get("tipo") === "CORRECTIVO" ? "CORRECTIVO" : "PREVENTIVO";
+  const prefillItems = leerItemsDeUrl(searchParams.get("items"));
+  const [trabajos, setTrabajos] = useState<TrabajoRegistro[] | null>(null);
+  const [marcados, setMarcados] = useState<number[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [soporte, setSoporte] = useState<File | null>(null);
   const [errorSoporte, setErrorSoporte] = useState<string | null>(null);
@@ -93,7 +103,7 @@ export function MaintenanceForm({
     resolver: zodResolver(maintenanceSchema),
     defaultValues: {
       fecha: new Date(),
-      tipo: "PREVENTIVO",
+      tipo: prefillTipo,
       tiempoFueraServicioHoras: 0,
       vehicleId: prefillVehicleId,
     },
@@ -124,7 +134,7 @@ export function MaintenanceForm({
         cerrarNuevoProveedor();
       }
     } catch {
-      setNuevoProveedorError("No se pudo crear el proveedor. Intente nuevamente.");
+      setNuevoProveedorError("No se pudo crear el proveedor. Inténtalo de nuevo.");
     } finally {
       setCreandoProveedor(false);
     }
@@ -134,6 +144,14 @@ export function MaintenanceForm({
   useEffect(() => {
     if (vehicleId) {
       getUltimoKilometrajeVehiculo(vehicleId).then(setUltimoKm);
+      setTrabajos(null);
+      getTrabajosPlan(vehicleId)
+        .then((t) => {
+          setTrabajos(t);
+          // Las casillas de la URL solo valen para el vehículo con el que se llegó.
+          setMarcados(vehicleId === prefillVehicleId ? marcadosValidos(t, prefillItems) : []);
+        })
+        .catch(() => setTrabajos([]));
       getNovedadesAbiertasPorVehiculo(vehicleId).then((novedades) => {
         setNovedadesAbiertas(novedades);
         // Viene desde "Cerrar novedad" en /novedades: preseleccionar esa novedad
@@ -144,6 +162,8 @@ export function MaintenanceForm({
     } else {
       setUltimoKm(null);
       setNovedadesAbiertas([]);
+      setTrabajos(null);
+      setMarcados([]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vehicleId]);
@@ -164,15 +184,21 @@ export function MaintenanceForm({
         }
         soportePath = subida.path;
       }
-      const result = await crearMantenimiento({ ...data, soportePath });
+      const result = await crearMantenimiento({ ...data, soportePath, planItemIds: marcados });
       if (result.error) {
         setError(result.error);
       } else {
+        const n = marcados.length;
+        toast({
+          title: "Registro guardado",
+          description: n ? `${n} ${n === 1 ? "trabajo" : "trabajos"} del plan al día.` : undefined,
+          tone: "success",
+        });
         router.push("/mantenimientos");
         router.refresh();
       }
     } catch (err) {
-      setError("Error al crear el mantenimiento. Intente nuevamente.");
+      setError("No se pudo guardar el mantenimiento. Inténtalo de nuevo.");
     } finally {
       setIsSubmitting(false);
     }
@@ -192,7 +218,7 @@ export function MaintenanceForm({
             onValueChange={(value) => setValue("vehicleId", value)}
           >
             <SelectTrigger className="mt-1">
-              <SelectValue placeholder="Seleccione un vehículo" />
+              <SelectValue placeholder="Elige un vehículo" />
             </SelectTrigger>
             <SelectContent>
               {vehicles.map((v) => (
@@ -288,7 +314,7 @@ export function MaintenanceForm({
             }
           >
             <SelectTrigger className="mt-1">
-              <SelectValue placeholder="Seleccione una categoría" />
+              <SelectValue placeholder="Elige una categoría" />
             </SelectTrigger>
             <SelectContent>
               {Object.entries(categories).map(([grupo, cats]) => (
@@ -327,7 +353,7 @@ export function MaintenanceForm({
                 }}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Seleccione un proveedor" />
+                  <SelectValue placeholder="Elige un proveedor" />
                 </SelectTrigger>
                 <SelectContent>
                   {proveedores.map((p) => (
@@ -495,6 +521,16 @@ export function MaintenanceForm({
         </div>
       </div>
 
+      {/* Trabajos del plan preventivo que cubrió: quedan al día con este registro. */}
+      {vehicleId && (
+        <TrabajosPlanCasillas
+          trabajos={trabajos}
+          marcados={marcados}
+          onChange={setMarcados}
+          exigeKm={trabajos ? exigeKm(trabajos, marcados) : false}
+        />
+      )}
+
       {/* Soporte */}
       <div>
         <Label htmlFor="soporte">Soporte (factura, orden de trabajo o foto)</Label>
@@ -539,7 +575,7 @@ export function MaintenanceForm({
           id="descripcionTrabajo"
           {...register("descripcionTrabajo")}
           className="mt-1"
-          placeholder="Describa el trabajo realizado..."
+          placeholder="Describe el trabajo realizado…"
           rows={4}
         />
         {errors.descripcionTrabajo && (
@@ -574,7 +610,7 @@ export function MaintenanceForm({
             }
           >
             <SelectTrigger className="mt-1">
-              <SelectValue placeholder="Seleccione una novedad para cerrar" />
+              <SelectValue placeholder="Elige una novedad para cerrar" />
             </SelectTrigger>
             <SelectContent>
               {novedadesAbiertas.map((novedad) => (

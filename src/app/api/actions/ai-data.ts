@@ -143,6 +143,7 @@ export async function getInsightsData() {
       .from("maintenance_records")
       .select("id_manto, vehicle_id, fecha, tipo, valor, vehicles(placa)")
       .gte("fecha", hace90)
+      .eq("estado_aprobacion" as any, "APROBADO")
       .order("fecha", { ascending: false })
       .limit(200),
 

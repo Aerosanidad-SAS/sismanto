@@ -94,6 +94,8 @@ async function getDashboardData() {
             .select("valor, vehicle_id")
             .in("vehicle_id", vehicleIdList)
             .gte("fecha", inicioMesBogota)
+            // El costo suma solo lo aprobado (migración 173).
+            .eq("estado_aprobacion" as any, "APROBADO")
         ).data ?? []
       : [];
 

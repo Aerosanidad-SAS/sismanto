@@ -36,6 +36,8 @@ export const maintenanceSchema = z.object({
   incidentId: z.number().int().optional(),
   // Ruta del soporte ya subido (ver `subirSoporteMantenimiento`); la acción comprueba que sea del propio usuario.
   soportePath: z.string().max(200).optional(),
+  // Trabajos del plan preventivo que cubrió (migración 173): quedan cumplidos con el registro.
+  planItemIds: z.array(z.number().int().positive()).max(50).optional(),
 });
 
 export type MaintenanceFormData = z.infer<typeof maintenanceSchema>;
