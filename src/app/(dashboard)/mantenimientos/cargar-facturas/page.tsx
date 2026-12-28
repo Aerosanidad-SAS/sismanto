@@ -1,4 +1,5 @@
 import { requirePermiso } from "@/app/api/actions/auth";
+import { getProveedoresPorCategoria } from "@/app/api/actions/proveedores";
 import { createClient } from "@/lib/supabase/server";
 import { listarPendientesFactura } from "@/app/api/actions/pendientes-factura";
 import { InvoiceUploader } from "./invoice-uploader";
@@ -27,7 +28,11 @@ async function getFormCatalogs() {
 export default async function CargarFacturasPage() {
   const profile = await requirePermiso("mantenimiento.pantalla.facturas");
 
-  const [{ vehicles, categories }, { pendientes }] = await Promise.all([getFormCatalogs(), listarPendientesFactura()]);
+  const [{ vehicles, categories }, { pendientes }, proveedores] = await Promise.all([
+    getFormCatalogs(),
+    listarPendientesFactura(),
+    getProveedoresPorCategoria(["MANTENIMIENTO_VEHICULOS"]),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -39,7 +44,7 @@ export default async function CargarFacturasPage() {
         </p>
       </div>
 
-      <InvoiceUploader vehicles={vehicles} categories={categories} pendientes={pendientes} />
+      <InvoiceUploader vehicles={vehicles} categories={categories} proveedores={proveedores} pendientes={pendientes} />
     </div>
   );
 }

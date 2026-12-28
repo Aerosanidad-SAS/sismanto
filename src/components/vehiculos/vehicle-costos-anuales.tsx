@@ -1,5 +1,7 @@
 "use client";
 
+import { ProveedorDeLista, type ProveedorOpcion } from "@/components/proveedores/proveedor-de-lista";
+import { categoriaDeCostoAnual } from "@/lib/categorias-proveedor";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, Plus, Trash2 } from "lucide-react";
@@ -43,6 +45,8 @@ interface Props {
   filas: CostoAnualFila[];
   puedeEditar: boolean;
   puedeEliminar: boolean;
+  /** Proveedores de Seguros y RTM (migración 171). */
+  proveedores?: (ProveedorOpcion & { categoria: string })[];
 }
 
 type Formulario = {
@@ -52,11 +56,12 @@ type Formulario = {
   valor: string;
   fechaPago: string;
   proveedor: string;
+  supplierId: number | null;
   numeroDocumento: string;
   notas: string;
 };
 
-const VACIO: Formulario = { tipo: "SOAT", desde: "", hasta: "", valor: "", fechaPago: "", proveedor: "", numeroDocumento: "", notas: "" };
+const VACIO: Formulario = { tipo: "SOAT", desde: "", hasta: "", valor: "", fechaPago: "", proveedor: "", supplierId: null, numeroDocumento: "", notas: "" };
 
 /** Deja solo dígitos y los muestra con separador de miles (1234567 pasa a 1.234.567). */
 function conMiles(texto: string): string {
@@ -64,7 +69,7 @@ function conMiles(texto: string): string {
   return digitos ? Number(digitos).toLocaleString("es-CO") : "";
 }
 
-export function VehicleCostosAnuales({ vehicleId, filas, puedeEditar, puedeEliminar }: Props) {
+export function VehicleCostosAnuales({ vehicleId, filas, puedeEditar, puedeEliminar, proveedores = [] }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [editando, setEditando] = useState<CostoAnualFila | null>(null);
@@ -95,6 +100,7 @@ export function VehicleCostosAnuales({ vehicleId, filas, puedeEditar, puedeElimi
       valor: conMiles(String(Math.round(f.valor))),
       fechaPago: f.fecha_pago ?? "",
       proveedor: f.proveedor ?? "",
+      supplierId: f.supplier_id ?? null,
       numeroDocumento: f.numero_documento ?? "",
       notas: f.notas ?? "",
     });
@@ -116,6 +122,7 @@ export function VehicleCostosAnuales({ vehicleId, filas, puedeEditar, puedeElimi
       valor: Number(form.valor.replace(/\D/g, "")),
       fechaPago: form.fechaPago,
       proveedor: form.proveedor,
+      supplierId: form.supplierId,
       numeroDocumento: form.numeroDocumento,
       notas: form.notas,
     };
@@ -227,7 +234,13 @@ export function VehicleCostosAnuales({ vehicleId, filas, puedeEditar, puedeElimi
           <div className="grid gap-4">
             <div className="grid gap-2">
               <Label htmlFor="costo-tipo">Tipo</Label>
-              <Select value={form.tipo} onValueChange={(v) => setForm((p) => ({ ...p, tipo: v as TipoCostoAnual }))}>
+              <Select value={form.tipo} onValueChange={(v) =>
+                  setForm((p) => {
+                    const tipo = v as TipoCostoAnual;
+                    // Seguros y RTM son categorías distintas: el proveedor elegido no sirve para la otra.
+                    return categoriaDeCostoAnual(tipo) === categoriaDeCostoAnual(p.tipo) ? { ...p, tipo } : { ...p, tipo, supplierId: null, proveedor: "" };
+                  })
+                }>
                 <SelectTrigger id="costo-tipo">
                   <SelectValue />
                 </SelectTrigger>
@@ -279,8 +292,15 @@ export function VehicleCostosAnuales({ vehicleId, filas, puedeEditar, puedeElimi
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-2">
-                <Label htmlFor="costo-proveedor">Aseguradora / proveedor</Label>
-                <Input id="costo-proveedor" maxLength={150} value={form.proveedor} onChange={(e) => setForm((p) => ({ ...p, proveedor: e.target.value }))} />
+                <Label htmlFor="costo-proveedor">{form.tipo === "RTM" ? "Centro de diagnóstico" : "Aseguradora"}</Label>
+                <ProveedorDeLista
+                  id="costo-proveedor"
+                  categoria={form.tipo === "RTM" ? "Revisión técnico-mecánica" : "Seguros"}
+                  proveedores={proveedores.filter((p) => p.categoria === categoriaDeCostoAnual(form.tipo))}
+                  supplierId={form.supplierId}
+                  textoAnterior={form.proveedor}
+                  onChange={(supplierId, nombre) => setForm((p) => ({ ...p, supplierId, proveedor: nombre ?? "" }))}
+                />
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="costo-numero">N.º de póliza o documento</Label>

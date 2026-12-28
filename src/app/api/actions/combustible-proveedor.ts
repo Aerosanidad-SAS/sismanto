@@ -70,10 +70,13 @@ const trozos = <T,>(xs: T[], n: number): T[][] => Array.from({ length: Math.ceil
 export async function cargarCombustibleProveedor(
   hoja: unknown[][],
   archivo: string,
-  confirmar: boolean
+  confirmar: boolean,
+  /** Proveedor de combustible de la lista (migración 171); se guarda en el lote. */
+  supplierId: number | null = null
 ): Promise<ReporteCombustible | { error: string }> {
   const profile = await requirePermiso("combustible.crear.combustible_proveedor");
   if (!Array.isArray(hoja) || hoja.length === 0) return { error: "El archivo está vacío." };
+  if (supplierId !== null && !(Number.isInteger(supplierId) && supplierId > 0)) return { error: "Proveedor inválido." };
   if (hoja.length > MAX_FILAS) return { error: `El archivo tiene más de ${MAX_FILAS} filas; súbelo por partes.` };
 
   const enc = localizarEncabezados(hoja);
@@ -166,7 +169,8 @@ export async function cargarCombustibleProveedor(
     filas_con_error: reporte.errores.length + analisis.placasDesconocidas.reduce((s, p) => s + p.filas, 0),
     fecha_desde: analisis.rango?.desde ?? null,
     fecha_hasta: analisis.rango?.hasta ?? null,
-  });
+    supplier_id: supplierId,
+  } as any);
 
   await auditar(
     "INSERTAR",

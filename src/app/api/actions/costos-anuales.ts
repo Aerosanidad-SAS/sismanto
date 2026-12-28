@@ -33,7 +33,7 @@ export async function listarCostosAnuales(vehicleId: string): Promise<CostoAnual
   if (!idVehiculo.safeParse(vehicleId).success) return [];
   const { data, error } = await db()
     .from("vehicle_annual_costs")
-    .select("id, tipo, vigencia_desde, vigencia_hasta, valor, fecha_pago, proveedor, numero_documento, estimado, notas")
+    .select("id, tipo, vigencia_desde, vigencia_hasta, valor, fecha_pago, proveedor, supplier_id, numero_documento, estimado, notas")
     .eq("vehicle_id", vehicleId)
     .order("tipo")
     .order("vigencia_desde", { ascending: false });
@@ -64,6 +64,11 @@ export async function registrarCostoAnual(vehicleId: string, input: CostoAnualIn
     p_notas: v.notas ?? null,
   });
   if (error) return { error: mensajeDeError(error) };
+  // registrar_costo_anual (089) no recibe el id del proveedor: se completa aparte. Si falla, queda el nombre en texto.
+  if (v.supplierId && data) {
+    const { error: e2 } = await db().from("vehicle_annual_costs").update({ supplier_id: v.supplierId } as any).eq("id", Number(data));
+    if (e2) console.error("registrarCostoAnual supplier_id:", e2.message);
+  }
 
   await auditar("INSERTAR", "costos_anuales", String(data ?? ""), `${v.tipo} ${v.vigenciaDesde} a ${v.vigenciaHasta}: $${v.valor}`);
   refrescar(vid.data);
@@ -88,10 +93,11 @@ export async function actualizarCostoAnual(vehicleId: string, id: number, input:
       valor: v.valor,
       fecha_pago: v.fechaPago ?? null,
       proveedor: v.proveedor ?? null,
+      supplier_id: v.supplierId ?? null,
       numero_documento: v.numeroDocumento ?? null,
       notas: v.notas ?? null,
       estimado: false,
-    })
+    } as any)
     .eq("id", id)
     .eq("vehicle_id", vid.data)
     .select("id");

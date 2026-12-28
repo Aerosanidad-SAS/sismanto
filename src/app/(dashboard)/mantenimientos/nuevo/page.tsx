@@ -17,7 +17,13 @@ async function getFormData() {
         .eq("activo", true)
         .order("grupo_padre")
         .order("nombre"),
-      supabase.from("suppliers").select("*").eq("activo", true).order("nombre"),
+      // Solo talleres: la categoría «Mantenimiento vehículos» (migración 171).
+      (supabase as any)
+        .from("suppliers")
+        .select("*, supplier_categories!inner(codigo)")
+        .eq("activo", true)
+        .eq("supplier_categories.codigo", "MANTENIMIENTO_VEHICULOS")
+        .order("nombre"),
     ]);
     return { vehicles: vehicles || [], categories: categories || [], proveedores: proveedores || [] };
   } catch {

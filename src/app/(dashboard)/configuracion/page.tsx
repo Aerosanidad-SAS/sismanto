@@ -6,6 +6,7 @@ import { getMisPermisos, requirePermiso } from "@/app/api/actions/auth";
 import { ConfiguracionTabs } from "@/components/configuracion/configuracion-tabs";
 
 import { getCompanyBranding } from "@/app/api/actions/company-settings";
+import { getCategoriasProveedor } from "@/app/api/actions/proveedores";
 
 export const metadata = { title: "Configuración" };
 
@@ -55,7 +56,7 @@ async function getConfiguracionData() {
 export default async function ConfiguracionPage() {
   await requirePermiso("menu.configuracion");
 
-  const [data, branding] = await Promise.all([getConfiguracionData(), getCompanyBranding()]);
+  const [data, branding, categoriasProveedor] = await Promise.all([getConfiguracionData(), getCompanyBranding(), getCategoriasProveedor()]);
 
   return (
     <div className="space-y-6">
@@ -70,6 +71,7 @@ export default async function ConfiguracionPage() {
         vehicles={data.vehicles}
         centros={data.centros}
         proveedores={data.proveedores}
+        categoriasProveedor={categoriasProveedor}
         clientes={data.clientes}
         serviceTypes={(data.serviceTypes || []) as any}
         logoUrl={branding.logo_url}

@@ -152,6 +152,8 @@ export const supplierSchema = z.object({
   servicio:  z.string().min(3, 'Servicio requerido (mínimo 3 caracteres)'),
   direccion: z.string().min(5, 'Dirección requerida (mínimo 5 caracteres)'),
   contacto:  z.string().optional(),
+  // Categoría (migración 171). Obligatoria: si no llega, la acción la toma del código que le pase quien llama.
+  categoriaId: z.number().int().positive('Elige la categoría').optional(),
 });
 
 export type SupplierFormData = z.infer<typeof supplierSchema>;
@@ -544,6 +546,7 @@ export const filaProveedorImportSchema = z
     servicio:  z.unknown().optional(),
     direccion: z.unknown().optional(),
     contacto:  z.unknown().optional(),
+    categoria: z.unknown().optional(),
   })
   .transform((raw) => ({
     nombre:    String(raw.nombre    ?? "").trim(),
@@ -553,8 +556,10 @@ export const filaProveedorImportSchema = z
     servicio:  String(raw.servicio  ?? "").trim(),
     direccion: String(raw.direccion ?? "").trim(),
     contacto:  cleanImportString(raw.contacto),
+    categoria: String(raw.categoria ?? "").trim(),
   }))
   .superRefine((row, ctx) => {
+    if (!row.categoria)           ctx.addIssue({ code: "custom", message: "Categoría requerida", path: ["categoria"] });
     if (row.nombre.length < 3)    ctx.addIssue({ code: "custom", message: "Nombre debe tener al menos 3 caracteres", path: ["nombre"] });
     if (!row.telefono)            ctx.addIssue({ code: "custom", message: "Teléfono requerido",  path: ["telefono"] });
     if (!row.ciudad)              ctx.addIssue({ code: "custom", message: "Ciudad requerida",    path: ["ciudad"] });
@@ -938,6 +943,8 @@ export const biomedicalEquipmentSchema = z.object({
   temperatura: optStr,
   fecha_compra: optStr,
   proveedor_nombre: optStr,
+  // Proveedor de la lista, categoría Biomédica (migración 171); el nombre sigue en proveedor_nombre.
+  supplier_id: z.number().int().positive().nullable().optional(),
   proveedor_contacto: optStr,
   operador: optStr,
   descripcion: optText,

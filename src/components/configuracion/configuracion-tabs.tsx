@@ -12,11 +12,13 @@ import { MarcaTab } from "./marca-tab";
 import { PreoperacionalTab } from "./preoperacional-tab";
 import { CamposRequeridosTab } from "./campos-requeridos-tab";
 import type { OperationalCenter, Supplier } from "@/types";
+import type { CategoriaProveedor } from "@/lib/categorias-proveedor";
 
 interface ConfiguracionTabsProps {
   vehicles: any[];
   centros: OperationalCenter[];
   proveedores: Supplier[];
+  categoriasProveedor: CategoriaProveedor[];
   clientes: ClienteRow[];
   serviceTypes: Array<{ id: number; codigo: string; nombre: string; activo: boolean; orden: number }>;
   logoUrl: string | null;
@@ -42,6 +44,7 @@ export function ConfiguracionTabs({
   vehicles,
   centros,
   proveedores,
+  categoriasProveedor,
   clientes,
   serviceTypes,
   logoUrl,
@@ -75,7 +78,7 @@ export function ConfiguracionTabs({
       </TabsContent>
 
       <TabsContent value="proveedores">
-        <ProveedoresTab proveedores={proveedores} />
+        <ProveedoresTab proveedores={proveedores} categorias={categoriasProveedor} esAdmin={esAdmin} />
       </TabsContent>
 
       <TabsContent value="clientes">

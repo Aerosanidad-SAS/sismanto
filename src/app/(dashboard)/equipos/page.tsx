@@ -7,6 +7,7 @@ import {
   getEquiposBiomedicos,
 } from "@/app/api/actions/inventario-biomedico";
 import { getMisPermisos, getProfile, requirePermiso } from "@/app/api/actions/auth";
+import { getProveedoresPorCategoria } from "@/app/api/actions/proveedores";
 import { EquiposTabla } from "@/components/equipos/equipos-tabla";
 
 export const metadata = { title: "Equipos" };
@@ -20,6 +21,7 @@ export default async function EquiposPage() {
   ]);
   const permisos = await getMisPermisos();
   const puedeEditar = permisos.includes("biomedica.editar");
+  const proveedores = puedeEditar ? await getProveedoresPorCategoria(["BIOMEDICA"]) : [];
 
   const hoy = hoyBogota();
   const en30dias = sumarDias(hoyBogota(), 30);
@@ -82,6 +84,7 @@ export default async function EquiposPage() {
             equipos={equipos}
             puedeEditar={puedeEditar}
             checklists={checklists}
+            proveedores={proveedores}
           />
         </CardContent>
       </Card>

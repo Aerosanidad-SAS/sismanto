@@ -20,6 +20,7 @@ import { VehicleSpecsEditor } from "@/components/vehiculos/vehicle-specs-editor"
 import { VehicleGeneralEditor } from "@/components/vehiculos/vehicle-general-editor";
 import { VehicleCostosAnuales } from "@/components/vehiculos/vehicle-costos-anuales";
 import { listarCostosAnuales } from "@/app/api/actions/costos-anuales";
+import { getProveedoresPorCategoria } from "@/app/api/actions/proveedores";
 
 async function getVehicle(id: string) {
   try {
@@ -145,6 +146,7 @@ export default async function VehicleDetailPage(
 
   const costosAnuales = await listarCostosAnuales(params.id);
   const puedeEditarCostosAnuales = permisos.includes("mantenimiento.crear.mantenimiento");
+  const proveedoresCostos = puedeEditarCostosAnuales ? await getProveedoresPorCategoria(["SEGUROS", "RTM"]) : [];
 
   const esElectricoFlota = ELECTRIC_VEHICLE_PLACAS.has(String(vehicle.placa || "").toUpperCase());
 
@@ -316,6 +318,7 @@ export default async function VehicleDetailPage(
             filas={costosAnuales}
             puedeEditar={puedeEditarCostosAnuales}
             puedeEliminar={permisos.includes("mantenimiento.eliminar.costo_anual")}
+            proveedores={proveedoresCostos}
           />
         </CardContent>
       </Card>

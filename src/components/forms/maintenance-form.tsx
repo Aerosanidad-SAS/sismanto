@@ -123,7 +123,7 @@ export function MaintenanceForm({
     setCreandoProveedor(true);
     setNuevoProveedorError(null);
     try {
-      const result = await crearProveedor(data);
+      const result = await crearProveedor(data, { categoriaCodigo: "MANTENIMIENTO_VEHICULOS" });
       if (result.error) {
         setNuevoProveedorError(result.error);
       } else if ((result as any).data) {

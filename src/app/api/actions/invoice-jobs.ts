@@ -45,6 +45,8 @@ export interface ApproveJobData {
   tipo:                "PREVENTIVO" | "CORRECTIVO";
   descripcionTrabajo:  string;
   proveedor:           string;
+  /** Proveedor de la lista (migración 171); el nombre sigue en `proveedor`. */
+  supplierId?:         number | null;
   valor:               number;
   numeroFactura?:      string;
   categoriaId?:        number;
@@ -87,6 +89,7 @@ export async function approveInvoiceJob(
       categoria_id:        data.categoriaId ?? null,
       descripcion_trabajo: data.descripcionTrabajo,
       proveedor:           data.proveedor,
+      supplier_id:         data.supplierId ?? null,
       valor:               data.valor,
       numero_factura:      data.numeroFactura || null,
       invoice_job_id:      data.jobId,
