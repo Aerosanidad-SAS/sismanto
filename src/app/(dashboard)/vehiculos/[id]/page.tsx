@@ -5,7 +5,7 @@ import { listVehicleServiceRevenue } from "@/app/api/actions/service-revenue";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatDateShort, formatCurrency } from "@/lib/utils";
+import { formatDateShort, formatCurrency, formatNumber } from "@/lib/utils";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { VehicleServiceRevenuePanel } from "@/components/vehiculos/vehicle-service-revenue-panel";
@@ -361,7 +361,7 @@ export default async function VehicleDetailPage(
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {kilometrajes[0].lectura_kilometraje.toLocaleString()} km
+              {formatNumber(kilometrajes[0].lectura_kilometraje)} km
             </div>
             <p className="text-sm text-muted-foreground">
               Fecha: {formatDateShort(kilometrajes[0].fecha)}
@@ -413,7 +413,7 @@ export default async function VehicleDetailPage(
                       {m.tipo}
                     </Badge>
                   </TableCell>
-                  <TableCell>{m.kilometraje_actual.toLocaleString()} km</TableCell>
+                  <TableCell>{formatNumber(m.kilometraje_actual)} km</TableCell>
                   <TableCell>
                     {m.valor ? formatCurrency(m.valor) : "N/A"}
                   </TableCell>
