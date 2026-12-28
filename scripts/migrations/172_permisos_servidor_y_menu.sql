@@ -10,6 +10,8 @@
 -- permisos.tipo separa lo que ve quien edita un rol: 'pantalla' (entradas del menú y pantallas), 'accion' (lo que el
 -- servidor deja hacer) y 'datos' (las reglas de acceso de la base de la 170, que la pantalla muestra como avanzadas).
 --
+-- Cambia una regla de la 170: quien gestiona permisos puede otorgar cualquiera, no solo los que tiene su rol.
+--
 -- Regla nueva: no se cambia el rol de un usuario con un turno abierto (vehicle_assignments activo). El trigger la aplica
 -- a cualquier cambio de role_id, venga de la pantalla de roles o de la ficha del usuario.
 --
@@ -97,20 +99,19 @@ INSERT INTO permisos (codigo, modulo, accion, descripcion, datos_pacientes, orde
   ('usuarios.editar.correo_usuario', 'usuarios', 'editar', 'Guardar datos personales, cambiar correo usuario', false, 1071, 'accion'),
   ('usuarios.editar.restablecer_clave_usuario', 'usuarios', 'editar', 'Actualizar user as, cambiar user active, restablecer clave usuario', false, 1072, 'accion'),
   ('usuarios.eliminar.usuario', 'usuarios', 'eliminar', 'Eliminar usuario', false, 1073, 'accion'),
-  ('usuarios.pantalla.admin_permisos', 'usuarios', 'ver', 'Abrir la pantalla /admin/permisos', false, 1074, 'pantalla'),
-  ('vehiculos.crear.foto_preoperacional', 'vehiculos', 'crear', 'Subir foto preoperacional', false, 1075, 'accion'),
-  ('vehiculos.crear.foto_vehiculo', 'vehiculos', 'crear', 'Subir foto vehiculo', false, 1076, 'accion'),
-  ('vehiculos.crear.kilometraje_vehiculo', 'vehiculos', 'crear', 'Registrar kilometraje vehiculo', false, 1077, 'accion'),
-  ('vehiculos.crear.vehiculo', 'vehiculos', 'crear', 'Cargar hoja de vida, crear vehiculo', false, 1078, 'accion'),
-  ('vehiculos.editar.especificaciones_vehiculo', 'vehiculos', 'editar', 'Cambiar vehículo estado, actualizar especificaciones vehiculo, actualizar informacion general vehiculo', false, 1079, 'accion'),
-  ('vehiculos.editar.lectura_km', 'vehiculos', 'editar', 'Corregir lectura km', false, 1080, 'accion'),
-  ('vehiculos.editar.servicios_a_vehiculo', 'vehiculos', 'editar', 'Reasignar servicios a vehiculo', false, 1081, 'accion'),
-  ('vehiculos.editar.tripulacion', 'vehiculos', 'editar', 'Asignar tripulacion', false, 1082, 'accion'),
-  ('vehiculos.editar.vehiculo', 'vehiculos', 'editar', 'Desasignar vehículo, actualizar vehiculo', false, 1083, 'accion'),
-  ('vehiculos.eliminar.vehiculo', 'vehiculos', 'eliminar', 'Eliminar vehiculo', false, 1084, 'accion'),
-  ('vehiculos.ver.lecturas_km', 'vehiculos', 'ver', 'Listar lecturas km', false, 1085, 'accion'),
-  ('vehiculos.ver.servicios_movibles', 'vehiculos', 'ver', 'Ver servicios movibles', false, 1086, 'accion'),
-  ('vehiculos.ver.tablero_vehiculos', 'vehiculos', 'ver', 'Ver tablero regulacion, ver tablero vehiculos', false, 1087, 'accion')
+  ('vehiculos.crear.foto_preoperacional', 'vehiculos', 'crear', 'Subir foto preoperacional', false, 1074, 'accion'),
+  ('vehiculos.crear.foto_vehiculo', 'vehiculos', 'crear', 'Subir foto vehiculo', false, 1075, 'accion'),
+  ('vehiculos.crear.kilometraje_vehiculo', 'vehiculos', 'crear', 'Registrar kilometraje vehiculo', false, 1076, 'accion'),
+  ('vehiculos.crear.vehiculo', 'vehiculos', 'crear', 'Cargar hoja de vida, crear vehiculo', false, 1077, 'accion'),
+  ('vehiculos.editar.especificaciones_vehiculo', 'vehiculos', 'editar', 'Cambiar vehículo estado, actualizar especificaciones vehiculo, actualizar informacion general vehiculo', false, 1078, 'accion'),
+  ('vehiculos.editar.lectura_km', 'vehiculos', 'editar', 'Corregir lectura km', false, 1079, 'accion'),
+  ('vehiculos.editar.servicios_a_vehiculo', 'vehiculos', 'editar', 'Reasignar servicios a vehiculo', false, 1080, 'accion'),
+  ('vehiculos.editar.tripulacion', 'vehiculos', 'editar', 'Asignar tripulacion', false, 1081, 'accion'),
+  ('vehiculos.editar.vehiculo', 'vehiculos', 'editar', 'Desasignar vehículo, actualizar vehiculo', false, 1082, 'accion'),
+  ('vehiculos.eliminar.vehiculo', 'vehiculos', 'eliminar', 'Eliminar vehiculo', false, 1083, 'accion'),
+  ('vehiculos.ver.lecturas_km', 'vehiculos', 'ver', 'Listar lecturas km', false, 1084, 'accion'),
+  ('vehiculos.ver.servicios_movibles', 'vehiculos', 'ver', 'Ver servicios movibles', false, 1085, 'accion'),
+  ('vehiculos.ver.tablero_vehiculos', 'vehiculos', 'ver', 'Ver tablero regulacion, ver tablero vehiculos', false, 1086, 'accion')
 ON CONFLICT (codigo) DO UPDATE SET modulo = EXCLUDED.modulo, accion = EXCLUDED.accion,
   descripcion = EXCLUDED.descripcion, orden = EXCLUDED.orden, tipo = EXCLUDED.tipo;
 
@@ -323,7 +324,6 @@ SELECT r.id, v.codigo FROM (VALUES
   ('usuarios.editar.restablecer_clave_usuario', 'ADMIN'),
   ('usuarios.editar.restablecer_clave_usuario', 'ANALISTA'),
   ('usuarios.eliminar.usuario', 'ADMIN'),
-  ('usuarios.pantalla.admin_permisos', 'ADMIN'),
   ('vehiculos.crear.foto_preoperacional', 'OVEM'),
   ('vehiculos.crear.foto_vehiculo', 'ADMIN'),
   ('vehiculos.crear.foto_vehiculo', 'ANALISTA'),
@@ -358,6 +358,26 @@ SELECT r.id, v.codigo FROM (VALUES
   ('vehiculos.ver.tablero_vehiculos', 'REGULACION')
 ) AS v(codigo, rol) JOIN roles r ON r.codigo = v.rol
 ON CONFLICT DO NOTHING;
+
+-- La 170 impedía otorgar un permiso que quien otorga no tiene. Con los permisos del servidor eso deja a ADMIN sin poder
+-- armar roles operativos (cerrar turno es solo de OVEM). Quien gestiona permisos ya puede todo lo demás; lo que sigue
+-- protegido es su propio rol y el permiso de gestionar de ADMIN.
+CREATE OR REPLACE FUNCTION rol_permisos_guardia()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  v_fila rol_permisos := COALESCE(NEW, OLD);
+  v_rol_codigo TEXT := (SELECT codigo FROM roles WHERE id = v_fila.role_id);
+BEGIN
+  IF TG_OP = 'DELETE' AND OLD.permiso_codigo = 'usuarios.gestionar_permisos' AND v_rol_codigo = 'ADMIN'
+     AND EXISTS (SELECT 1 FROM roles WHERE id = OLD.role_id) THEN
+    RAISE EXCEPTION 'El rol ADMIN no puede perder el permiso de gestionar permisos';
+  END IF;
+  IF auth.uid() IS NOT NULL
+     AND v_fila.role_id = (SELECT role_id FROM user_profiles WHERE user_id = auth.uid() AND activo LIMIT 1) THEN
+    RAISE EXCEPTION 'No puedes cambiar los permisos de tu propio rol';
+  END IF;
+  RETURN v_fila;
+END $$;
 
 CREATE OR REPLACE FUNCTION user_profiles_guardia_turno()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$

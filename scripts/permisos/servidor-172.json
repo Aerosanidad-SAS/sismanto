@@ -2167,25 +2167,6 @@
     ]
   },
   {
-    "codigo": "usuarios.pantalla.admin_permisos",
-    "modulo": "usuarios",
-    "accion": "ver",
-    "tipo": "pantalla",
-    "descripcion": "Abrir la pantalla /admin/permisos",
-    "roles": [
-      "ADMIN"
-    ],
-    "usos": [
-      {
-        "archivo": "src/app/(dashboard)/admin/permisos/page.tsx",
-        "funcion": "PermisosPage",
-        "roles": [
-          "ADMIN"
-        ]
-      }
-    ]
-  },
-  {
     "codigo": "vehiculos.crear.foto_preoperacional",
     "modulo": "vehiculos",
     "accion": "crear",
