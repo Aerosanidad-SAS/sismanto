@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
 
@@ -17,7 +18,6 @@ async function getConfiguracionData() {
       { data: vehicles },
       { data: centros },
       { data: proveedores },
-      { data: clientes },
     ] = await Promise.all([
       supabase
         .from("vehicles")
@@ -31,11 +31,6 @@ async function getConfiguracionData() {
         .from("suppliers")
         .select("*")
         .order("nombre"),
-      supabase
-        .from("clients")
-        .select("*")
-        .eq("activo", true)
-        .order("nombre"),
     ]);
 
     const serviceTypesRes = await supabase.from("service_types").select("*").order("orden");
@@ -45,16 +40,17 @@ async function getConfiguracionData() {
       vehicles: vehicles || [],
       centros: centros || [],
       proveedores: proveedores || [],
-      clientes: clientes || [],
       serviceTypes,
     };
   } catch {
-    return { vehicles: [], centros: [], proveedores: [], clientes: [], serviceTypes: [] };
+    return { vehicles: [], centros: [], proveedores: [], serviceTypes: [] };
   }
 }
 
-export default async function ConfiguracionPage() {
+export default async function ConfiguracionPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   await requirePermiso("menu.configuracion");
+  // La pestaña Clientes duplicaba /clientes (mismo componente): los enlaces viejos siguen llegando.
+  if ((await searchParams).tab === "clientes") redirect("/clientes");
 
   const [data, branding, categoriasProveedor] = await Promise.all([getConfiguracionData(), getCompanyBranding(), getCategoriasProveedor()]);
 
@@ -72,7 +68,6 @@ export default async function ConfiguracionPage() {
         centros={data.centros}
         proveedores={data.proveedores}
         categoriasProveedor={categoriasProveedor}
-        clientes={data.clientes}
         serviceTypes={(data.serviceTypes || []) as any}
         logoUrl={branding.logo_url}
         permisos={await getMisPermisos()}

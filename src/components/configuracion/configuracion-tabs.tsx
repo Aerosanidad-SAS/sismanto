@@ -7,7 +7,6 @@ import { CentrosTab } from "./centros-tab";
 import { ProveedoresTab } from "./proveedores-tab";
 import { CargaMasivaTab } from "./carga-masiva-tab";
 import { ServiciosTab } from "./servicios-tab";
-import { ClientesTab, type ClienteRow } from "./clientes-tab";
 import { MarcaTab } from "./marca-tab";
 import { PreoperacionalTab } from "./preoperacional-tab";
 import { CamposRequeridosTab } from "./campos-requeridos-tab";
@@ -19,7 +18,6 @@ interface ConfiguracionTabsProps {
   centros: OperationalCenter[];
   proveedores: Supplier[];
   categoriasProveedor: CategoriaProveedor[];
-  clientes: ClienteRow[];
   serviceTypes: Array<{ id: number; codigo: string; nombre: string; activo: boolean; orden: number }>;
   logoUrl: string | null;
   /** Permisos de quien ve la pantalla (`mis_permisos()`): cada pestaña y botón pide el de su acción. */
@@ -30,7 +28,6 @@ const tabItems = [
   { id: "vehiculos", label: "Vehículos" },
   { id: "centros", label: "Centros de Operaciones" },
   { id: "proveedores", label: "Proveedores" },
-  { id: "clientes", label: "Clientes" },
   { id: "servicios", label: "Servicios prestados" },
   { id: "carga", label: "Carga Masiva" },
   { id: "marca", label: "Marca" },
@@ -45,7 +42,6 @@ export function ConfiguracionTabs({
   centros,
   proveedores,
   categoriasProveedor,
-  clientes,
   serviceTypes,
   logoUrl,
   permisos,
@@ -79,10 +75,6 @@ export function ConfiguracionTabs({
 
       <TabsContent value="proveedores">
         <ProveedoresTab proveedores={proveedores} categorias={categoriasProveedor} esAdmin={esAdmin} />
-      </TabsContent>
-
-      <TabsContent value="clientes">
-        <ClientesTab clientes={clientes} puedeEliminar={permisos.includes("clientes.eliminar")} />
       </TabsContent>
 
       <TabsContent value="servicios">
