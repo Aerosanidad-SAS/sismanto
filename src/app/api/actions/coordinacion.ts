@@ -44,19 +44,19 @@ export async function getFlotaDelDia(): Promise<VehiculoDelDia[]> {
   const { desde, hastaExclusivo } = limitesInstante(hoy, hoy);
   const { data } = await supabase
     .from("medical_services")
-    .select("id, vehicle_id, tipo_servicio, etapa, nombre_completo, fecha_hora_programacion, fecha_hora_registro")
+    .select("id, vehicle_id, tipo_servicio, etapa, nombre_completo, fecha_servicio")
     .in("vehicle_id", operativos.map((v) => v.id))
-    .gte("fecha_hora_registro", desde)
-    .lt("fecha_hora_registro", hastaExclusivo)
+    .gte("fecha_servicio", desde)
+    .lt("fecha_servicio", hastaExclusivo)
     .not("etapa", "in", '("DUPLICADO","NO EFECTIVO")')
-    .order("fecha_hora_registro", { ascending: true });
+    .order("fecha_servicio", { ascending: true });
 
   const porVehiculo = new Map<string, ServicioDelDia[]>();
   for (const s of (data ?? []) as any[]) {
     const lista = porVehiculo.get(s.vehicle_id) ?? [];
     lista.push({
       id: s.id,
-      hora: s.fecha_hora_programacion ?? s.fecha_hora_registro,
+      hora: s.fecha_servicio,
       tipo: s.tipo_servicio,
       etapa: s.etapa,
       paciente: s.nombre_completo,

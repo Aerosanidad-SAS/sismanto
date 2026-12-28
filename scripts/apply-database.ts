@@ -185,6 +185,7 @@ const MIGRATIONS: { name: string; file: string }[] = [
   { name: "161_servicios_asignacion_y_marcas_gps.sql", file: "scripts/migrations/161_servicios_asignacion_y_marcas_gps.sql" },
   { name: "162_vehicle_gps_estado.sql", file: "scripts/migrations/162_vehicle_gps_estado.sql" },
   { name: "163_servicios_historicos_centro_desde_vehiculo.sql", file: "scripts/migrations/163_servicios_historicos_centro_desde_vehiculo.sql" },
+  { name: "164_servicios_registro_tardio.sql", file: "scripts/migrations/164_servicios_registro_tardio.sql" },
 ];
 
 // ─── Env loading ──────────────────────────────────────────────────────────────
