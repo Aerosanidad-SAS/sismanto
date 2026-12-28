@@ -5,6 +5,7 @@ import { guardarDatosPersonales } from "@/app/api/actions/usuarios-datos";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { SelectorMunicipio } from "@/components/forms/selector-municipio";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RH_VALIDOS, type DatosPersonalesUsuario } from "@/lib/usuarios-sisres";
@@ -94,6 +95,19 @@ export function CamposDatosPersonales({
           <Label htmlFor={`${prefijoId}-celular`}>Celular</Label>
           <Input id={`${prefijoId}-celular`} inputMode="tel" value={valores.celular} onChange={(e) => set("celular", e.target.value)} placeholder="3001234567" className="mt-1" autoComplete="off" />
         </div>
+      </div>
+
+      <div>
+        <Label>Lugar de expedición de la cédula</Label>
+        <div className="mt-1">
+          <SelectorMunicipio
+            idPrefijo={`${prefijoId}-expedicion`}
+            departamento={valores.departamentoExpedicion}
+            ciudad={valores.ciudadExpedicion}
+            onChange={(ciudad, departamento) => onChange({ ...valores, departamentoExpedicion: departamento, ciudadExpedicion: ciudad })}
+          />
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">Donde se sacó la cédula. No es la ciudad donde trabaja.</p>
       </div>
     </div>
   );

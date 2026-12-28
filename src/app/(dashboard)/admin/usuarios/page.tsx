@@ -34,7 +34,7 @@ export default async function AdminUsuariosPage() {
   if (puedeDatosPersonales) {
     const { data: filas } = await (supabase as any)
       .from("user_profile_extra")
-      .select("user_id, tipo_documento, primer_nombre, segundo_nombre, primer_apellido, segundo_apellido, fecha_nacimiento, rh, celular, departamento");
+      .select("user_id, tipo_documento, primer_nombre, segundo_nombre, primer_apellido, segundo_apellido, fecha_nacimiento, rh, celular, departamento, departamento_expedicion, ciudad_expedicion");
     for (const f of (filas ?? []) as Record<string, string | null>[]) {
       if (f.user_id) extras[f.user_id] = datosDesdeFila(f);
     }
