@@ -407,5 +407,5 @@ export function calcularInformePae(filas: FilaInforme[], empresas: string[]): In
       totalGeneral.PASAJEROS++;
     }
   }
-  return { conteo, totalGeneral, fueraCatalogo };
+  return { conteo, totalGeneral, fueraCatalogo: { ...fueraCatalogo, detalle: { ...fueraCatalogo.detalle } } };
 }
