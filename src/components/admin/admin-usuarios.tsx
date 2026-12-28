@@ -42,6 +42,7 @@ import { UsuariosCargaMasiva } from "@/components/admin/usuarios-carga-masiva";
 import { HelpTrigger } from "@/components/ui/help-trigger";
 import { CamposDatosPersonales, CamposDocumento, DialogDatosPersonales } from "@/components/admin/datos-personales-usuario";
 import { SelectorMunicipio } from "@/components/forms/selector-municipio";
+import { departamentoUnicoDeCiudad } from "@/lib/colombia-geo";
 import {
   filtrarYOrdenar,
   hayFiltrosUsuarios,
@@ -86,6 +87,7 @@ interface CamposPerfil {
   nombreCompleto: string;
   cedula: string;
   ciudad: string;
+  departamento: string;
   centroId: string;
   roleCodigo: UserRole;
 }
@@ -94,6 +96,7 @@ const PERFIL_VACIO: CamposPerfil = {
   nombreCompleto: "",
   cedula: "",
   ciudad: "",
+  departamento: "",
   centroId: SIN_CENTRO,
   roleCodigo: "OVEM",
 };
@@ -349,6 +352,8 @@ export function AdminUsuarios({ users, roles, centros, extras = {}, puedeDatosPe
       nombreCompleto: u.nombre_completo ?? "",
       cedula: u.cedula ?? "",
       ciudad: u.ciudad ?? "",
+      // Departamento guardado si el ADMIN lo ve; si no, solo se muestra cuando el nombre de la ciudad es único.
+      departamento: extras[u.user_id]?.departamento || departamentoUnicoDeCiudad(u.ciudad),
       centroId: u.operational_center_id ? String(u.operational_center_id) : SIN_CENTRO,
       roleCodigo: u.role_codigo as UserRole,
     });
@@ -378,6 +383,7 @@ export function AdminUsuarios({ users, roles, centros, extras = {}, puedeDatosPe
       nombreCompleto: edicion.nombreCompleto,
       cedula: edicion.cedula,
       ciudad: edicion.ciudad,
+      departamento: edicion.departamento || undefined,
       operationalCenterId: aCentroId(edicion.centroId),
       roleCodigo: edicion.roleCodigo,
     });
@@ -569,7 +575,13 @@ export function AdminUsuarios({ users, roles, centros, extras = {}, puedeDatosPe
                       </TableCell>
                       <TableCell>
                         <div className="w-72">
-                          <SelectorMunicipio idPrefijo="editar-trabajo" compacto ciudad={edicion.ciudad} onChange={(c) => setCampo("ciudad", c)} />
+                          <SelectorMunicipio
+                            idPrefijo="editar-trabajo"
+                            compacto
+                            ciudad={edicion.ciudad}
+                            departamento={edicion.departamento}
+                            onChange={(c, d) => setEdicion((prev) => ({ ...prev, ciudad: c, departamento: d }))}
+                          />
                         </div>
                       </TableCell>
                       <TableCell>
@@ -779,8 +791,8 @@ export function AdminUsuarios({ users, roles, centros, extras = {}, puedeDatosPe
                     <Input id="clave-confirma" type="password" autoComplete="new-password" value={claveConfirma} onChange={(e) => setClaveConfirma(e.target.value)} className="mt-1" />
                   </div>
                   <label className="flex min-h-touch cursor-pointer items-center gap-2 text-sm">
-                    <input type="checkbox" checked={obligarCambio} onChange={(e) => setObligarCambio(e.target.checked)} />
-                    Pedirle que la cambie al entrar
+                    <input type="checkbox" checked={esAdmin ? obligarCambio : true} disabled={!esAdmin} onChange={(e) => setObligarCambio(e.target.checked)} />
+                    Pedirle que la cambie al entrar{!esAdmin && " (obligatorio para tu rol)"}
                   </label>
                 </div>
               )}

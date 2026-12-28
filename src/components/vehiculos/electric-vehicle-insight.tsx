@@ -53,7 +53,7 @@ export function ElectricVehicleInsight({ kilometrosEjemplo = 1000 }: { kilometro
         <div className="rounded-lg border bg-card p-3 space-y-1">
           <p className="font-medium">Estimación de costos en {formatNumber(kilometrosEjemplo)} km recorridos</p>
           <p className="text-muted-foreground">
-            Hipótesis illustrative: gasolina ≈ {formatCop(precioGasolinaGal)}/gal, energía ≈ {formatCop(precioKwh)}
+            Hipótesis ilustrativa: gasolina ≈ {formatCop(precioGasolinaGal)}/gal, energía ≈ {formatCop(precioKwh)}
             /kWh (ajústelas según tarifas reales).
           </p>
           <ul className="list-disc pl-5 pt-2 space-y-1">

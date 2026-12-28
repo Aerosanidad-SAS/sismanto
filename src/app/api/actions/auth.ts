@@ -12,7 +12,7 @@ import { generarClaveTemporal } from "@/lib/clave-temporal";
 import { datosPersonalesSchema, filaExtra, nombreCompletoDe, tieneDatos, type DatosPersonalesUsuario } from "@/lib/usuarios-sisres";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { resolverCiudad } from "@/lib/colombia-geo";
+import { MUNICIPIOS_POR_DEPARTAMENTO, resolverDepartamento } from "@/lib/colombia-geo";
 import { type UserRole, getDefaultRoute } from "@/lib/auth-utils";
 import {
   createUserAsAdminSchema,
@@ -342,6 +342,8 @@ export async function updateUserAsAdmin(data: {
   nombreCompleto: string;
   cedula?: string;
   ciudad?: string;
+  /** Departamento elegido en el selector de la ciudad. Solo se guarda si la ciudad cambió. */
+  departamento?: string;
   operationalCenterId: number | null;
   roleCodigo: UserRole;
 }) {
@@ -352,10 +354,20 @@ export async function updateUserAsAdmin(data: {
   const supabase = createClient();
   const { data: actual } = await supabase
     .from("user_profiles")
-    .select("roles!inner(codigo)")
+    .select("ciudad, roles!inner(codigo)")
     .eq("user_id", parsed.data.userId)
     .maybeSingle();
   if (!actual) return { error: "Usuario no encontrado" };
+  // El departamento no se deduce del nombre de la ciudad: hay 69 municipios con el mismo nombre en distintos
+  // departamentos (Armenia, Rionegro, Granada…). Solo se escribe si la ciudad cambió y la pareja existe en DIVIPOLA.
+  const ciudadCambio = (parsed.data.ciudad || null) !== (((actual as any).ciudad as string | null) || null);
+  let departamentoNuevo: string | null = null;
+  if (ciudadCambio && parsed.data.ciudad) {
+    departamentoNuevo = resolverDepartamento(data.departamento);
+    if (!departamentoNuevo || !(MUNICIPIOS_POR_DEPARTAMENTO[departamentoNuevo] ?? []).includes(parsed.data.ciudad)) {
+      return { error: "Elige el departamento de la ciudad" };
+    }
+  }
 
   // Misma regla que createUserAsAdmin: solo un ADMIN otorga el rol ADMIN, y
   // tampoco un no-ADMIN puede editar (ni degradar) a un ADMIN existente.
@@ -384,12 +396,11 @@ export async function updateUserAsAdmin(data: {
     if (error.code === "23505") return { error: "Esa cédula ya está registrada en otro usuario" };
     return { error: error.message };
   }
-  // El departamento de trabajo ya no se edita aparte: sigue a la ciudad de trabajo.
-  const departamento = parsed.data.ciudad ? resolverCiudad(parsed.data.ciudad)?.departamento : undefined;
-  if (departamento) {
+  // El departamento de trabajo sigue a la ciudad: se escribe solo cuando la ciudad cambió y se eligió en el selector.
+  if (departamentoNuevo) {
     const { error: extraError } = await (createAdminClient() as any)
       .from("user_profile_extra")
-      .upsert({ user_id: parsed.data.userId, departamento, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+      .upsert({ user_id: parsed.data.userId, departamento: departamentoNuevo, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
     if (extraError) console.error("[usuarios] no se actualizó el departamento de trabajo:", extraError.code, extraError.message);
   }
   await auditar("MODIFICAR", "usuarios", parsed.data.userId, `Usuario actualizado (rol ${parsed.data.roleCodigo})`);
@@ -414,14 +425,14 @@ export async function toggleUserActive(userId: string, activo: boolean) {
   return { success: true };
 }
 
+const opcionesClaveSchema = z.object({ claveNueva: z.string().min(8).max(72).optional(), obligarCambio: z.boolean().optional() });
+
 /**
  * Restablece la clave de otra persona: genera una clave temporal, la fija en Auth y marca que debe cambiarla al
  * entrar. Es la salida para quien olvidó la clave y no tiene un correo real al que llegue el código de «¿Olvidaste tu
  * contraseña?» (los conductores de la carga masiva sin correo). La clave se devuelve una sola vez, para que quien
  * restablece se la entregue por un canal privado; nunca se guarda en claro.
  */
-const opcionesClaveSchema = z.object({ claveNueva: z.string().min(8).max(72).optional(), obligarCambio: z.boolean().optional() });
-
 export async function restablecerClaveUsuario(userId: string, opciones?: { claveNueva?: string; obligarCambio?: boolean }) {
   const caller = await requireRole(["ADMIN", "ANALISTA"]);
   const parsed = toggleUserActiveSchema.shape.userId.safeParse(userId);

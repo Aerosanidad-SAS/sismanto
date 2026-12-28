@@ -63,9 +63,9 @@ export function CamposDatosPersonales({
           <Input id={`${prefijoId}-nacimiento`} type="date" value={valores.fechaNacimiento} onChange={(e) => set("fechaNacimiento", e.target.value)} className="mt-1" />
         </div>
         <div>
-          <Label>RH</Label>
+          <Label htmlFor={`${prefijoId}-rh`}>RH</Label>
           <Select value={valores.rh || NINGUNO} onValueChange={(v) => set("rh", v === NINGUNO ? "" : v)}>
-            <SelectTrigger className="mt-1">
+            <SelectTrigger id={`${prefijoId}-rh`} className="mt-1">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -103,9 +103,9 @@ export function CamposDocumento({
   return (
     <div className="space-y-4">
       <div>
-        <Label>Tipo de documento</Label>
+        <Label htmlFor={`${prefijoId}-tipo-documento`}>Tipo de documento</Label>
         <Select value={valores.tipoDocumento || NINGUNO} onValueChange={(v) => set("tipoDocumento", v === NINGUNO ? "" : v)}>
-          <SelectTrigger className="mt-1">
+          <SelectTrigger id={`${prefijoId}-tipo-documento`} className="mt-1">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -118,8 +118,8 @@ export function CamposDocumento({
           </SelectContent>
         </Select>
       </div>
-      <div>
-        <Label>Lugar de expedición de la cédula</Label>
+      <fieldset>
+        <legend className="text-sm font-medium leading-none">Lugar de expedición de la cédula</legend>
         <div className="mt-1">
           <SelectorMunicipio
             idPrefijo={`${prefijoId}-expedicion`}
@@ -129,7 +129,7 @@ export function CamposDocumento({
           />
         </div>
         <p className="mt-1 text-xs text-muted-foreground">Donde se sacó la cédula. No es la ciudad donde trabaja.</p>
-      </div>
+      </fieldset>
     </div>
   );
 }

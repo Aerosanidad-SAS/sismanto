@@ -60,9 +60,13 @@ function SlotSeleccion({
   useEffect(() => {
     let vivo = true;
     if (!rutaActual) return;
-    getUrlFotoVehiculo(rutaActual).then((u) => {
-      if (vivo) setUrlActual(u);
-    });
+    getUrlFotoVehiculo(rutaActual)
+      .then((u) => {
+        if (vivo) setUrlActual(u);
+      })
+      .catch(() => {
+        if (vivo) setError("No se pudo cargar la foto actual");
+      });
     return () => {
       vivo = false;
     };

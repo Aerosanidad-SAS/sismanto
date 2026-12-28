@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ciudadDelCatalogo, resolverDepartamento } from "./colombia-geo";
+import { ciudadDelCatalogo, departamentoUnicoDeCiudad, resolverDepartamento } from "./colombia-geo";
 import { createUserAsAdminSchema } from "./validations";
 import { datosPersonalesSchema, DATOS_PERSONALES_VACIOS } from "./usuarios-sisres";
 
@@ -53,4 +53,11 @@ test("migración 169: columnas de expedición aditivas, sin tocar RLS", async ()
   assert.match(m, /ADD COLUMN IF NOT EXISTS departamento_expedicion VARCHAR\(100\)/);
   assert.match(m, /ADD COLUMN IF NOT EXISTS ciudad_expedicion VARCHAR\(100\)/);
   assert.doesNotMatch(m, /DROP POLICY|DISABLE ROW LEVEL/i);
+});
+
+test("el departamento de una ciudad solo se deduce si el nombre es único; Armenia no (Quindío o Antioquia)", () => {
+  assert.equal(departamentoUnicoDeCiudad("Medellín"), "Antioquia");
+  assert.equal(departamentoUnicoDeCiudad("Armenia"), "");
+  assert.equal(departamentoUnicoDeCiudad(""), "");
+  assert.equal(departamentoUnicoDeCiudad(null), "");
 });
