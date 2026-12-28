@@ -188,6 +188,7 @@ const MIGRATIONS: { name: string; file: string }[] = [
   { name: "164_servicios_registro_tardio.sql", file: "scripts/migrations/164_servicios_registro_tardio.sql" },
   { name: "165_avisos_tripulacion.sql", file: "scripts/migrations/165_avisos_tripulacion.sql" },
   { name: "166_farmacia_inventario.sql", file: "scripts/migrations/166_farmacia_inventario.sql" },
+  { name: "169_user_expedicion_cedula.sql", file: "scripts/migrations/169_user_expedicion_cedula.sql" },
 ];
 
 // ─── Env loading ──────────────────────────────────────────────────────────────

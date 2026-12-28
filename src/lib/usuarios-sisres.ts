@@ -1,7 +1,7 @@
 // Datos personales de un usuario que SISRES guardaba y SISMANTO no tenía dónde poner (migración 133, `user_profile_extra`).
 // Puro (sin red ni base de datos) para probarlo: lo usan la acción de servidor y el formulario de Administración → Usuarios.
 import { z } from "zod";
-import { resolverDepartamento } from "@/lib/colombia-geo";
+import { MUNICIPIOS_POR_DEPARTAMENTO, resolverDepartamento } from "@/lib/colombia-geo";
 import { esDia, hoyBogota } from "@/lib/fechas";
 import { TIPOS_DOCUMENTO } from "@/lib/validations";
 
@@ -19,6 +19,9 @@ export interface DatosPersonalesUsuario {
   rh: string;
   celular: string;
   departamento: string;
+  /** Expedición de la cédula (migración 169): nombres oficiales DIVIPOLA. */
+  departamentoExpedicion: string;
+  ciudadExpedicion: string;
 }
 
 export const DATOS_PERSONALES_VACIOS: DatosPersonalesUsuario = {
@@ -31,6 +34,8 @@ export const DATOS_PERSONALES_VACIOS: DatosPersonalesUsuario = {
   rh: "",
   celular: "",
   departamento: "",
+  departamentoExpedicion: "",
+  ciudadExpedicion: "",
 };
 
 const texto = (max: number) => z.string().trim().max(max, `Máximo ${max} caracteres`);
@@ -57,6 +62,18 @@ export const datosPersonalesSchema = z.object({
   // Ya no se escribe a mano (sale de la ciudad de trabajo). Se normaliza si se reconoce; un valor viejo de SISRES que no
   // se reconoce se conserva, porque este campo ya no está a la vista para corregirlo y guardar no debe fallar por él.
   departamento: texto(100).transform((v) => (v ? resolverDepartamento(v) ?? v : v)),
+  departamentoExpedicion: texto(100)
+    .transform((v) => (v ? resolverDepartamento(v) : v))
+    .refine((v) => v !== null, "El departamento de expedición no está en la lista del DANE")
+    .transform((v) => v ?? ""),
+  ciudadExpedicion: texto(100),
+}).superRefine((d, ctx) => {
+  // La ciudad debe ser de ese departamento: «Rionegro» existe en Antioquia y en Santander.
+  if (!d.ciudadExpedicion) return;
+  const ciudades = d.departamentoExpedicion ? MUNICIPIOS_POR_DEPARTAMENTO[d.departamentoExpedicion] ?? [] : [];
+  if (!ciudades.includes(d.ciudadExpedicion)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["ciudadExpedicion"], message: "La ciudad de expedición debe ser un municipio del departamento elegido" });
+  }
 });
 
 /** Nombre completo a partir de las cuatro partes, sin espacios dobles. Vacío si no hay ninguna. */
@@ -83,6 +100,8 @@ export function filaExtra(userId: string, d: DatosPersonalesUsuario) {
     rh: nulo(d.rh),
     celular: nulo(d.celular),
     departamento: nulo(d.departamento),
+    departamento_expedicion: nulo(d.departamentoExpedicion),
+    ciudad_expedicion: nulo(d.ciudadExpedicion),
     updated_at: new Date().toISOString(),
   };
 }
@@ -102,6 +121,8 @@ export function datosDesdeFila(f: FilaBase | null | undefined): DatosPersonalesU
     rh: f.rh ?? "",
     celular: f.celular ?? "",
     departamento: f.departamento ?? "",
+    departamentoExpedicion: f.departamento_expedicion ?? "",
+    ciudadExpedicion: f.ciudad_expedicion ?? "",
   };
 }
 

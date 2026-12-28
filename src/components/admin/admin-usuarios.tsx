@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type KeyboardEvent } from "react";
+import { useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { createUserAsAdmin, updateUserAsAdmin, toggleUserActive, restablecerClaveUsuario } from "@/app/api/actions/auth";
 import { eliminarUsuario, cambiarCorreoUsuario } from "@/app/api/actions/usuarios-gestion";
@@ -40,7 +40,7 @@ import { veSoloSuCentro } from "@/lib/auth-utils";
 import { cn } from "@/lib/utils";
 import { UsuariosCargaMasiva } from "@/components/admin/usuarios-carga-masiva";
 import { HelpTrigger } from "@/components/ui/help-trigger";
-import { CamposDatosPersonales, DialogDatosPersonales } from "@/components/admin/datos-personales-usuario";
+import { CamposDatosPersonales, CamposDocumento, DialogDatosPersonales } from "@/components/admin/datos-personales-usuario";
 import { SelectorMunicipio } from "@/components/forms/selector-municipio";
 import {
   filtrarYOrdenar,
@@ -109,11 +109,14 @@ function CamposPerfilUsuario({
   roles,
   centros,
   onDepartamentoTrabajo,
+  bloqueDocumento,
 }: {
   valores: CamposPerfil;
   onChange: (valores: CamposPerfil) => void;
   /** Al crear, el departamento elegido se guarda con los datos de SISRES (`user_profile_extra.departamento`). */
   onDepartamentoTrabajo?: (departamento: string) => void;
+  /** Tipo de documento y lugar de expedición, junto al número de cédula (solo ADMIN). */
+  bloqueDocumento?: ReactNode;
   roles: AdminUsuariosProps["roles"];
   centros: AdminUsuariosProps["centros"];
 }) {
@@ -143,6 +146,7 @@ function CamposPerfilUsuario({
           Con la cédula el usuario también puede iniciar sesión, igual que en SISRES.
         </p>
       </div>
+      {bloqueDocumento}
       <div>
         <Label>Departamento y ciudad donde trabaja</Label>
         <div className="mt-1">
@@ -947,6 +951,9 @@ export function AdminUsuarios({ users, roles, centros, extras = {}, puedeDatosPe
               roles={roles}
               centros={centros}
               onDepartamentoTrabajo={(d) => setDatosNuevo((x) => ({ ...x, departamento: d }))}
+              bloqueDocumento={
+                puedeDatosPersonales ? <CamposDocumento valores={datosNuevo} onChange={setDatosNuevo} prefijoId="dp-nuevo" /> : undefined
+              }
             />
             {puedeDatosPersonales && (
               <fieldset className="space-y-3 rounded-md border p-3">
@@ -955,7 +962,7 @@ export function AdminUsuarios({ users, roles, centros, extras = {}, puedeDatosPe
                   Opcionales. Con primer nombre y primer apellido, el nombre completo se arma con las cuatro partes. Solo el
                   administrador los ve.
                 </p>
-                <CamposDatosPersonales valores={datosNuevo} onChange={setDatosNuevo} prefijoId="dp-nuevo" />
+                <CamposDatosPersonales valores={datosNuevo} onChange={setDatosNuevo} prefijoId="dp-nuevo" conDocumento={false} />
               </fieldset>
             )}
             <div className="flex justify-end gap-2">
