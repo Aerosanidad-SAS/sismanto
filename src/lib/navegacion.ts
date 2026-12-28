@@ -51,6 +51,14 @@ export type NavItem = {
 };
 
 /**
+ * Clave estable de una ruta del menú o de una pestaña: el permiso que la abre es `menu.<clave>`
+ * ("/" -> "dashboard", "/admin/usuarios" -> "admin_usuarios"). No cambiarla al renombrar: es el código guardado en la base.
+ */
+export function claveDeRuta(href: string): string {
+  return href === "/" ? "dashboard" : href.replace(/^\//, "").replace(/[^a-z0-9]+/gi, "_").toLowerCase();
+}
+
+/**
  * Roles que el menú le da a una ruta. Las páginas lo usan en `requireRole(...)` para que lo que el menú oculta tampoco
  * se abra escribiendo la URL (una sola lista, no dos que se descuadran). Una ruta que no está en el menú devuelve [],
  * que bloquea a todos: mejor un error visible en pruebas que un hueco silencioso.
