@@ -36,3 +36,21 @@ test("datos personales: el departamento se normaliza y un valor viejo no reconoc
   assert.ok(viejo.success);
   if (viejo.success) assert.equal(viejo.data.departamento, "Antiokia");
 });
+
+test("expedición de la cédula: la ciudad tiene que ser del departamento elegido", () => {
+  const v = DATOS_PERSONALES_VACIOS;
+  const ok = datosPersonalesSchema.safeParse({ ...v, departamentoExpedicion: "antioquia", ciudadExpedicion: "Rionegro" });
+  assert.ok(ok.success);
+  if (ok.success) assert.equal(ok.data.departamentoExpedicion, "Antioquia");
+  assert.equal(datosPersonalesSchema.safeParse({ ...v, departamentoExpedicion: "Cundinamarca", ciudadExpedicion: "Medellín" }).success, false);
+  assert.equal(datosPersonalesSchema.safeParse({ ...v, ciudadExpedicion: "Medellín" }).success, false);
+  assert.ok(datosPersonalesSchema.safeParse({ ...v, departamentoExpedicion: "Antioquia" }).success);
+});
+
+test("migración 169: columnas de expedición aditivas, sin tocar RLS", async () => {
+  const { readFileSync } = await import("node:fs");
+  const m = readFileSync("scripts/migrations/169_user_expedicion_cedula.sql", "utf8");
+  assert.match(m, /ADD COLUMN IF NOT EXISTS departamento_expedicion VARCHAR\(100\)/);
+  assert.match(m, /ADD COLUMN IF NOT EXISTS ciudad_expedicion VARCHAR\(100\)/);
+  assert.doesNotMatch(m, /DROP POLICY|DISABLE ROW LEVEL/i);
+});

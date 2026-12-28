@@ -5,6 +5,7 @@ import { guardarDatosPersonales } from "@/app/api/actions/usuarios-datos";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { SelectorMunicipio } from "@/components/forms/selector-municipio";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RH_VALIDOS, type DatosPersonalesUsuario } from "@/lib/usuarios-sisres";
@@ -23,16 +24,20 @@ export function CamposDatosPersonales({
   valores,
   onChange,
   prefijoId = "dp",
+  conDocumento = true,
 }: {
   valores: DatosPersonalesUsuario;
   onChange: (valores: DatosPersonalesUsuario) => void;
   prefijoId?: string;
+  /** false cuando el formulario ya muestra el documento junto al número de cédula (crear usuario). */
+  conDocumento?: boolean;
 }) {
   const set = <K extends keyof DatosPersonalesUsuario>(campo: K, valor: DatosPersonalesUsuario[K]) =>
     onChange({ ...valores, [campo]: valor });
 
   return (
     <div className="space-y-4">
+      {conDocumento && <CamposDocumento valores={valores} onChange={onChange} prefijoId={prefijoId} />}
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <Label htmlFor={`${prefijoId}-primer-nombre`}>Primer nombre</Label>
@@ -50,23 +55,6 @@ export function CamposDatosPersonales({
           <Label htmlFor={`${prefijoId}-segundo-apellido`}>Segundo apellido</Label>
           <Input id={`${prefijoId}-segundo-apellido`} value={valores.segundoApellido} onChange={(e) => set("segundoApellido", e.target.value)} className="mt-1" autoComplete="off" />
         </div>
-      </div>
-
-      <div>
-        <Label>Tipo de documento</Label>
-        <Select value={valores.tipoDocumento || NINGUNO} onValueChange={(v) => set("tipoDocumento", v === NINGUNO ? "" : v)}>
-          <SelectTrigger className="mt-1">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={NINGUNO}>Sin dato</SelectItem>
-            {TIPOS_DOCUMENTO.map((t) => (
-              <SelectItem key={t} value={t}>
-                {t}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -94,6 +82,53 @@ export function CamposDatosPersonales({
           <Label htmlFor={`${prefijoId}-celular`}>Celular</Label>
           <Input id={`${prefijoId}-celular`} inputMode="tel" value={valores.celular} onChange={(e) => set("celular", e.target.value)} placeholder="3001234567" className="mt-1" autoComplete="off" />
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** Tipo de documento y lugar de expedición de la cédula: van juntos, al lado del número de documento. */
+export function CamposDocumento({
+  valores,
+  onChange,
+  prefijoId = "dp",
+}: {
+  valores: DatosPersonalesUsuario;
+  onChange: (valores: DatosPersonalesUsuario) => void;
+  prefijoId?: string;
+}) {
+  const set = <K extends keyof DatosPersonalesUsuario>(campo: K, valor: DatosPersonalesUsuario[K]) =>
+    onChange({ ...valores, [campo]: valor });
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <Label>Tipo de documento</Label>
+        <Select value={valores.tipoDocumento || NINGUNO} onValueChange={(v) => set("tipoDocumento", v === NINGUNO ? "" : v)}>
+          <SelectTrigger className="mt-1">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={NINGUNO}>Sin dato</SelectItem>
+            {TIPOS_DOCUMENTO.map((t) => (
+              <SelectItem key={t} value={t}>
+                {t}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div>
+        <Label>Lugar de expedición de la cédula</Label>
+        <div className="mt-1">
+          <SelectorMunicipio
+            idPrefijo={`${prefijoId}-expedicion`}
+            departamento={valores.departamentoExpedicion}
+            ciudad={valores.ciudadExpedicion}
+            onChange={(ciudad, departamento) => onChange({ ...valores, departamentoExpedicion: departamento, ciudadExpedicion: ciudad })}
+          />
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">Donde se sacó la cédula. No es la ciudad donde trabaja.</p>
       </div>
     </div>
   );
