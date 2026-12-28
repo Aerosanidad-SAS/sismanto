@@ -40,6 +40,24 @@ Un commit que falla no se reintenta solo: se corrige con otro commit. El resulta
 
 **Vercel y la Supabase de la nube** ya no se actualizan al fusionar. `deploy.yml` y `db-migrate.yml` quedan solo manuales, como respaldo (en diciembre de 2026 la cuenta de Vercel está bloqueada, así que hoy ese respaldo no sirve); GitHub muestra el botón «Run workflow» cuando el archivo llega a la rama por defecto (`main`). La base de la nube puede quedar atrás en migraciones: al pasar a producción hay que aplicar las pendientes sobre la copia final. `check:aislamiento` sobre la nube corre solo con ese botón.
 
+## Registro del paso al servidor propio
+
+Aquí se anota lo que se hace en el servidor y no queda en ningún PR. Lo que cambia la app va, como siempre, en `changelog/unreleased/` (un archivo por PR). El repo es público: nada de claves, puertos internos, datos de personas ni fallos de seguridad sin corregir.
+
+**Diciembre de 2026**
+
+- **15 dic:** última publicación correcta en Vercel.
+- **16 dic:** Vercel empieza a rechazar todas las publicaciones con «Account is blocked». El motivo solo se ve en el panel de Vercel y está sin confirmar.
+- **19 dic:** se empieza a montar SISMANTO en el servidor propio.
+- **Al 28 dic:**
+  - `staging` funciona en su dominio, con base propia y datos anónimos.
+  - `dev` está montado igual, pero no se puede abrir hasta crear su registro DNS.
+  - `dev` y `staging` se publican solos. Se probó con una versión dañada y volvió sola la anterior.
+  - Hay un panel de base de datos para `dev` y `staging` (Supabase Studio), sin acceso desde internet; lo administra David.
+  - Producción está preparada, sin abrir al público. Se publica a mano desde `main`, con respaldo previo y confirmación escrita. Se ensayó en una réplica; en producción no se ha usado.
+
+**Falta para producción:** promover `dev` → `staging` → `main`, cargar los usuarios, acordar la fecha del corte, copiar de nuevo la base con sus migraciones pendientes y cambiar el dominio.
+
 ## Setup de Vercel y Supabase en la nube (respaldo)
 
 1. **Supabase**: proyecto `SISMANTO_Staging` en `aerosanidad's Org`. La integración Supabase↔Vercel sincroniza `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY` a Production y Preview. Hoy Production también apunta a staging porque aún no existe la base de producción.
