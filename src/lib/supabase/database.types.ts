@@ -702,6 +702,26 @@ export type Database = {
           }
         ]
       }
+      goujana_paciente: {
+        Row: { documento: string; goujana_id: number | null; consultado_en: string }
+        Insert: { documento: string; goujana_id?: number | null; consultado_en?: string }
+        Update: { documento?: string; goujana_id?: number | null; consultado_en?: string }
+        Relationships: []
+      }
+      regulacion_entregas_turno: {
+        Row: { id: number; operational_center_id: number | null; notas: string; entregado_por: string | null; entregado_at: string; leido_por: string | null; leido_at: string | null }
+        Insert: { id?: number; operational_center_id?: number | null; notas: string; entregado_por?: string | null; entregado_at?: string; leido_por?: string | null; leido_at?: string | null }
+        Update: { id?: number; operational_center_id?: number | null; notas?: string; entregado_por?: string | null; entregado_at?: string; leido_por?: string | null; leido_at?: string | null }
+        Relationships: [
+          {
+            foreignKeyName: "regulacion_entregas_turno_operational_center_id_fkey"
+            columns: ["operational_center_id"]
+            isOneToOne: false
+            referencedRelation: "operational_centers"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
       vehicle_assignments: {
         Row: { id: number; user_id: string; vehicle_id: string; fecha_inicio: string; fecha_fin: string | null; activo: boolean; rol_en_turno: string; asignado_por: string | null; created_at: string }
         Insert: { id?: number; user_id: string; vehicle_id: string; fecha_inicio: string; fecha_fin?: string | null; activo?: boolean; rol_en_turno?: string; asignado_por?: string | null; created_at?: string }
