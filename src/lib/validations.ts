@@ -217,6 +217,7 @@ const userRoleEnum = z.enum([
   "VISTA",
   "TECNICO",
   "AEROPUERTO",
+  "FARMACIA",
 ]);
 
 export const createUserAsAdminSchema = z.object({

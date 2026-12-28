@@ -1300,10 +1300,94 @@ export type Database = {
         Update: { id?: number; cedula?: string; tipo_documento?: string; nombre1?: string; nombre2?: string | null; apellido1?: string; apellido2?: string | null; fecha_nacimiento?: string | null; direccion?: string | null; barrio?: string | null; localidad?: string | null; departamento?: string | null; ciudad?: string | null; rh?: string | null; sexo?: string | null; estatura?: string | null; eps?: string | null; celular?: string | null; correo?: string | null; activo?: boolean; created_by?: string | null; created_at?: string; updated_at?: string }
         Relationships: []
       }
+      avisos_usuario: {
+        Row: { id: number; user_id: string; modulo: string; tipo: string; titulo: string; texto: string; enlace: string | null; urgente: boolean; servicio_id: number | null; leido_at: string | null; push_enviado_at: string | null; created_at: string }
+        Insert: { id?: number; user_id: string; modulo?: string; tipo: string; titulo: string; texto: string; enlace?: string | null; urgente?: boolean; servicio_id?: number | null; leido_at?: string | null; push_enviado_at?: string | null; created_at?: string }
+        Update: { id?: number; user_id?: string; modulo?: string; tipo?: string; titulo?: string; texto?: string; enlace?: string | null; urgente?: boolean; servicio_id?: number | null; leido_at?: string | null; push_enviado_at?: string | null; created_at?: string }
+        Relationships: []
+      }
+      incident_reportes: {
+        Row: { id: number; incident_id: number; user_id: string; cierre_id: number | null; nota: string; created_at: string }
+        Insert: { id?: number; incident_id: number; user_id?: string; cierre_id?: number | null; nota: string; created_at?: string }
+        Update: { id?: number; incident_id?: number; user_id?: string; cierre_id?: number | null; nota?: string; created_at?: string }
+        Relationships: []
+      }
+      farmacia_principios_control: {
+        Row: { id: number; clave: string; nombre: string; alias: string[]; grupo: string; nota: string | null }
+        Insert: { id?: number; clave: string; nombre: string; alias?: string[]; grupo: string; nota?: string | null }
+        Update: { id?: number; clave?: string; nombre?: string; alias?: string[]; grupo?: string; nota?: string | null }
+        Relationships: []
+      }
+      farmacia_propiedades: {
+        Row: { codigo: string; nombre: string; descripcion: string | null; activo: boolean }
+        Insert: { codigo: string; nombre: string; descripcion?: string | null; activo?: boolean }
+        Update: { codigo?: string; nombre?: string; descripcion?: string | null; activo?: boolean }
+        Relationships: []
+      }
+      farmacia_items: {
+        Row: { id: number; clave: string; nombre: string; categoria: string | null; principio_control_id: number | null; activo: boolean; created_at: string }
+        Insert: { id?: number; clave: string; nombre: string; categoria?: string | null; principio_control_id?: number | null; activo?: boolean; created_at?: string }
+        Update: { id?: number; clave?: string; nombre?: string; categoria?: string | null; principio_control_id?: number | null; activo?: boolean; created_at?: string }
+        Relationships: []
+      }
+      farmacia_item_propiedades: {
+        Row: { item_id: number; propiedad: string }
+        Insert: { item_id: number; propiedad: string }
+        Update: { item_id?: number; propiedad?: string }
+        Relationships: []
+      }
+      farmacia_listas: {
+        Row: { codigo: string; nombre: string }
+        Insert: { codigo: string; nombre: string }
+        Update: { codigo?: string; nombre?: string }
+        Relationships: []
+      }
+      farmacia_lista_items: {
+        Row: { lista: string; item_id: number; minimo: number | null; orden: number }
+        Insert: { lista: string; item_id: number; minimo?: number | null; orden?: number }
+        Update: { lista?: string; item_id?: number; minimo?: number | null; orden?: number }
+        Relationships: []
+      }
+      farmacia_ubicaciones: {
+        Row: { id: number; tipo: 'VEHICULO' | 'MALETIN_MEDICO' | 'SERVICIO_AEROPUERTO' | 'KIT_AEREO' | 'BODEGA'; nombre: string; lista: string | null; vehicle_id: string | null; user_id: string | null; operational_center_id: number | null; activo: boolean; created_at: string }
+        Insert: { id?: number; tipo: 'VEHICULO' | 'MALETIN_MEDICO' | 'SERVICIO_AEROPUERTO' | 'KIT_AEREO' | 'BODEGA'; nombre: string; lista?: string | null; vehicle_id?: string | null; user_id?: string | null; operational_center_id?: number | null; activo?: boolean; created_at?: string }
+        Update: { id?: number; tipo?: 'VEHICULO' | 'MALETIN_MEDICO' | 'SERVICIO_AEROPUERTO' | 'KIT_AEREO' | 'BODEGA'; nombre?: string; lista?: string | null; vehicle_id?: string | null; user_id?: string | null; operational_center_id?: number | null; activo?: boolean; created_at?: string }
+        Relationships: []
+      }
+      farmacia_ubicacion_responsables: {
+        Row: { ubicacion_id: number; user_id: string; created_at: string }
+        Insert: { ubicacion_id: number; user_id: string; created_at?: string }
+        Update: { ubicacion_id?: number; user_id?: string; created_at?: string }
+        Relationships: []
+      }
+      farmacia_conteos: {
+        Row: { id: number; ubicacion_id: number; user_id: string; fecha: string; al_cierre: boolean; observacion: string | null; created_at: string }
+        Insert: { id?: number; ubicacion_id: number; user_id: string; fecha?: string; al_cierre?: boolean; observacion?: string | null; created_at?: string }
+        Update: { id?: number; ubicacion_id?: number; user_id?: string; fecha?: string; al_cierre?: boolean; observacion?: string | null; created_at?: string }
+        Relationships: []
+      }
+      farmacia_conteo_items: {
+        Row: { conteo_id: number; item_id: number; cantidad: number; esperado: number | null; minimo: number | null }
+        Insert: { conteo_id: number; item_id: number; cantidad: number; esperado?: number | null; minimo?: number | null }
+        Update: { conteo_id?: number; item_id?: number; cantidad?: number; esperado?: number | null; minimo?: number | null }
+        Relationships: []
+      }
+      farmacia_movimientos: {
+        Row: { id: number; ubicacion_id: number; item_id: number; tipo: 'CONSUMO' | 'REPOSICION' | 'TRASVASE_SALIDA' | 'TRASVASE_ENTRADA' | 'BAJA'; cantidad: number; servicio_id: number | null; user_id: string; nota: string | null; created_at: string }
+        Insert: { id?: number; ubicacion_id: number; item_id: number; tipo: 'CONSUMO' | 'REPOSICION' | 'TRASVASE_SALIDA' | 'TRASVASE_ENTRADA' | 'BAJA'; cantidad: number; servicio_id?: number | null; user_id?: string; nota?: string | null; created_at?: string }
+        Update: { id?: number; ubicacion_id?: number; item_id?: number; tipo?: 'CONSUMO' | 'REPOSICION' | 'TRASVASE_SALIDA' | 'TRASVASE_ENTRADA' | 'BAJA'; cantidad?: number; servicio_id?: number | null; user_id?: string; nota?: string | null; created_at?: string }
+        Relationships: []
+      }
+      push_suscripciones: {
+        Row: { id: number; user_id: string; endpoint: string; p256dh: string; auth: string; user_agent: string | null; created_at: string }
+        Insert: { id?: number; user_id: string; endpoint: string; p256dh: string; auth: string; user_agent?: string | null; created_at?: string }
+        Update: { id?: number; user_id?: string; endpoint?: string; p256dh?: string; auth?: string; user_agent?: string | null; created_at?: string }
+        Relationships: []
+      }
       medical_services: {
-        Row: { id: number; patient_id: number | null; nombre_completo: string; fecha_hora_registro: string; tipo_servicio: string; vehicle_id: string | null; operational_center_id: number | null; movil_placa: string | null; ovem_user_id: string | null; medico_user_id: string | null; auxiliar_user_id: string | null; fecha_hora_inicio_desplazamiento: string | null; fecha_hora_programacion: string | null; oportunidad_atencion: number | null; turno_programacion: string | null; autorizacion: string | null; asesor: string | null; prestador: string | null; cie_codigo: string | null; requiere_aislamiento: string | null; soporte: string | null; departamento_origen: string | null; ciudad_origen: string | null; departamento_destino: string | null; ciudad_destino: string | null; perimetro: string | null; direccion_origen: string | null; fecha_hora_llegada_origen: string | null; fecha_hora_salida_origen: string | null; tiempo_total_origen: number | null; direccion_intermedia: string | null; fecha_hora_llegada_intermedia: string | null; fecha_hora_salida_intermedia: string | null; tiempo_espera_intermedia: number | null; direccion_destino: string | null; fecha_hora_llegada_destino: string | null; fecha_hora_salida_destino: string | null; tiempo_espera_destino: number | null; tiempo_total: number | null; finalidad_traslado: string | null; acepta_ips: string | null; valor_servicio: number | null; metodo_pago: string | null; cliente: string | null; proveedor: string | null; medico: string | null; auxiliar: string | null; ovem: string | null; usuario_recibe: string | null; usuario_despacha: string | null; novedad_servicio: string | null; observaciones: string | null; motivo_externo: string | null; motivo_interno: string | null; etapa: string; estado_servicio: string | null; ciudad_registro: string | null; imagen_boleta_salida: string | null; notas_ubicacion: string | null; confirmado_at: string | null; confirmado_por: string | null; asignado_at: string | null; gps_inicio_desplazamiento_at: string | null; gps_llegada_origen_at: string | null; gps_salida_origen_at: string | null; gps_llegada_destino_at: string | null; created_by: string | null; created_at: string; updated_at: string }
-        Insert: { id?: number; patient_id?: number | null; nombre_completo: string; fecha_hora_registro?: string; tipo_servicio: string; vehicle_id?: string | null; operational_center_id?: number | null; movil_placa?: string | null; ovem_user_id?: string | null; medico_user_id?: string | null; auxiliar_user_id?: string | null; fecha_hora_inicio_desplazamiento?: string | null; fecha_hora_programacion?: string | null; oportunidad_atencion?: number | null; turno_programacion?: string | null; autorizacion?: string | null; asesor?: string | null; prestador?: string | null; cie_codigo?: string | null; requiere_aislamiento?: string | null; soporte?: string | null; departamento_origen?: string | null; ciudad_origen?: string | null; departamento_destino?: string | null; ciudad_destino?: string | null; perimetro?: string | null; direccion_origen?: string | null; fecha_hora_llegada_origen?: string | null; fecha_hora_salida_origen?: string | null; tiempo_total_origen?: number | null; direccion_intermedia?: string | null; fecha_hora_llegada_intermedia?: string | null; fecha_hora_salida_intermedia?: string | null; tiempo_espera_intermedia?: number | null; direccion_destino?: string | null; fecha_hora_llegada_destino?: string | null; fecha_hora_salida_destino?: string | null; tiempo_espera_destino?: number | null; tiempo_total?: number | null; finalidad_traslado?: string | null; acepta_ips?: string | null; valor_servicio?: number | null; metodo_pago?: string | null; cliente?: string | null; proveedor?: string | null; medico?: string | null; auxiliar?: string | null; ovem?: string | null; usuario_recibe?: string | null; usuario_despacha?: string | null; novedad_servicio?: string | null; observaciones?: string | null; motivo_externo?: string | null; motivo_interno?: string | null; etapa?: string; estado_servicio?: string | null; ciudad_registro?: string | null; imagen_boleta_salida?: string | null; notas_ubicacion?: string | null; confirmado_at?: string | null; confirmado_por?: string | null; asignado_at?: string | null; gps_inicio_desplazamiento_at?: string | null; gps_llegada_origen_at?: string | null; gps_salida_origen_at?: string | null; gps_llegada_destino_at?: string | null; created_by?: string | null; created_at?: string; updated_at?: string }
-        Update: { id?: number; patient_id?: number | null; nombre_completo?: string; fecha_hora_registro?: string; tipo_servicio?: string; vehicle_id?: string | null; operational_center_id?: number | null; movil_placa?: string | null; ovem_user_id?: string | null; medico_user_id?: string | null; auxiliar_user_id?: string | null; fecha_hora_inicio_desplazamiento?: string | null; fecha_hora_programacion?: string | null; oportunidad_atencion?: number | null; turno_programacion?: string | null; autorizacion?: string | null; asesor?: string | null; prestador?: string | null; cie_codigo?: string | null; requiere_aislamiento?: string | null; soporte?: string | null; departamento_origen?: string | null; ciudad_origen?: string | null; departamento_destino?: string | null; ciudad_destino?: string | null; perimetro?: string | null; direccion_origen?: string | null; fecha_hora_llegada_origen?: string | null; fecha_hora_salida_origen?: string | null; tiempo_total_origen?: number | null; direccion_intermedia?: string | null; fecha_hora_llegada_intermedia?: string | null; fecha_hora_salida_intermedia?: string | null; tiempo_espera_intermedia?: number | null; direccion_destino?: string | null; fecha_hora_llegada_destino?: string | null; fecha_hora_salida_destino?: string | null; tiempo_espera_destino?: number | null; tiempo_total?: number | null; finalidad_traslado?: string | null; acepta_ips?: string | null; valor_servicio?: number | null; metodo_pago?: string | null; cliente?: string | null; proveedor?: string | null; medico?: string | null; auxiliar?: string | null; ovem?: string | null; usuario_recibe?: string | null; usuario_despacha?: string | null; novedad_servicio?: string | null; observaciones?: string | null; motivo_externo?: string | null; motivo_interno?: string | null; etapa?: string; estado_servicio?: string | null; ciudad_registro?: string | null; imagen_boleta_salida?: string | null; notas_ubicacion?: string | null; confirmado_at?: string | null; confirmado_por?: string | null; asignado_at?: string | null; gps_inicio_desplazamiento_at?: string | null; gps_llegada_origen_at?: string | null; gps_salida_origen_at?: string | null; gps_llegada_destino_at?: string | null; created_by?: string | null; created_at?: string; updated_at?: string }
+        Row: { id: number; patient_id: number | null; nombre_completo: string; fecha_hora_registro: string; tipo_servicio: string; vehicle_id: string | null; operational_center_id: number | null; movil_placa: string | null; ovem_user_id: string | null; medico_user_id: string | null; auxiliar_user_id: string | null; fecha_hora_inicio_desplazamiento: string | null; fecha_hora_programacion: string | null; oportunidad_atencion: number | null; turno_programacion: string | null; autorizacion: string | null; asesor: string | null; prestador: string | null; cie_codigo: string | null; requiere_aislamiento: string | null; soporte: string | null; departamento_origen: string | null; ciudad_origen: string | null; departamento_destino: string | null; ciudad_destino: string | null; perimetro: string | null; direccion_origen: string | null; fecha_hora_llegada_origen: string | null; fecha_hora_salida_origen: string | null; tiempo_total_origen: number | null; direccion_intermedia: string | null; fecha_hora_llegada_intermedia: string | null; fecha_hora_salida_intermedia: string | null; tiempo_espera_intermedia: number | null; direccion_destino: string | null; fecha_hora_llegada_destino: string | null; fecha_hora_salida_destino: string | null; tiempo_espera_destino: number | null; tiempo_total: number | null; finalidad_traslado: string | null; acepta_ips: string | null; valor_servicio: number | null; metodo_pago: string | null; cliente: string | null; proveedor: string | null; medico: string | null; auxiliar: string | null; ovem: string | null; usuario_recibe: string | null; usuario_despacha: string | null; novedad_servicio: string | null; observaciones: string | null; motivo_externo: string | null; motivo_interno: string | null; etapa: string; estado_servicio: string | null; ciudad_registro: string | null; imagen_boleta_salida: string | null; notas_ubicacion: string | null; confirmado_at: string | null; confirmado_por: string | null; asignado_at: string | null; gps_inicio_desplazamiento_at: string | null; gps_llegada_origen_at: string | null; gps_salida_origen_at: string | null; gps_llegada_destino_at: string | null; registro_tardio: boolean; motivo_registro_tardio: string | null; fecha_servicio: string | null; created_by: string | null; created_at: string; updated_at: string }
+        Insert: { id?: number; patient_id?: number | null; nombre_completo: string; fecha_hora_registro?: string; tipo_servicio: string; vehicle_id?: string | null; operational_center_id?: number | null; movil_placa?: string | null; ovem_user_id?: string | null; medico_user_id?: string | null; auxiliar_user_id?: string | null; fecha_hora_inicio_desplazamiento?: string | null; fecha_hora_programacion?: string | null; oportunidad_atencion?: number | null; turno_programacion?: string | null; autorizacion?: string | null; asesor?: string | null; prestador?: string | null; cie_codigo?: string | null; requiere_aislamiento?: string | null; soporte?: string | null; departamento_origen?: string | null; ciudad_origen?: string | null; departamento_destino?: string | null; ciudad_destino?: string | null; perimetro?: string | null; direccion_origen?: string | null; fecha_hora_llegada_origen?: string | null; fecha_hora_salida_origen?: string | null; tiempo_total_origen?: number | null; direccion_intermedia?: string | null; fecha_hora_llegada_intermedia?: string | null; fecha_hora_salida_intermedia?: string | null; tiempo_espera_intermedia?: number | null; direccion_destino?: string | null; fecha_hora_llegada_destino?: string | null; fecha_hora_salida_destino?: string | null; tiempo_espera_destino?: number | null; tiempo_total?: number | null; finalidad_traslado?: string | null; acepta_ips?: string | null; valor_servicio?: number | null; metodo_pago?: string | null; cliente?: string | null; proveedor?: string | null; medico?: string | null; auxiliar?: string | null; ovem?: string | null; usuario_recibe?: string | null; usuario_despacha?: string | null; novedad_servicio?: string | null; observaciones?: string | null; motivo_externo?: string | null; motivo_interno?: string | null; etapa?: string; estado_servicio?: string | null; ciudad_registro?: string | null; imagen_boleta_salida?: string | null; notas_ubicacion?: string | null; confirmado_at?: string | null; confirmado_por?: string | null; asignado_at?: string | null; gps_inicio_desplazamiento_at?: string | null; gps_llegada_origen_at?: string | null; gps_salida_origen_at?: string | null; gps_llegada_destino_at?: string | null; registro_tardio?: boolean; motivo_registro_tardio?: string | null; created_by?: string | null; created_at?: string; updated_at?: string }
+        Update: { id?: number; patient_id?: number | null; nombre_completo?: string; fecha_hora_registro?: string; tipo_servicio?: string; vehicle_id?: string | null; operational_center_id?: number | null; movil_placa?: string | null; ovem_user_id?: string | null; medico_user_id?: string | null; auxiliar_user_id?: string | null; fecha_hora_inicio_desplazamiento?: string | null; fecha_hora_programacion?: string | null; oportunidad_atencion?: number | null; turno_programacion?: string | null; autorizacion?: string | null; asesor?: string | null; prestador?: string | null; cie_codigo?: string | null; requiere_aislamiento?: string | null; soporte?: string | null; departamento_origen?: string | null; ciudad_origen?: string | null; departamento_destino?: string | null; ciudad_destino?: string | null; perimetro?: string | null; direccion_origen?: string | null; fecha_hora_llegada_origen?: string | null; fecha_hora_salida_origen?: string | null; tiempo_total_origen?: number | null; direccion_intermedia?: string | null; fecha_hora_llegada_intermedia?: string | null; fecha_hora_salida_intermedia?: string | null; tiempo_espera_intermedia?: number | null; direccion_destino?: string | null; fecha_hora_llegada_destino?: string | null; fecha_hora_salida_destino?: string | null; tiempo_espera_destino?: number | null; tiempo_total?: number | null; finalidad_traslado?: string | null; acepta_ips?: string | null; valor_servicio?: number | null; metodo_pago?: string | null; cliente?: string | null; proveedor?: string | null; medico?: string | null; auxiliar?: string | null; ovem?: string | null; usuario_recibe?: string | null; usuario_despacha?: string | null; novedad_servicio?: string | null; observaciones?: string | null; motivo_externo?: string | null; motivo_interno?: string | null; etapa?: string; estado_servicio?: string | null; ciudad_registro?: string | null; imagen_boleta_salida?: string | null; notas_ubicacion?: string | null; confirmado_at?: string | null; confirmado_por?: string | null; asignado_at?: string | null; gps_inicio_desplazamiento_at?: string | null; gps_llegada_origen_at?: string | null; gps_salida_origen_at?: string | null; gps_llegada_destino_at?: string | null; registro_tardio?: boolean; motivo_registro_tardio?: string | null; created_by?: string | null; created_at?: string; updated_at?: string }
         Relationships: [
           {
             foreignKeyName: "medical_services_patient_id_fkey"
@@ -1589,6 +1673,10 @@ export type Database = {
       }
     }
     Views: {
+      farmacia_saldos: {
+        Row: { ubicacion_id: number; item_id: number; minimo: number | null; ultimo_conteo: number | null; ultimo_conteo_at: string | null; saldo: number | null }
+        Relationships: []
+      }
       vehicle_plan_items: {
         Row: {
           vehicle_id: string
@@ -1617,6 +1705,14 @@ export type Database = {
       }
     }
     Functions: {
+      farmacia_puede_contar: {
+        Args: { p_ubicacion_id: number }
+        Returns: boolean
+      }
+      farmacia_registrar_conteo: {
+        Args: { p_ubicacion_id: number; p_items: { item_id: number; cantidad: number }[]; p_observacion?: string | null; p_al_cierre?: boolean }
+        Returns: number
+      }
       get_user_role: {
         Args: Record<PropertyKey, never>
         Returns: string

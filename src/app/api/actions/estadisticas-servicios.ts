@@ -34,11 +34,11 @@ export async function getEstadisticasServicios(ciudad?: string): Promise<Estadis
     const base = supabase
       .from("medical_services")
       .select(
-        "etapa, tipo_servicio, fecha_hora_registro, ciudad_origen, oportunidad_atencion, tiempo_total_origen, tiempo_espera_destino, tiempo_total"
+        "etapa, tipo_servicio, fecha_servicio, ciudad_origen, oportunidad_atencion, tiempo_total_origen, tiempo_espera_destino, tiempo_total"
       )
-      .gte("fecha_hora_registro", desdeIso)
+      .gte("fecha_servicio", desdeIso)
       // Hay registros históricos con día y mes invertidos que caen en el futuro.
-      .lte("fecha_hora_registro", new Date().toISOString())
+      .lte("fecha_servicio", new Date().toISOString())
       .is("cierre_automatico_at", null); // cierres de limpieza: horas asignadas, fuera de las estadísticas
     return (prefijo ? base.ilike("ciudad_registro", `${prefijo}%`) : base).order("id").range(d, h);
   });
@@ -53,7 +53,7 @@ export async function getEstadisticasServicios(ciudad?: string): Promise<Estadis
     porEtapaMap.set(s.etapa, (porEtapaMap.get(s.etapa) ?? 0) + 1);
     porTipoMap.set(s.tipo_servicio, (porTipoMap.get(s.tipo_servicio) ?? 0) + 1);
 
-    const registro = (s as { fecha_hora_registro: string | null }).fecha_hora_registro;
+    const registro = (s as { fecha_servicio: string | null }).fecha_servicio;
       const mes = registro ? diaEnBogota(registro).slice(0, 7) : "s/f";
     const m = porMesMap.get(mes) ?? { cantidad: 0, finalizados: 0 };
     m.cantidad++;
@@ -129,9 +129,9 @@ export async function getEstadisticasServiciosPorCiudad(params?: {
   const filas = await leerTodo((d, h) =>
     supabase
       .from("medical_services")
-      .select("etapa, fecha_hora_registro, ciudad_registro, tiempo_total")
-      .gte("fecha_hora_registro", desdeIso)
-      .lt("fecha_hora_registro", hastaExclusivoIso)
+      .select("etapa, fecha_servicio, ciudad_registro, tiempo_total")
+      .gte("fecha_servicio", desdeIso)
+      .lt("fecha_servicio", hastaExclusivoIso)
       .is("cierre_automatico_at", null)
       .not("ciudad_registro", "is", null)
       .order("id")
@@ -140,12 +140,12 @@ export async function getEstadisticasServiciosPorCiudad(params?: {
 
   return CIUDADES_JUNTA.map(({ ciudad, prefijo }) => {
     const deLaCiudad = filas.filter((s) => sinAcentos(s.ciudad_registro ?? "").startsWith(prefijo));
-    const ultimos30 = deLaCiudad.filter((s) => Date.parse((s as { fecha_hora_registro: string }).fecha_hora_registro) >= hace30dias);
+    const ultimos30 = deLaCiudad.filter((s) => Date.parse((s as { fecha_servicio: string }).fecha_servicio) >= hace30dias);
     const finalizados = ultimos30.filter((s) => s.etapa === "FINALIZADO").length;
 
     const porMesMap = new Map<string, number>();
     for (const s of deLaCiudad) {
-      const registro = (s as { fecha_hora_registro: string | null }).fecha_hora_registro;
+      const registro = (s as { fecha_servicio: string | null }).fecha_servicio;
       const mes = registro ? diaEnBogota(registro).slice(0, 7) : "s/f";
       porMesMap.set(mes, (porMesMap.get(mes) ?? 0) + 1);
     }
@@ -293,8 +293,8 @@ export async function getResumenOperativoDiario(params: {
     let query = supabase
       .from("medical_services")
       .select("etapa, tipo_servicio, ciudad_registro")
-      .gte("fecha_hora_registro", desdeIso)
-      .lt("fecha_hora_registro", hastaExclusivoIso)
+      .gte("fecha_servicio", desdeIso)
+      .lt("fecha_servicio", hastaExclusivoIso)
       .is("cierre_automatico_at", null);
     if (condicionCentro) query = query.or(condicionCentro);
     return query.order("id").range(d, h);

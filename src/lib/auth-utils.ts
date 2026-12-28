@@ -12,6 +12,8 @@ export type UserRole =
   | "MEDICO"
   | "AUXILIAR_ENFERMERIA"
   | "VISTA"
+  // Regente de farmacia (migración 166): inventario de insumos y medicamentos.
+  | "FARMACIA"
   // Roles de soporte (migración 076): solo ven el soporte técnico.
   | "TECNICO"
   | "AEROPUERTO";
@@ -107,6 +109,7 @@ export function getDefaultRoute(role: UserRole): string {
     case "MEDICO":         return "/servicios";
     case "AUXILIAR_ENFERMERIA": return "/servicios";
     case "VISTA":          return "/servicios";
+    case "FARMACIA":       return "/farmacia";
     case "TECNICO":        return "/soporte";
     case "AEROPUERTO":     return "/soporte";
     default:               return "/login";

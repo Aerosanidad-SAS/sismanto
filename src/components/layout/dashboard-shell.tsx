@@ -26,6 +26,7 @@ import { getCompanyBranding } from "@/app/api/actions/company-settings";
 import { Button } from "@/components/ui/button";
 import { RoleSwitcher, RoleSwitchBanner } from "@/components/dev/role-switcher";
 import { CampanaAlertas } from "@/components/layout/campana-alertas";
+import { AvisosTripulacion } from "@/components/avisos/avisos-tripulacion";
 import { NAV_GROUPS } from "@/lib/navegacion";
 import { moduloVisible } from "@/lib/permisos";
 import { getRedirectFor } from "./role-redirects";
@@ -43,6 +44,7 @@ const ROLE_DOT_COLORS: Record<UserRole, string> = {
   MEDICO: "bg-[#16A34A]",
   AUXILIAR_ENFERMERIA: "bg-[#65A30D]",
   VISTA: "bg-[#94A3B8]",
+  FARMACIA: "bg-[#DB2777]",
   TECNICO: "bg-[#0F766E]",
   AEROPUERTO: "bg-[#B45309]",
 };
@@ -53,6 +55,9 @@ const NAV_OPEN_GROUPS_KEY = "sismanto-nav-open-groups";
 
 /** Roles whose daily work fits in a handful of links: the menu is a flat list, with no collapsible sections. */
 const FLAT_MENU_ROLES: readonly UserRole[] = ["OVEM", "REGULACION"];
+// Reciben avisos de servicio asignado (migración 165).
+// FARMACIA recibe aquí los avisos de faltantes del inventario.
+const ROLES_TRIPULACION: readonly UserRole[] = ["OVEM", "MEDICO", "AUXILIAR_ENFERMERIA", "FARMACIA"];
 
 function isActiveHref(pathname: string | null, href: string): boolean {
   return pathname === href || (href !== "/" && Boolean(pathname?.startsWith(href)));
@@ -453,6 +458,7 @@ export function DashboardShell({
         )}
       >
         <RoleSwitchBanner />
+        {ROLES_TRIPULACION.includes(profile.role_codigo) && <AvisosTripulacion />}
         <main
           id="contenido"
           tabIndex={-1}
