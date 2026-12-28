@@ -12,8 +12,8 @@ import {
   type LecturaKm,
   type PreventivoPosterior,
   type VehiculoBase,
-  type VehiculoConProximos,
 } from "@/lib/proximos-mantenimientos";
+import { sinRegistroPorVehiculo, type TrabajoSinRegistro, type VehiculoTablero } from "@/lib/tablero-plan";
 import type { MaintenanceAlert } from "@/types";
 
 /**
@@ -22,7 +22,8 @@ import type { MaintenanceAlert } from "@/types";
  */
 export async function getProximosMantenimientos({ detalle = false }: { detalle?: boolean } = {}): Promise<{
   visible: boolean;
-  vehiculos: VehiculoConProximos[];
+  /** `sinRegistro` (trabajos del plan nunca registrados) solo se calcula con `detalle`; sin él va vacío. */
+  vehiculos: VehiculoTablero[];
   /** Preventivos (facturas) posteriores al último registro de algún ítem en aviso. Solo para quien puede ligarlos. */
   posteriores?: PreventivoPosterior[];
   error?: string;
@@ -53,7 +54,8 @@ export async function getProximosMantenimientos({ detalle = false }: { detalle?:
   }
 
   // La campana solo cuenta: el orden por tiempo y los preventivos posteriores son para la pantalla.
-  if (!detalle) return { visible: true, vehiculos: agruparPorVehiculo(v.data as VehiculoBase[], filas) };
+  if (!detalle)
+    return { visible: true, vehiculos: agruparPorVehiculo(v.data as VehiculoBase[], filas).map((x) => ({ ...x, sinRegistro: [] })) };
 
   // Promedio de km por día (últimos 120 días) para ordenar todo por tiempo. Si falla, se ordena sin estimar los km.
   const lecturas = await leerTodo<LecturaKm>((desde, hasta) =>
@@ -64,7 +66,30 @@ export async function getProximosMantenimientos({ detalle = false }: { detalle?:
       .order("id")
       .range(desde, hasta)
   );
-  const vehiculos = agruparPorVehiculo(v.data as VehiculoBase[], filas, kmPorDiaDeLecturas(lecturas));
+  const agrupados = agruparPorVehiculo(v.data as VehiculoBase[], filas, kmPorDiaDeLecturas(lecturas));
+
+  // Trabajos que le aplican al vehículo y nunca se registraron: la vista de alertas los esconde (JOIN al último registro).
+  // Se calculan aquí y no cambiando la vista, que leen también la campana, el tablero de inicio, Regulación y el cron.
+  const flotaIds = new Set((v.data as VehiculoBase[]).map((x) => x.id));
+  const [aplican, catalogo] = await Promise.all([
+    leerTodo<{ vehicle_id: string; plan_item_id: number }>((d, h) =>
+      supabase.from("vehicle_plan_items").select("vehicle_id, plan_item_id").order("vehicle_id").order("plan_item_id").range(d, h)
+    ),
+    leerTodo<TrabajoSinRegistro>((d, h) =>
+      supabase
+        .from("maintenance_plan_items")
+        .select("id, descripcion, categoria, intervalo_km, intervalo_dias")
+        .eq("activo", true)
+        .order("id")
+        .range(d, h)
+    ),
+  ]);
+  const sinRegistro = sinRegistroPorVehiculo(
+    aplican.filter((x) => flotaIds.has(x.vehicle_id)),
+    filas,
+    new Map(catalogo.map((c: any) => [c.id, { ...c, plan_item_id: c.id }]))
+  );
+  const vehiculos: VehiculoTablero[] = agrupados.map((x) => ({ ...x, sinRegistro: sinRegistro[x.id] ?? [] }));
 
   // Para «ligar en un clic» (solo quien registra el plan): facturas preventivas posteriores al último registro.
   let posteriores: PreventivoPosterior[] = [];
