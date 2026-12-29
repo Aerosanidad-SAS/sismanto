@@ -1,25 +1,28 @@
 # Botones y filtros por permiso (migración 172)
 
-Las páginas y acciones que comparaban el rol para mostrar un botón o dejar hacer algo ahora piden el mismo permiso que
-la acción del servidor que ese botón llama, para que botón y acción no se contradigan. Donde la página era más estricta
-que el servidor, el botón ahora aparece para todos los roles que la acción ya dejaba pasar: esos cambios están abajo,
-para revisarlos. Donde no había permiso equivalente se creó uno (`scripts/permisos/interfaz-172.json`) con los mismos
-roles de la comparación.
+Las páginas y acciones que comparaban el rol para mostrar un botón o dejar hacer algo ahora piden un permiso. Si la
+acción del servidor pide exactamente los mismos roles, el botón usa ese permiso; si la página era más estricta que su
+acción, el botón usa un permiso propio de la interfaz (`scripts/permisos/interfaz-172.json`) sembrado con los roles de
+la comparación vieja. Nadie gana ni pierde un botón: la única ampliación de esta reorganización es el chat para ANALISTA
+(decisión de Daniel).
 
 Siguen por rol, a propósito, las comparaciones que describen a la persona y no lo que puede hacer (portal OVEM, «mis
 servicios asignados» de la tripulación, médico por omisión en la captación, redirecciones de inicio): cada una lleva
 su razón en el código.
 
-## Cambios de visibilidad
+## Páginas más estrictas que su acción (se dejan como estaban)
 
-| Pantalla | Botón o sección | Antes | Ahora (permiso) |
+En estas la acción del servidor ya dejaba pasar a ANALISTA desde antes de este cambio, pero el botón no se lo mostraba.
+Se conserva así; si Daniel decide dárselo, se le agrega el permiso al rol en la pantalla de Roles.
+
+| Pantalla | Botón o sección | Roles (permiso de interfaz) | La acción además deja |
 |---|---|---|---|
-| Ficha de vehículo | Ingresos por servicio (ver) | ADMIN, GERENCIAL | + ANALISTA (`servicios.ver.vehicle_service_revenue`) |
-| Ficha de vehículo | Ingresos por servicio (editar) | ADMIN | + ANALISTA (`servicios.editar.vehicle_service_revenue`) |
-| Ficha de vehículo | Registrar km | ADMIN, REGULACION, MANTENIMIENTO | + ANALISTA (`vehiculos.crear.kilometraje_vehiculo`) |
-| Ficha de vehículo | Editar datos generales y especificaciones | ADMIN, REGULACION, MANTENIMIENTO | + ANALISTA (`vehiculos.editar.especificaciones_vehiculo`) |
-| Ficha, lista de vehículos y Dashboard | Alternar operativo / FDS | ADMIN, REGULACION, MANTENIMIENTO | + ANALISTA (`vehiculos.editar.especificaciones_vehiculo`) |
-| Cargar facturas y Revisión de facturas | Abrir la pantalla | ADMIN, MANTENIMIENTO | + ANALISTA (`mantenimiento.editar.factura_mantenimiento`, la que piden sus acciones) |
+| Ficha de vehículo | Ingresos por servicio (ver) | ADMIN, GERENCIAL (`vehiculos.ver.ingresos_ficha`) | ANALISTA |
+| Ficha de vehículo | Ingresos por servicio (editar) | ADMIN (`vehiculos.editar.ingresos_ficha`) | ANALISTA |
+| Ficha de vehículo | Registrar km | ADMIN, REGULACION, MANTENIMIENTO (`vehiculos.crear.km_ficha`) | ANALISTA |
+| Ficha de vehículo | Editar datos generales y especificaciones | ADMIN, REGULACION, MANTENIMIENTO (`vehiculos.editar.datos_ficha`) | ANALISTA |
+| Ficha, lista de vehículos e inicio | Alternar operativo / FDS | ADMIN, REGULACION, MANTENIMIENTO (`vehiculos.editar.estado_operativo`) | ANALISTA |
+| Cargar facturas y Revisión de facturas | Abrir la pantalla | ADMIN, MANTENIMIENTO (`mantenimiento.pantalla.facturas`) | ANALISTA |
 
 Sin cambio de roles: novedades (reportar, `novedades.crear.reporte_desde_novedades` nuevo; cerrar, prioridad, crear
 mantenimiento, resolver no aptos), registrar mantenimiento y crear proveedor, «Anotar trabajo», equipos biomédicos, plan preventivo (`mantenimiento.crear.cumplimiento_plan`, nuevo, ADMIN y MANTENIMIENTO), costos

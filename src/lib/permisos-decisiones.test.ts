@@ -53,3 +53,13 @@ test("HC en Goujana: los cargos 1, 2, 5 y 6 de SISRES con act_hc_goujana", () =>
 test("capacitaciones: la clave de respuestas solo la leen quienes ven las capacitaciones (ADMIN y COORDINACION)", () => {
   assert.deepEqual(roles("capacitaciones.ver"), ["ADMIN", "COORDINACION"]);
 });
+
+test("vehículos y facturas: los botones quedan con los roles de antes; ANALISTA no gana nada (Daniel, 2026-12-28)", () => {
+  const ram = ["ADMIN", "MANTENIMIENTO", "REGULACION"];
+  assert.deepEqual(roles("vehiculos.ver.ingresos_ficha"), ["ADMIN", "GERENCIAL"]);
+  assert.deepEqual(roles("vehiculos.editar.ingresos_ficha"), ["ADMIN"]);
+  assert.deepEqual(roles("vehiculos.crear.km_ficha"), ram);
+  assert.deepEqual(roles("vehiculos.editar.datos_ficha"), ram);
+  assert.deepEqual(roles("vehiculos.editar.estado_operativo"), ram);
+  assert.deepEqual(roles("mantenimiento.pantalla.facturas"), ["ADMIN", "MANTENIMIENTO"]);
+});

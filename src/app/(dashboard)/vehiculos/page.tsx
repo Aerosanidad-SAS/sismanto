@@ -36,7 +36,7 @@ export default async function VehiculosPage() {
   const profile = await requirePermiso("menu.vehiculos");
   const [vehicles, estimados] = await Promise.all([getVehicles(centroVisible(profile)?.codigo ?? null), contarCostosEstimados()]);
   const permisos = await getMisPermisos();
-  const puedeEditarEstado = permisos.includes("vehiculos.editar.especificaciones_vehiculo");
+  const puedeEditarEstado = permisos.includes("vehiculos.editar.estado_operativo");
 
   return (
     <div className="space-y-8">

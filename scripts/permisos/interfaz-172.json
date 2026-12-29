@@ -487,5 +487,161 @@
         ]
       }
     ]
+  },
+  {
+    "codigo": "vehiculos.ver.ingresos_ficha",
+    "modulo": "vehiculos",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Ver los ingresos por servicio en la ficha del vehículo",
+    "roles": [
+      "ADMIN",
+      "GERENCIAL"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/vehiculos/[id]/page.tsx",
+        "funcion": "VehicleDetailPage",
+        "roles": [
+          "ADMIN",
+          "GERENCIAL"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.editar.ingresos_ficha",
+    "modulo": "vehiculos",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Editar los ingresos por servicio desde la ficha del vehículo",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/vehiculos/[id]/page.tsx",
+        "funcion": "VehicleDetailPage",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.crear.km_ficha",
+    "modulo": "vehiculos",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Registrar kilometraje desde la ficha del vehículo",
+    "roles": [
+      "ADMIN",
+      "MANTENIMIENTO",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/vehiculos/[id]/page.tsx",
+        "funcion": "VehicleDetailPage",
+        "roles": [
+          "ADMIN",
+          "MANTENIMIENTO",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.editar.datos_ficha",
+    "modulo": "vehiculos",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Editar datos generales y especificaciones desde la ficha del vehículo",
+    "roles": [
+      "ADMIN",
+      "MANTENIMIENTO",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/vehiculos/[id]/page.tsx",
+        "funcion": "VehicleDetailPage",
+        "roles": [
+          "ADMIN",
+          "MANTENIMIENTO",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.editar.estado_operativo",
+    "modulo": "vehiculos",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Alternar operativo / fuera de servicio en la ficha, la lista de vehículos y el inicio",
+    "roles": [
+      "ADMIN",
+      "MANTENIMIENTO",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/vehiculos/[id]/page.tsx",
+        "funcion": "VehicleDetailPage",
+        "roles": [
+          "ADMIN",
+          "MANTENIMIENTO",
+          "REGULACION"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/vehiculos/page.tsx",
+        "funcion": "VehiculosPage",
+        "roles": [
+          "ADMIN",
+          "MANTENIMIENTO",
+          "REGULACION"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/page.tsx",
+        "funcion": "DashboardPage",
+        "roles": [
+          "ADMIN",
+          "MANTENIMIENTO",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "mantenimiento.pantalla.facturas",
+    "modulo": "mantenimiento",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Abrir Cargar facturas y Revisión de facturas",
+    "roles": [
+      "ADMIN",
+      "MANTENIMIENTO"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/invoices/review/page.tsx",
+        "funcion": "InvoicesReviewPage",
+        "roles": [
+          "ADMIN",
+          "MANTENIMIENTO"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/mantenimientos/cargar-facturas/page.tsx",
+        "funcion": "CargarFacturasPage",
+        "roles": [
+          "ADMIN",
+          "MANTENIMIENTO"
+        ]
+      }
+    ]
   }
 ]

@@ -23,7 +23,7 @@ async function getCategories() {
 }
 
 export default async function InvoicesReviewPage() {
-  const profile = await requirePermiso("mantenimiento.editar.factura_mantenimiento");
+  const profile = await requirePermiso("mantenimiento.pantalla.facturas");
 
   const [{ data: jobs, error }, vehicles, categories] = await Promise.all([
     getJobsForReview(),

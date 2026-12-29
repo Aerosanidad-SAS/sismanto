@@ -137,9 +137,9 @@ export default async function VehicleDetailPage(
   if (centroPropio && (vehicle as { centro_operativo?: string }).centro_operativo !== centroPropio.codigo) notFound();
 
   const permisos = await getMisPermisos();
-  const showRevenue = permisos.includes("servicios.ver.vehicle_service_revenue");
+  const showRevenue = permisos.includes("vehiculos.ver.ingresos_ficha");
 
-  const canRegistrarKm = permisos.includes("vehiculos.crear.kilometraje_vehiculo");
+  const canRegistrarKm = permisos.includes("vehiculos.crear.km_ficha");
 
   const canLogMaintenance = permisos.includes("mantenimiento.crear.cumplimiento_plan");
 
@@ -148,7 +148,7 @@ export default async function VehicleDetailPage(
 
   const esElectricoFlota = ELECTRIC_VEHICLE_PLACAS.has(String(vehicle.placa || "").toUpperCase());
 
-  const puedeToggleEstadoVehiculo = permisos.includes("vehiculos.editar.especificaciones_vehiculo");
+  const puedeToggleEstadoVehiculo = permisos.includes("vehiculos.editar.estado_operativo");
 
   let revenueRows: any[] = [];
   let serviceTypeOptions: any[] = [];
@@ -185,7 +185,7 @@ export default async function VehicleDetailPage(
                 vehicle={vehicle}
                 centros={centrosOperativos}
                 soloOperacion={Boolean(centroPropio)}
-                canEdit={permisos.includes("vehiculos.editar.especificaciones_vehiculo")}
+                canEdit={permisos.includes("vehiculos.editar.datos_ficha")}
               />
               {canRegistrarKm ? <VehicleKilometrajeForm vehicleId={vehicle.id} placa={vehicle.placa} /> : null}
               {permisos.includes("vehiculos.ver.lecturas_km") ? <VehicleLecturasKm vehicleId={vehicle.id} placa={vehicle.placa} /> : null}
@@ -258,7 +258,7 @@ export default async function VehicleDetailPage(
             <CardTitle>Especificaciones</CardTitle>
             <VehicleSpecsEditor
               vehicle={vehicle}
-              canEdit={permisos.includes("vehiculos.editar.especificaciones_vehiculo")}
+              canEdit={permisos.includes("vehiculos.editar.datos_ficha")}
             />
           </CardHeader>
           <CardContent className="space-y-2">
@@ -333,7 +333,7 @@ export default async function VehicleDetailPage(
               vehicleId={params.id}
               serviceTypes={serviceTypeOptions}
               initialRows={revenueRows}
-              canEdit={permisos.includes("servicios.editar.vehicle_service_revenue")}
+              canEdit={permisos.includes("vehiculos.editar.ingresos_ficha")}
             />
           </CardContent>
         </Card>

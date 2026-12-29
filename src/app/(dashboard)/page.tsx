@@ -416,7 +416,7 @@ export default async function DashboardPage(
   const role = profile?.role_codigo ?? "";
   const isReadOnly = role === "GERENCIAL";
   const hideFinanceKpis = role === "REGULACION" || role === "MANTENIMIENTO";
-  const puedeToggleEstadoEnTabla = (await getMisPermisos()).includes("vehiculos.editar.especificaciones_vehiculo");
+  const puedeToggleEstadoEnTabla = (await getMisPermisos()).includes("vehiculos.editar.estado_operativo");
   const canAssignOvem = role === "ADMIN" || role === "REGULACION";
 
   const puedeVerServicios = puedeVerPestanaDashboard("servicios", role);
@@ -532,7 +532,7 @@ export default async function DashboardPage(
         fechaInicio={fechaDispInicio}
         fechaFin={fechaDispFin}
         centroIdFiltro={centroValidDisp}
-        puedeToggleEstado={role === "ADMIN" || role === "REGULACION" || role === "MANTENIMIENTO"}
+        puedeToggleEstado={puedeToggleEstadoEnTabla}
       />
 
       <ResolucionNovedadesCard novedades={resoluciones.novedades} resumen={resoluciones.resumen} />

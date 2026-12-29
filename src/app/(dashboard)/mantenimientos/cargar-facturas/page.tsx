@@ -25,7 +25,7 @@ async function getFormCatalogs() {
 }
 
 export default async function CargarFacturasPage() {
-  const profile = await requirePermiso("mantenimiento.editar.factura_mantenimiento");
+  const profile = await requirePermiso("mantenimiento.pantalla.facturas");
 
   const [{ vehicles, categories }, { pendientes }] = await Promise.all([getFormCatalogs(), listarPendientesFactura()]);
 
