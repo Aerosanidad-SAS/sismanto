@@ -94,6 +94,8 @@ Sin tablas nuevas. `permisos` gana la columna `tipo`: `pantalla` (entradas del m
   con `activo = true`, venga de la pantalla de roles o de la ficha del usuario. Supuesto: `activo` es el turno abierto.
 - Un rol creado que abre una pantalla sin permiso termina en Soporte técnico (`getDefaultRoute`), que abre cualquiera.
 
-Deuda: unas 120 comparaciones de rol escritas en el código (`role_codigo === "ADMIN"`, listas de roles para mostrar
-botones o filtrar) siguen por rol. Un rol creado no las cumple: ve la pantalla, pero no los botones que dependen de
-ellas. Al convertirlas se usa `getMisPermisos()`.
+- Botones, pestañas y filtros también van por permiso (`getMisPermisos()`): cada uno pide el permiso de la acción del
+  servidor que llama. Donde no había equivalente hay un permiso de interfaz en `scripts/permisos/interfaz-172.json`
+  (sembrado con los roles exactos de la comparación vieja). Los cambios de quién ve qué, y las comprobaciones que se
+  quedan por rol a propósito (las que describen a la persona), están en `docs/PERMISOS_INTERFAZ.md`.
+- `usuarios.gestionar_permisos` y `menu.admin_permisos` son solo de ADMIN: el trigger rechaza otorgarlos a otro rol.
