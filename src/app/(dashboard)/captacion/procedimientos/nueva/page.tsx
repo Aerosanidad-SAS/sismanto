@@ -1,7 +1,6 @@
 import { requirePermiso } from "@/app/api/actions/auth";
 import { getCatalogosCaptacion } from "@/app/api/actions/captacion";
 import { FormularioProcedimientos } from "@/components/captacion/formulario-procedimientos";
-import { ROLES_CAPTACION_LISTA } from "@/lib/captacion";
 
 export const metadata = { title: "Nuevo registro de procedimientos" };
 

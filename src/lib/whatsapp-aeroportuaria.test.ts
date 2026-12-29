@@ -26,7 +26,7 @@ interface Registro {
 function dependencias(cambios: Partial<DependenciasEnvio> = {}): { deps: DependenciasEnvio; registro: Registro } {
   const registro: Registro = { envios: [], intentos: [], lecturas: [] };
   const deps: DependenciasEnvio = {
-    rol: "ADMIN",
+    permisos: ["pacientes.crear.medical_assessments", "captacion.acceso"],
     plantilla: async () => ({ nombre: "plantilla_prueba", idioma: "es_CO" }),
     whatsappConfigurado: () => true,
     documentoDelRegistro: async () => {
@@ -57,21 +57,14 @@ describe("módulos, roles y configuración", () => {
     for (const m of ["pacientes", "", "__proto__", "toString", "constructor", null, 3]) assert.equal(esModuloWhatsapp(m), false, String(m));
   });
 
-  it("en valoraciones envían los roles que editan; VISTA es de solo lectura", () => {
-    for (const rol of ["ADMIN", "MEDICO", "ANALISTA"]) assert.equal(puedeEnviarWhatsapp(rol, "valoracion"), true, rol);
-    for (const rol of ["VISTA", "REGULACION", "OVEM", "GERENCIAL", "AEROPUERTO", undefined, null]) {
-      assert.equal(puedeEnviarWhatsapp(rol, "valoracion"), false, String(rol));
-    }
+  it("cada módulo exige su permiso: registrar valoraciones o usar captación", () => {
+    assert.equal(puedeEnviarWhatsapp(["pacientes.crear.medical_assessments"], "valoracion"), true);
+    assert.equal(puedeEnviarWhatsapp(["captacion.acceso"], "valoracion"), false);
+    assert.equal(puedeEnviarWhatsapp(["captacion.acceso"], "captacion"), true);
+    assert.equal(puedeEnviarWhatsapp(["pacientes.crear.medical_assessments"], "captacion"), false);
+    assert.equal(puedeEnviarWhatsapp([], "valoracion"), false);
   });
 
-  it("en captación envían los roles que ven la lista", () => {
-    for (const rol of ["ADMIN", "ANALISTA", "COORDINACION", "REGULACION", "MEDICO", "AUXILIAR_ENFERMERIA"]) {
-      assert.equal(puedeEnviarWhatsapp(rol, "captacion"), true, rol);
-    }
-    for (const rol of ["VISTA", "OVEM", "GERENCIAL", "TECNICO", "AEROPUERTO", undefined]) {
-      assert.equal(puedeEnviarWhatsapp(rol, "captacion"), false, String(rol));
-    }
-  });
 
   it("cada módulo usa su plantilla, que está en Integraciones sin valor por defecto", () => {
     assert.equal(claveDePlantilla("valoracion"), "wa_plantilla_valoracion");
@@ -112,7 +105,7 @@ describe("enviarWhatsappDeRegistro", () => {
   });
 
   it("rechaza un rol sin acceso sin leer nada", async () => {
-    const { deps, registro } = dependencias({ rol: "VISTA" });
+    const { deps, registro } = dependencias({ permisos: [] });
     const r = await enviarWhatsappDeRegistro(deps, "valoracion", 7);
     assert.deepEqual(r, { ok: false, mensaje: "Sin permisos" });
     assert.deepEqual(registro, { envios: [], intentos: [], lecturas: [] });

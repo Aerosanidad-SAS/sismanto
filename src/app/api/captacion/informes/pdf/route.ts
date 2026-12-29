@@ -3,10 +3,9 @@ import path from "node:path";
 import { createElement, type ReactElement } from "react";
 import { renderToBuffer, type DocumentProps } from "@react-pdf/renderer";
 import { NextResponse } from "next/server";
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import { getDatosInformeCaptacion } from "@/app/api/actions/captacion";
 import { auditar } from "@/lib/auditoria";
-import { puedeUsarCaptacion } from "@/lib/captacion";
 import {
   calcularInformeAcm,
   calcularInformeAerocivil,
@@ -25,7 +24,7 @@ const error = (mensaje: string, status: number) => NextResponse.json({ error: me
 
 export async function GET(request: Request) {
   const perfil = await getProfile();
-  if (!perfil || !puedeUsarCaptacion(perfil.role_codigo)) return error("Sin permisos", 403);
+  if (!perfil || !(await getMisPermisos()).includes("captacion.acceso")) return error("Sin permisos", 403);
 
   const p = new URL(request.url).searchParams;
   const desde = p.get("desde");

@@ -35,7 +35,8 @@ async function contarCostosEstimados(): Promise<number> {
 export default async function VehiculosPage() {
   const profile = await requirePermiso("menu.vehiculos");
   const [vehicles, estimados] = await Promise.all([getVehicles(centroVisible(profile)?.codigo ?? null), contarCostosEstimados()]);
-  const puedeEditarEstado = (await getMisPermisos()).includes("vehiculos.editar.especificaciones_vehiculo");
+  const permisos = await getMisPermisos();
+  const puedeEditarEstado = permisos.includes("vehiculos.editar.especificaciones_vehiculo");
 
   return (
     <div className="space-y-8">
@@ -64,7 +65,7 @@ export default async function VehiculosPage() {
           <VehiculosTablaExpandible
             vehicles={vehicles}
             puedeEditarEstado={puedeEditarEstado}
-            puedeExportar={puedeExportar(profile?.role_codigo, "vehiculos")}
+            puedeExportar={puedeExportar(permisos, "vehiculos")}
           />
         </CardContent>
       </Card>

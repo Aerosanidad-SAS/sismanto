@@ -1,7 +1,6 @@
 import { requirePermiso } from "@/app/api/actions/auth";
 import { getCamposObligatorios, getCatalogosCaptacion } from "@/app/api/actions/captacion";
 import { FormularioCaptacion } from "@/components/captacion/formulario-captacion";
-import { ROLES_CAPTACION_LISTA } from "@/lib/captacion";
 
 export default async function NuevaCaptacionPage() {
   const profile = await requirePermiso("captacion.pantalla.captacion_informes");

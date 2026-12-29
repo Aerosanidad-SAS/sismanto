@@ -31,6 +31,9 @@ campos obligatorios) y valoraciones (editar, eliminar, enviar certificado): mism
 cuidaban pruebas de listas de roles ahora las cuida `src/lib/permisos-decisiones.test.ts` sobre la siembra.
 Soporte (gestionar, configurar catálogos, eliminar tickets) y las acciones solo de ADMIN (configuración general,
 integraciones, bitácora, campos obligatorios, avisos de inventario): mismos roles, ahora por su permiso.
+Clientes, prestadores, aerolíneas, captación y WhatsApp al paciente: mismos roles. La exportación a Excel pasa de una
+lista de roles (todo ADMIN) a un permiso por listado (`PERMISO_EXPORTAR`, cinco permisos nuevos `*.especial.exportar_*`,
+sembrados en ADMIN); los listados que aún no exportan quedan en `null`.
 
 Por rol a propósito: la vista «Mis servicios» de la tripulación, el enlace del aviso de fin de día (Coordinación va a
 Servicios, el resto a Regulación) y las reglas de etapas de `servicios-medicos.ts`, que dependen de quién es la

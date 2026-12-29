@@ -4,8 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { auditar } from "@/lib/auditoria";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getProfile } from "@/app/api/actions/auth";
-import { ROLES_ADMIN_AEROLINEAS } from "@/lib/aeropuertos";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 
 export interface AerolineaFila {
   id: number;
@@ -17,7 +16,7 @@ const nombreSchema = z.string().trim().min(2, "Nombre requerido").max(150);
 
 async function exigirAdmin(): Promise<string | null> {
   const profile = await getProfile();
-  return ROLES_ADMIN_AEROLINEAS.includes(profile?.role_codigo ?? "")
+  return profile && (await getMisPermisos()).includes("captacion.gestionar.airlines")
     ? null
     : "No tienes permiso para administrar aerolíneas";
 }

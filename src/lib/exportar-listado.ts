@@ -1,28 +1,27 @@
 // Exportación a Excel de los listados (paridad con los permisos `act_exportar_*` de SISRES). Puro, para probarlo:
 // la sesión y la bitácora las conecta `exportar-listado-servidor.ts`.
-import type { UserRole } from "@/lib/auth-utils";
 import { celdaExcelSegura } from "@/lib/servicios-lista";
 
 /**
- * Quién exporta cada listado: solo ADMIN, como los permisos de producción de SISRES. El botón y la acción del servidor
- * leen este mapa y cada listado sigue exigiendo poder verlo (RLS). Incluye listados que aún no tienen exportación; para
- * abrir uno a otro rol hay que revisar también que su pantalla muestre el botón.
+ * Permiso que exporta cada listado (paridad con `act_exportar_*` de SISRES, sembrado solo en ADMIN por la 172). El botón
+ * y la acción del servidor leen este mapa y cada listado sigue exigiendo poder verlo (RLS). `null` = aún sin exportación:
+ * al construirla, crea su permiso en `scripts/permisos/interfaz-172.json`.
  */
-export const ROLES_EXPORTAR = {
-  clientes: ["ADMIN"],
-  proveedores: ["ADMIN"],
-  aerolineas: ["ADMIN"],
-  aeropuertos: ["ADMIN"],
-  vehiculos: ["ADMIN"],
-  usuarios: ["ADMIN"],
-  "mis-tickets": ["ADMIN"],
-  tickets: ["ADMIN"],
-  valoraciones: ["ADMIN"],
-  captaciones: ["ADMIN"],
-  bitacora: ["ADMIN"],
-} as const satisfies Record<string, readonly UserRole[]>;
+export const PERMISO_EXPORTAR = {
+  clientes: "clientes.especial.exportar_clientes",
+  proveedores: "pacientes.especial.exportar_prestadores",
+  aerolineas: "captacion.especial.exportar_aerolineas",
+  aeropuertos: "captacion.especial.exportar_aeropuertos",
+  vehiculos: "vehiculos.especial.exportar_vehiculos",
+  usuarios: null,
+  "mis-tickets": null,
+  tickets: null,
+  valoraciones: null,
+  captaciones: null,
+  bitacora: null,
+} as const satisfies Record<string, string | null>;
 
-export type Listado = keyof typeof ROLES_EXPORTAR;
+export type Listado = keyof typeof PERMISO_EXPORTAR;
 
 /** Módulo con el que cada exportación queda en la bitácora. */
 export const ENTIDAD_DE_LISTADO: Record<Listado, string> = {
@@ -39,8 +38,9 @@ export const ENTIDAD_DE_LISTADO: Record<Listado, string> = {
   bitacora: "bitacora",
 };
 
-export function puedeExportar(rol: string | null | undefined, listado: Listado): boolean {
-  return (ROLES_EXPORTAR[listado] as readonly string[]).includes(rol ?? "");
+export function puedeExportar(permisos: readonly string[], listado: Listado): boolean {
+  const codigo: string | null = PERMISO_EXPORTAR[listado];
+  return codigo !== null && permisos.includes(codigo);
 }
 
 /**
@@ -107,19 +107,20 @@ export type ResultadoExportacion =
   | { listado: Listado; archivo: string; matriz: Matriz; filas: number; truncado: boolean };
 
 export interface DependenciasExportacion {
-  rol: string | null | undefined;
+  /** Permisos de quien exporta (`mis_permisos()`), nunca un parámetro del cliente. */
+  permisos: readonly string[];
   /** Deja la fila EXPORTAR en la bitácora: solo el conteo, nunca el contenido ni lo que se buscó. */
   auditar: (listado: Listado, detalle: string) => Promise<void>;
 }
 
-/** Comprueba el rol, lee, aplica el tope, arma la hoja y deja constancia. `leer` solo se llama si el rol puede. */
+/** Comprueba el permiso, lee, aplica el tope, arma la hoja y deja constancia. `leer` solo se llama si tiene el permiso. */
 export async function exportarCon<F>(
   deps: DependenciasExportacion,
   listado: Listado,
   columnas: readonly ColumnaExport<F>[],
   leer: () => Promise<Lectura<F>>
 ): Promise<ResultadoExportacion> {
-  if (!puedeExportar(deps.rol, listado)) return { error: "Sin permisos" };
+  if (!puedeExportar(deps.permisos, listado)) return { error: "Sin permisos" };
   let lectura: Lectura<F>;
   try {
     lectura = await leer();

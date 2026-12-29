@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { requirePermiso } from "@/app/api/actions/auth";
+import { getMisPermisos, requirePermiso } from "@/app/api/actions/auth";
 import { Button } from "@/components/ui/button";
 import { getCaptaciones, getCatalogosCaptacion } from "@/app/api/actions/captacion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ListaCaptaciones } from "@/components/captacion/lista-captaciones";
-import { ROLES_CAPTACION_LISTA, puedeAdministrarCaptacion } from "@/lib/captacion";
 
 export const metadata = { title: "Captación" };
 
@@ -43,7 +42,7 @@ export default async function CaptacionPage(props: Props) {
             captaciones={captaciones}
             aeropuertos={catalogos.aeropuertosAtencion}
             filtros={searchParams}
-            esAdmin={puedeAdministrarCaptacion(profile.role_codigo)}
+            esAdmin={(await getMisPermisos()).includes("captacion.gestionar")}
           />
         </CardContent>
       </Card>

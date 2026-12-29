@@ -228,5 +228,100 @@
         ]
       }
     ]
+  },
+  {
+    "codigo": "clientes.especial.exportar_clientes",
+    "modulo": "clientes",
+    "accion": "especial",
+    "tipo": "accion",
+    "descripcion": "Exportar a Excel el listado de clientes",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/lib/exportar-listado.ts",
+        "funcion": "PERMISO_EXPORTAR.clientes",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "pacientes.especial.exportar_prestadores",
+    "modulo": "pacientes",
+    "accion": "especial",
+    "tipo": "accion",
+    "descripcion": "Exportar a Excel el directorio de prestadores",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/lib/exportar-listado.ts",
+        "funcion": "PERMISO_EXPORTAR.proveedores",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "captacion.especial.exportar_aerolineas",
+    "modulo": "captacion",
+    "accion": "especial",
+    "tipo": "accion",
+    "descripcion": "Exportar a Excel el listado de aerolíneas",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/lib/exportar-listado.ts",
+        "funcion": "PERMISO_EXPORTAR.aerolineas",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "captacion.especial.exportar_aeropuertos",
+    "modulo": "captacion",
+    "accion": "especial",
+    "tipo": "accion",
+    "descripcion": "Exportar a Excel el listado de aeropuertos",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/lib/exportar-listado.ts",
+        "funcion": "PERMISO_EXPORTAR.aeropuertos",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.especial.exportar_vehiculos",
+    "modulo": "vehiculos",
+    "accion": "especial",
+    "tipo": "accion",
+    "descripcion": "Exportar a Excel el listado de vehículos",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/lib/exportar-listado.ts",
+        "funcion": "PERMISO_EXPORTAR.vehiculos",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
   }
 ]

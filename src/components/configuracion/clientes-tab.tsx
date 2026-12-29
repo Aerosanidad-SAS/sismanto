@@ -58,7 +58,7 @@ interface ClientesTabProps {
   clientes: ClienteRow[];
   /** Desactivar clientes es solo de ADMIN (en SISRES el Regulador no puede; ver clientes-reglas.ts). */
   puedeEliminar: boolean;
-  /** Muestra «Exportar Excel» (ROLES_EXPORTAR; la acción lo vuelve a comprobar). */
+  /** Muestra «Exportar Excel» (PERMISO_EXPORTAR; la acción lo vuelve a comprobar). */
   puedeExportar?: boolean;
 }
 

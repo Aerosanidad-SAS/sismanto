@@ -7,7 +7,7 @@ import { renderToBuffer, type DocumentProps } from "@react-pdf/renderer";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import { auditar } from "@/lib/auditoria";
 import { CaptacionPdf, type CaptacionPdfDatos } from "@/lib/pdf/captacion";
 import { aTimestamptzColombia } from "@/lib/hora-colombia";
@@ -20,8 +20,6 @@ import {
   diaColombia,
   esCampoConfigurable,
   filaSispro,
-  puedeAdministrarCaptacion,
-  puedeUsarCaptacion,
   validarProcedimientos,
   type CaptacionParaSispro,
   type CatalogosSispro,
@@ -81,7 +79,7 @@ async function leerTodo<T>(pagina: (desde: number, hasta: number) => PromiseLike
 
 async function usuario() {
   const profile = await getProfile();
-  return profile && puedeUsarCaptacion(profile.role_codigo) ? profile : null;
+  return profile && (await getMisPermisos()).includes("captacion.acceso") ? profile : null;
 }
 
 /** Campos opcionales que un ADMIN marcó como obligatorios (migración 086). Cualquier rol de captación puede leerlos. */
@@ -94,7 +92,7 @@ export async function getCamposObligatorios(): Promise<string[]> {
 /** Guarda cuáles campos opcionales son obligatorios. Solo ADMIN. `campos` es la lista COMPLETA de los obligatorios. */
 export async function guardarCamposObligatorios(campos: string[]) {
   const profile = await getProfile();
-  if (!profile || !puedeAdministrarCaptacion(profile.role_codigo)) return { error: "Solo un Administrador puede configurar la captación" };
+  if (!profile || !(await getMisPermisos()).includes("captacion.gestionar")) return { error: "Solo un Administrador puede configurar la captación" };
   const lista = z.array(z.string().max(40)).max(100).safeParse(campos);
   if (!lista.success) return { error: "Datos inválidos" };
   const desconocidos = lista.data.filter((c) => !esCampoConfigurable(c));
@@ -335,7 +333,7 @@ export async function actualizarCaptacion(id: number, datos: z.input<typeof capt
   const idOk = z.number().int().positive().safeParse(id);
   const profile = await getProfile();
   if (!idOk.success) return { error: "Registro inválido" };
-  if (!profile || !puedeAdministrarCaptacion(profile.role_codigo)) return { error: "Solo un Administrador puede editar captaciones" };
+  if (!profile || !(await getMisPermisos()).includes("captacion.gestionar")) return { error: "Solo un Administrador puede editar captaciones" };
   const parsed = captacionSchema.safeParse(datos);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
   const faltantes = camposObligatoriosFaltantes(parsed.data as Record<string, unknown>, await getCamposObligatorios());
@@ -373,7 +371,7 @@ export async function eliminarCaptacion(id: number) {
   const idOk = z.number().int().positive().safeParse(id);
   const profile = await getProfile();
   if (!idOk.success) return { error: "Registro inválido" };
-  if (!profile || !puedeAdministrarCaptacion(profile.role_codigo)) return { error: "Solo un Administrador puede eliminar captaciones" };
+  if (!profile || !(await getMisPermisos()).includes("captacion.gestionar")) return { error: "Solo un Administrador puede eliminar captaciones" };
 
   const { data, error } = await createClient()
     .from("captaciones_aeroportuarias")

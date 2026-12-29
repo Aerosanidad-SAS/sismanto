@@ -2,20 +2,17 @@
 // El celular NO se pide en pantalla: sale del maestro de pacientes por el documento del registro. Sin plantilla aprobada
 // o sin credenciales no se simula ningún envío: se explica el motivo.
 // Puro (sin Next ni base de datos): la acción `whatsapp-aeroportuaria.ts` le entrega las lecturas y el envío.
-import { puedeUsarCaptacion } from "@/lib/captacion";
 import { sanitizarTelefono, type WaSendResult } from "@/lib/notifications/whatsapp";
-
-/** En Valoraciones, los roles que pueden editarlas. VISTA ve la lista pero es de solo lectura: no le escribe al paciente. */
-export const ROLES_WHATSAPP_VALORACION: readonly string[] = ["ADMIN", "MEDICO", "ANALISTA"];
 
 const MODULOS = {
   valoracion: {
     clavePlantilla: "wa_plantilla_valoracion",
-    puedeEnviar: (rol: string) => ROLES_WHATSAPP_VALORACION.includes(rol),
+    // Quienes registran valoraciones. VISTA ve la lista pero es de solo lectura: no le escribe al paciente.
+    permiso: "pacientes.crear.medical_assessments",
   },
   captacion: {
     clavePlantilla: "wa_plantilla_captacion",
-    puedeEnviar: (rol: string) => puedeUsarCaptacion(rol),
+    permiso: "captacion.acceso",
   },
 } as const;
 
@@ -29,8 +26,8 @@ export function claveDePlantilla(modulo: ModuloWhatsapp): string {
   return MODULOS[modulo].clavePlantilla;
 }
 
-export function puedeEnviarWhatsapp(rol: string | null | undefined, modulo: ModuloWhatsapp): boolean {
-  return !!rol && MODULOS[modulo].puedeEnviar(rol);
+export function puedeEnviarWhatsapp(permisos: readonly string[], modulo: ModuloWhatsapp): boolean {
+  return permisos.includes(MODULOS[modulo].permiso);
 }
 
 /** Solo los últimos 4 dígitos, para la bitácora y el registro de notificaciones. */
@@ -84,7 +81,8 @@ export interface RegistroOrigen {
 }
 
 export interface DependenciasEnvio {
-  rol: string | null | undefined;
+  /** Permisos de quien envía (`mis_permisos()`). */
+  permisos: readonly string[];
   /** Plantilla aprobada del módulo, o null si no está configurada. */
   plantilla: (clave: string) => Promise<{ nombre: string; idioma: string } | null>;
   whatsappConfigurado: () => boolean;
@@ -108,7 +106,7 @@ const no = (mensaje: string): ResultadoEnvio => ({ ok: false, mensaje });
 
 export async function enviarWhatsappDeRegistro(deps: DependenciasEnvio, modulo: unknown, id: number): Promise<ResultadoEnvio> {
   if (!esModuloWhatsapp(modulo) || !Number.isInteger(id) || id <= 0) return no("Solicitud inválida");
-  if (!puedeEnviarWhatsapp(deps.rol, modulo)) return no("Sin permisos");
+  if (!puedeEnviarWhatsapp(deps.permisos, modulo)) return no("Sin permisos");
 
   // La configuración se revisa antes de leer datos del paciente.
   const plantilla = await deps.plantilla(claveDePlantilla(modulo));

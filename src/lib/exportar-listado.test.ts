@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import {
   EXPORT_LISTADO_MAX_CARACTERES,
   EXPORT_LISTADO_MAX_FILAS,
-  ROLES_EXPORTAR,
+  PERMISO_EXPORTAR,
   armarMatriz,
   exportarCon,
   leerPorLotes,
@@ -22,18 +22,13 @@ const COLUMNAS: ColumnaExport<Fila>[] = [
   { titulo: "Cantidad", valor: (f) => f.cantidad },
 ];
 
-describe("ROLES_EXPORTAR", () => {
-  it("solo ADMIN exporta", () => {
-    for (const [listado, roles] of Object.entries(ROLES_EXPORTAR)) assert.deepEqual([...roles], ["ADMIN"], listado);
-  });
-
-  it("niega a los demás roles y a quien no tiene perfil", () => {
-    const listados = Object.keys(ROLES_EXPORTAR) as Listado[];
-    for (const listado of listados) {
-      assert.equal(puedeExportar("ADMIN", listado), true);
-      for (const rol of ["ANALISTA", "COORDINACION", "REGULACION", "MEDICO", "VISTA", "OVEM", "TECNICO", "", undefined, null]) {
-        assert.equal(puedeExportar(rol, listado), false, `${rol} ${listado}`);
-      }
+describe("PERMISO_EXPORTAR", () => {
+  it("exporta solo quien tiene el permiso del listado; un listado sin exportación no se abre a nadie", () => {
+    for (const listado of Object.keys(PERMISO_EXPORTAR) as Listado[]) {
+      const codigo = PERMISO_EXPORTAR[listado];
+      assert.equal(puedeExportar(codigo ? [codigo] : [], listado), codigo !== null, listado);
+      assert.equal(puedeExportar(["clientes.ver"], listado), false, listado);
+      assert.equal(puedeExportar([], listado), false, listado);
     }
   });
 });
@@ -93,7 +88,8 @@ describe("leerPorLotes", () => {
 describe("exportarCon", () => {
   function deps(rol: string | undefined) {
     const auditado: string[] = [];
-    return { auditado, d: { rol, auditar: async (_listado: Listado, detalle: string) => void auditado.push(detalle) } };
+    const permisos = rol === "ADMIN" ? Object.values(PERMISO_EXPORTAR).filter((c): c is NonNullable<typeof c> => c !== null) : [];
+    return { auditado, d: { permisos, auditar: async (_listado: Listado, detalle: string) => void auditado.push(detalle) } };
   }
 
   it("devuelve «Sin permisos» a otro rol sin leer ni auditar", async () => {
@@ -131,7 +127,7 @@ describe("exportarCon", () => {
   it("corta también por tamaño: la respuesta no puede pasar el límite de la plataforma", async () => {
     const { d, auditado } = deps("ADMIN");
     const filas = Array.from({ length: 500 }, () => ({ nombre: "x".repeat(10_000), cantidad: 1 }));
-    const r = await exportarCon(d, "valoraciones", COLUMNAS, async () => ({ filas, truncado: false }));
+    const r = await exportarCon(d, "clientes", COLUMNAS, async () => ({ filas, truncado: false }));
     assert.ok("matriz" in r);
     assert.equal(r.truncado, true);
     assert.ok(r.filas > 0 && r.filas < 500);

@@ -2,7 +2,6 @@ import { requirePermiso } from "@/app/api/actions/auth";
 import { getCatalogosCaptacion, getDatosInformeCaptacion } from "@/app/api/actions/captacion";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { InformesCaptacion } from "@/components/captacion/informes-captacion";
-import { ROLES_CAPTACION_LISTA } from "@/lib/captacion";
 import { esDia, hoyBogota, primerDiaDelMes } from "@/lib/fechas";
 import {
   calcularInformeAcm,

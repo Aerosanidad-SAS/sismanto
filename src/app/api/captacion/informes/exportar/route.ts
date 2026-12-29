@@ -1,9 +1,9 @@
 import * as XLSX from "xlsx";
 import { NextResponse } from "next/server";
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import { getDatosInformeCaptacion, getFilasSisproMes } from "@/app/api/actions/captacion";
 import { auditar } from "@/lib/auditoria";
-import { COLUMNAS_SISPRO, puedeUsarCaptacion } from "@/lib/captacion";
+import { COLUMNAS_SISPRO } from "@/lib/captacion";
 import { formatoDia } from "@/lib/fechas";
 import {
   EXPORT_INFORMES_MAX_FILAS,
@@ -33,7 +33,7 @@ function agregarHoja(libro: XLSX.WorkBook, nombre: string, hoja: Hoja, anchoPrim
 
 export async function GET(request: Request) {
   const perfil = await getProfile();
-  if (!perfil || !puedeUsarCaptacion(perfil.role_codigo)) return error("Sin permisos", 403);
+  if (!perfil || !(await getMisPermisos()).includes("captacion.acceso")) return error("Sin permisos", 403);
 
   const p = new URL(request.url).searchParams;
   const desde = p.get("desde");

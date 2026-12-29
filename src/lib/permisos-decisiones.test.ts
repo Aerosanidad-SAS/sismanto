@@ -27,3 +27,21 @@ test("valoraciones: eliminan ADMIN y ANALISTA; envían certificado quienes las r
 test("servicios: solo ADMIN, Regulación y Analista registran servicios nuevos (migración 160)", () => {
   assert.deepEqual(roles("servicios.crear.medical_services_centro"), ["ADMIN", "ANALISTA", "REGULACION"]);
 });
+
+test("clientes y prestadores: escriben ADMIN, ANALISTA y REGULACION; desactivar clientes solo ADMIN (CLI-04/05/06)", () => {
+  assert.deepEqual(roles("clientes.crear"), ["ADMIN", "ANALISTA", "REGULACION"]);
+  assert.deepEqual(roles("clientes.eliminar"), ["ADMIN"]);
+  assert.deepEqual(roles("pacientes.editar.medical_providers"), ["ADMIN", "ANALISTA", "REGULACION"]);
+});
+
+test("captación: la usan los roles de captación; editar y eliminar solo ADMIN; aerolíneas ADMIN y ANALISTA", () => {
+  assert.deepEqual(roles("captacion.acceso"), ["ADMIN", "ANALISTA", "AUXILIAR_ENFERMERIA", "COORDINACION", "MEDICO", "REGULACION"]);
+  assert.deepEqual(roles("captacion.gestionar"), ["ADMIN"]);
+  assert.deepEqual(roles("captacion.gestionar.airlines"), ["ADMIN", "ANALISTA"]);
+});
+
+test("soporte: gestionan los de es_gestor_tickets() (065); catálogos y borrar tickets solo ADMIN", () => {
+  assert.deepEqual(roles("soporte.gestionar_tickets"), ["ADMIN", "ANALISTA", "COORDINACION", "TECNICO"]);
+  assert.deepEqual(roles("soporte.configurar_catalogos"), ["ADMIN"]);
+  assert.deepEqual(roles("soporte.eliminar"), ["ADMIN"]);
+});

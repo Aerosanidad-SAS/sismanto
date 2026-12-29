@@ -1,8 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getProfile, requirePermiso } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile, requirePermiso } from "@/app/api/actions/auth";
 import { getAerolineas } from "@/app/api/actions/aerolineas";
 import { AerolineasTabla } from "@/components/aeropuertos/aerolineas-tabla";
-import { ROLES_ADMIN_AEROLINEAS } from "@/lib/aeropuertos";
 import { puedeExportar } from "@/lib/exportar-listado";
 import { BotonExportarExcel } from "@/components/comun/boton-exportar-excel";
 import { exportarAerolineas } from "@/app/api/actions/exportar-listados";
@@ -12,7 +11,8 @@ export const metadata = { title: "Aerolíneas" };
 export default async function AerolineasPage() {
   await requirePermiso("captacion.pantalla.aerolineas");
   const [profile, aerolineas] = await Promise.all([getProfile(), getAerolineas()]);
-  const puedeAdministrar = ROLES_ADMIN_AEROLINEAS.includes(profile?.role_codigo ?? "");
+  const permisos = await getMisPermisos();
+  const puedeAdministrar = permisos.includes("captacion.gestionar.airlines");
 
   return (
     <div className="space-y-8">
@@ -26,7 +26,7 @@ export default async function AerolineasPage() {
           <CardDescription>Solo Administración y Analista pueden crear, editar o desactivar</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {puedeExportar(profile?.role_codigo, "aerolineas") && <BotonExportarExcel exportar={exportarAerolineas} />}
+          {puedeExportar(permisos, "aerolineas") && <BotonExportarExcel exportar={exportarAerolineas} />}
           <AerolineasTabla aerolineas={aerolineas} puedeAdministrar={puedeAdministrar} />
         </CardContent>
       </Card>
