@@ -4,6 +4,13 @@ CREATE TABLE auth.users (id uuid PRIMARY KEY);
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('test.uid', true), '')::uuid $$;
 DO $$ BEGIN CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role; EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 CREATE FUNCTION get_user_role(p_user_id uuid DEFAULT auth.uid()) RETURNS text LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('test.role', true), '') $$;
+-- tiene_permiso (170/172) con la siembra de hoy de los dos permisos de la 159.
+CREATE FUNCTION tiene_permiso(p_codigo text) RETURNS boolean LANGUAGE sql STABLE AS $$
+  SELECT CASE p_codigo
+    WHEN 'vehiculos.gestionar.circulacion' THEN get_user_role() = 'ADMIN'
+    WHEN 'vehiculos.ver.circulacion' THEN get_user_role() IN ('ADMIN', 'ANALISTA', 'GERENCIAL', 'MANTENIMIENTO', 'REGULACION', 'COORDINACION')
+    ELSE false END
+$$;
 CREATE TYPE vehicle_status AS ENUM ('OPERATIVO','FUERA_DE_SERVICIO');
 CREATE TABLE vehicles (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), placa text NOT NULL, estado_actual vehicle_status NOT NULL DEFAULT 'OPERATIVO', km_actual int, updated_at timestamptz DEFAULT now());
 CREATE TABLE daily_checks (id serial PRIMARY KEY, user_id uuid, vehicle_id uuid NOT NULL REFERENCES vehicles(id), fecha date NOT NULL);
