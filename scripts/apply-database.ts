@@ -192,6 +192,7 @@ const MIGRATIONS: { name: string; file: string }[] = [
   { name: "167_goujana_paciente.sql", file: "scripts/migrations/167_goujana_paciente.sql" },
   { name: "168_audit_log_consultar.sql", file: "scripts/migrations/168_audit_log_consultar.sql" },
   { name: "169_user_expedicion_cedula.sql", file: "scripts/migrations/169_user_expedicion_cedula.sql" },
+  { name: "170_permisos_por_rol.sql",                file: "scripts/migrations/170_permisos_por_rol.sql" },
 ];
 
 // ─── Env loading ──────────────────────────────────────────────────────────────
