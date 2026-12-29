@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import { auditar } from "@/lib/auditoria";
 import { z } from "zod";
 import { errorKmCumplimiento } from "@/lib/plan-sin-registro";
@@ -91,7 +91,7 @@ export async function registrarCumplimiento(input: LogPlanItemInput) {
 
   const profile = await getProfile();
   if (!profile) return { error: "No autenticado" };
-  if (!["ADMIN", "MANTENIMIENTO"].includes(profile.role_codigo))
+  if (!(await getMisPermisos()).includes("mantenimiento.crear.cumplimiento_plan"))
     return { error: "Sin permisos" };
 
   const supabase = createAdminClient();
@@ -129,7 +129,7 @@ export async function ligarPreventivo(input: { vehicle_id: string; plan_item_id:
     .safeParse(input);
   if (!ids.success) return { error: "Datos inválidos" };
   const profile = await getProfile();
-  if (!profile || !["ADMIN", "MANTENIMIENTO"].includes(profile.role_codigo)) return { error: "Sin permisos" };
+  if (!profile || !(await getMisPermisos()).includes("mantenimiento.crear.cumplimiento_plan")) return { error: "Sin permisos" };
 
   const { data: registro } = await (createAdminClient() as any)
     .from("maintenance_records")

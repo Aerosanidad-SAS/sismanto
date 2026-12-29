@@ -120,7 +120,7 @@ export default async function MantenimientosPage(
   }
 ) {
   const searchParams = await props.searchParams;
-  const perfil = await requirePermiso("mantenimiento.pantalla.mantenimientos");
+  await requirePermiso("mantenimiento.pantalla.mantenimientos");
   const p = Number(searchParams.mPagina);
   const pagina = Number.isInteger(p) && p > 0 ? p : 1;
   const [{ filas: mantenimientos, total, error: errorLista, fueraDeRango }, categories] = await Promise.all([
@@ -212,7 +212,7 @@ export default async function MantenimientosPage(
             key={enlacePagina(pagina)}
             mantenimientos={mantenimientos as any}
             categories={categories}
-            esAdmin={perfil.role_codigo === "ADMIN"}
+            esAdmin={(await getMisPermisos()).includes("mantenimiento.gestionar.aprobacion")}
           />
           {paginas > 1 && (
             <nav aria-label="Páginas de mantenimientos" className="mt-4 flex items-center gap-3 text-sm">

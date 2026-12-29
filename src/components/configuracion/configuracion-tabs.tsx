@@ -74,7 +74,7 @@ export function ConfiguracionTabs({
       </TabsContent>
 
       <TabsContent value="proveedores">
-        <ProveedoresTab proveedores={proveedores} categorias={categoriasProveedor} esAdmin={esAdmin} />
+        <ProveedoresTab proveedores={proveedores} categorias={categoriasProveedor} esAdmin={permisos.includes("mantenimiento.gestionar.categorias_proveedor")} />
       </TabsContent>
 
       <TabsContent value="servicios">
