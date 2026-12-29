@@ -71,3 +71,17 @@ export function inicioDeTurno(instante: string, preoperacionales: string[]): { i
   for (let i = 0; i < orden.length; i++) if (Date.parse(orden[i]) <= t) idx = i;
   return idx < 0 ? null : { inicio: orden[idx], siguiente: orden[idx + 1] ?? null };
 }
+
+/**
+ * Ubicaciones de vehículos fuera de circulación (FDC): se ocultan, salvo que les quede saldo; esas salen marcadas para
+ * que alguien traslade los insumos y registre el conteo en cero.
+ */
+export function filtrarRetiradas<T extends { id: number; vehicle_id?: string | null }>(
+  ubicaciones: T[],
+  fdc: ReadonlySet<string>,
+  conSaldo: ReadonlySet<number>,
+): (T & { retirada: boolean })[] {
+  return ubicaciones
+    .map((u) => ({ ...u, retirada: !!u.vehicle_id && fdc.has(u.vehicle_id) }))
+    .filter((u) => !u.retirada || conSaldo.has(u.id));
+}

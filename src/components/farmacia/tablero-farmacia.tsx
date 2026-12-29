@@ -20,7 +20,7 @@ export function TableroFarmacia({ filas }: { filas: FilaTablero[] }) {
   if (filas.length === 0) {
     return <EmptyState icon={PackageCheck} title="Sin ubicaciones de inventario" description="Todavía no hay ambulancias ni servicios con lista de farmacia." />;
   }
-  const sinContar = filas.filter((f) => !f.contadoHoy).length;
+  const sinContar = filas.filter((f) => !f.contadoHoy && !f.retirada).length;
   const alCierre = filas.filter((f) => f.alCierreHoy).length;
   const sinCierreInventario = filas.filter((f) => f.cierreSinInventario).length;
   const conFaltantes = filas.filter((f) => f.faltantes > 0).length;
@@ -65,7 +65,11 @@ export function TableroFarmacia({ filas }: { filas: FilaTablero[] }) {
                 <div className="text-xs text-muted-foreground">{TIPO[f.tipo] ?? f.tipo}</div>
               </TableCell>
               <TableCell>
-                {!f.contadoHoy ? (
+                {f.retirada ? (
+                  <div className="text-xs text-muted-foreground">
+                    <StatusBadge tone="warning">Fuera de circulación</StatusBadge> Traslada sus insumos y registra el conteo en cero.
+                  </div>
+                ) : !f.contadoHoy ? (
                   <StatusBadge tone="warning">Sin contar</StatusBadge>
                 ) : f.alCierreHoy ? (
                   <StatusBadge tone="warning">Al cierre{f.quienContoHoy ? ` · ${f.quienContoHoy}` : ""}</StatusBadge>

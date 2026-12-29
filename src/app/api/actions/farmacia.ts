@@ -5,10 +5,11 @@ import { z } from "zod";
 import { auditar } from "@/lib/auditoria";
 import { crearAvisos } from "@/lib/avisos-push";
 import { inventarioDeCierres } from "@/lib/cierres-inventario";
-import { faltantesDeConteo, textoAvisoFaltantes, type ItemContado } from "@/lib/farmacia";
+import { faltantesDeConteo, filtrarRetiradas, textoAvisoFaltantes, type ItemContado } from "@/lib/farmacia";
 import { hoyBogota } from "@/lib/fechas";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { idsFueraDeCirculacion } from "@/lib/vehiculos-circulacion";
 import { requirePermiso } from "./auth";
 
 // Tipado laxo a propósito: el cliente de Supabase colapsa a `never` en este repo (ver CLAUDE.md).
@@ -24,6 +25,26 @@ export interface UbicacionConteo {
   lista: string | null;
   /** Hora del último conteo de hoy en esta ubicación (de cualquiera), ISO; null si nadie ha contado hoy. */
   contadaHoyAt: string | null;
+  /** Vehículo fuera de circulación al que le quedan insumos. */
+  retirada?: boolean;
+}
+
+/**
+ * Aplica filtrarRetiradas. Con la clave de servicio: FARMACIA no lee vehículos por RLS. Si alguna lectura falla no
+ * oculta nada de lo dudoso: es peor perder de vista un inventario que mostrar de más.
+ */
+async function sinRetiradasVacias<T extends { id: number; vehicle_id?: string | null }>(ubicaciones: T[]) {
+  const admin = createAdminClient() as any;
+  const { ids: fdc, error } = await idsFueraDeCirculacion(admin);
+  if (error) console.error("[farmacia] vehículos fuera de circulación:", error);
+  const retiradas = ubicaciones.filter((u) => u.vehicle_id && fdc.has(u.vehicle_id)).map((u) => u.id);
+  let conSaldo = new Set<number>();
+  if (retiradas.length) {
+    const { data, error: errSaldo } = await admin.from("farmacia_saldos").select("ubicacion_id").in("ubicacion_id", retiradas).gt("saldo", 0);
+    if (errSaldo) console.error("[farmacia] saldos:", errSaldo.message);
+    conSaldo = new Set(errSaldo ? retiradas : ((data ?? []) as Fila[]).map((f) => f.ubicacion_id as number));
+  }
+  return filtrarRetiradas(ubicaciones, fdc, conSaldo);
 }
 
 /**
@@ -35,7 +56,7 @@ export async function getMisUbicaciones(): Promise<UbicacionConteo[]> {
   const supabase = createClient() as any;
   const hoy = hoyBogota();
 
-  let query = supabase.from("farmacia_ubicaciones").select("id, tipo, nombre, lista").eq("activo", true).order("nombre");
+  let query = supabase.from("farmacia_ubicaciones").select("id, tipo, nombre, lista, vehicle_id").eq("activo", true).order("nombre");
   // Por rol a propósito: repite farmacia_puede_contar() de la base, que decide por rol; si cambia allá, cambia acá.
   if (profile.role_codigo !== "ADMIN" && profile.role_codigo !== "FARMACIA") {
     const [{ data: asign }, { data: resp }] = await Promise.all([
@@ -61,7 +82,7 @@ export async function getMisUbicaciones(): Promise<UbicacionConteo[]> {
     console.error("[farmacia] ubicaciones:", error.message);
     return [];
   }
-  const lista = (ubicaciones ?? []) as Fila[];
+  const lista = await sinRetiradasVacias((ubicaciones ?? []) as (Fila & { id: number })[]);
   if (lista.length === 0) return [];
 
   // Quién contó hoy: la tripulación no ve conteos ajenos por RLS, así que se consulta con la clave de servicio,
@@ -75,7 +96,7 @@ export async function getMisUbicaciones(): Promise<UbicacionConteo[]> {
   const contadas = new Map<number, string>();
   for (const c of (hoyConteos ?? []) as Fila[]) if (!contadas.has(c.ubicacion_id)) contadas.set(c.ubicacion_id, c.created_at);
 
-  return lista.map((u) => ({ id: u.id, tipo: u.tipo, nombre: u.nombre, lista: u.lista, contadaHoyAt: contadas.get(u.id) ?? null }));
+  return lista.map((u) => ({ id: u.id, tipo: u.tipo, nombre: u.nombre, lista: u.lista, retirada: u.retirada, contadaHoyAt: contadas.get(u.id) ?? null }));
 }
 
 export interface ItemDeLista {
@@ -181,6 +202,7 @@ export async function registrarConteo(data: z.input<typeof conteoSchema>) {
 
 export interface FilaTablero {
   ubicacion_id: number;
+  retirada: boolean;
   tipo: string;
   nombre: string;
   ultimoConteoAt: string | null;
@@ -214,6 +236,7 @@ export async function getTableroFarmacia(): Promise<FilaTablero[]> {
       .order("created_at", { ascending: false }),
   ]);
 
+  const visibles = await sinRetiradasVacias((ubicaciones ?? []) as (Fila & { id: number })[]);
   const ultimo = new Map<number, Fila>();
   for (const c of (conteos ?? []) as Fila[]) if (!ultimo.has(c.ubicacion_id)) ultimo.set(c.ubicacion_id, c);
   const ids = Array.from(ultimo.values()).map((c) => c.id);
@@ -230,17 +253,18 @@ export async function getTableroFarmacia(): Promise<FilaTablero[]> {
     ? await (createAdminClient() as any).from("user_profiles").select("user_id, nombre_completo").in("user_id", contadoresHoy)
     : { data: [] };
   const nombres = new Map(((perfiles ?? []) as Fila[]).map((p) => [p.user_id, p.nombre_completo as string]));
-  const sinInventario = await cierresSinInventario(((ubicaciones ?? []) as Fila[]).map((u) => u.vehicle_id).filter(Boolean), hoy);
+  const sinInventario = await cierresSinInventario(visibles.map((u) => u.vehicle_id).filter(Boolean) as string[], hoy);
   const porConteo = new Map<number, Fila[]>();
   for (const it of (items ?? []) as Fila[]) porConteo.set(it.conteo_id, [...(porConteo.get(it.conteo_id) ?? []), it]);
 
-  return ((ubicaciones ?? []) as Fila[]).map((u) => {
+  return visibles.map((u: Fila) => {
     const c = ultimo.get(u.id);
     const filas = c ? porConteo.get(c.id) ?? [] : [];
     const props = (f: Fila) => ((f.farmacia_items?.farmacia_item_propiedades ?? []) as Fila[]).map((p) => p.propiedad);
     const difs = filas.filter((f) => f.esperado !== null && f.cantidad !== f.esperado);
     return {
       ubicacion_id: u.id,
+      retirada: u.retirada,
       tipo: u.tipo,
       nombre: u.nombre,
       ultimoConteoAt: c?.created_at ?? null,
