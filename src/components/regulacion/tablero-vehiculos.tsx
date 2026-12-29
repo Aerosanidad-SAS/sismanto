@@ -342,11 +342,14 @@ function Tarjeta({ f }: { f: FilaTablero }) {
             </StatusBadge>
           )}
           {retraso !== null && <StatusBadge tone="danger">+{formatearDuracion(retraso)}</StatusBadge>}
+          {f.cierreTurno === "NO_CERRADO" && <StatusBadge tone="danger">Turno no cerrado: falta inventario</StatusBadge>}
+          {f.cierreTurno === "CERRADO" && <StatusBadge tone="neutral">Turno cerrado</StatusBadge>}
         </div>
       </div>
 
       <Franja f={f} />
-      <Tripulacion conductores={f.conductores} />
+      {/* Con los dos cierres la tripulación ya entregó: no se muestra como activa. */}
+      {f.cierreTurno !== "CERRADO" && <Tripulacion conductores={f.conductores} />}
 
       <div className="flex-1 space-y-3 px-4 py-3">
         <ServicioActual fila={f} />
