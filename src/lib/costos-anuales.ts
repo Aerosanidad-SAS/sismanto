@@ -45,7 +45,7 @@ export const costoAnualSchema = z
     valor: z.number({ error: "El valor debe ser un número" }).min(0, "El valor no puede ser negativo").max(1e10, "Valor demasiado alto"),
     fechaPago: dia.optional().or(z.literal("").transform(() => undefined)),
     proveedor: textoOpcional(150),
-    // Proveedor de la lista (migración 171): Seguros para SOAT y póliza, RTM para la revisión.
+    // Proveedor de la lista (migración 174): Seguros para SOAT y póliza, RTM para la revisión.
     supplierId: z.number().int().positive().nullable().optional(),
     numeroDocumento: textoOpcional(80),
     notas: textoOpcional(500),

@@ -126,7 +126,7 @@ interface EquiposTablaProps {
   puedeEditar: boolean;
   /** Listas de chequeo por tipo de equipo (migración 097); vacío = el mantenimiento se registra sin checklist. */
   checklists?: CatalogoChecklists;
-  /** Proveedores de la categoría Biomédica (migración 171). */
+  /** Proveedores de la categoría Biomédica (migración 174). */
   proveedores?: ProveedorOpcion[];
 }
 

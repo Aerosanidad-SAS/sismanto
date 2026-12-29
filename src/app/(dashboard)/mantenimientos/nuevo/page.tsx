@@ -17,7 +17,7 @@ async function getFormData() {
         .eq("activo", true)
         .order("grupo_padre")
         .order("nombre"),
-      // Solo talleres: la categoría «Mantenimiento vehículos» (migración 171).
+      // Solo talleres: la categoría «Mantenimiento vehículos» (migración 174).
       (supabase as any)
         .from("suppliers")
         .select("*, supplier_categories!inner(codigo)")

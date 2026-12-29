@@ -1,6 +1,6 @@
--- Proveedores escritos como texto que la migración 171 NO emparejó con el catálogo (solo lectura).
+-- Proveedores escritos como texto que la migración 174 NO emparejó con el catálogo (solo lectura).
 -- Para que Daniel decida: crear el proveedor que falta, unificar duplicados o corregir el texto. Después, volver a
--- correr la 171 (es idempotente) empareja lo que ya sea inequívoco.
+-- correr la 174 (es idempotente) empareja lo que ya sea inequívoco.
 --
 -- Uso (solo lectura): psql "$DATABASE_URL" -f scripts/proveedores-sin-emparejar.sql
 -- motivo: «Sin proveedor con ese nombre» o «Coincide con N proveedores» (duplicados en el catálogo).

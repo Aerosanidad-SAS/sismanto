@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import type { SupplierFormData } from "@/lib/validations";
 import { supplierSchema } from "@/lib/validations";
 import { z } from "zod";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import type { CategoriaProveedor, CodigoCategoria } from "@/lib/categorias-proveedor";
 
 /** Id de la categoría: la elegida o, si no viene, la del código (p. ej. el alta rápida desde un mantenimiento). */
@@ -108,7 +108,7 @@ export async function eliminarProveedor(id: number) {
   return { success: true };
 }
 
-// ── Categorías (migración 171): ADMIN las crea, renombra y desactiva; no se borran ─────────────────────────────
+// ── Categorías (migración 174): ADMIN las crea, renombra y desactiva; no se borran ─────────────────────────────
 
 export async function getCategoriasProveedor(): Promise<CategoriaProveedor[]> {
   const { data } = await (createClient() as any)
@@ -129,7 +129,7 @@ function mensajeCategoria(error: { code?: string; message: string }) {
 }
 
 export async function guardarCategoriaProveedor(id: number | null, input: { nombre: string; activo?: boolean }) {
-  await requireRole(["ADMIN"]);
+  await requirePermiso("mantenimiento.gestionar.categorias_proveedor");
   const p = categoriaSchema.safeParse(input);
   if (!p.success) return { error: p.error.issues[0]?.message ?? "Datos inválidos" };
   if (id !== null && !z.number().int().positive().safeParse(id).success) return { error: "ID inválido" };

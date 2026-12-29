@@ -25,7 +25,7 @@ interface Props {
   jobs:       InvoiceJob[];
   vehicles:   { id: string; placa: string }[];
   categories: { id: number; nombre: string; grupo_padre: string | null }[];
-  /** Talleres (categoría Mantenimiento vehículos, migración 171). */
+  /** Talleres (categoría Mantenimiento vehículos, migración 174). */
   proveedores?: ProveedorOpcion[];
 }
 

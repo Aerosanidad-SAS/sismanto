@@ -10,7 +10,7 @@ export interface ProveedorOpcion {
 }
 
 /**
- * Proveedor elegido del catálogo (migración 171) en vez de texto libre. Devuelve el id y el nombre: el nombre se sigue
+ * Proveedor elegido del catálogo (migración 174) en vez de texto libre. Devuelve el id y el nombre: el nombre se sigue
  * guardando en la columna de texto de siempre para que listados e informes viejos no cambien.
  */
 export function ProveedorDeLista({

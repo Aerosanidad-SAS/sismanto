@@ -1,4 +1,4 @@
-// Categorías de proveedores (migración 171). Los códigos de las sembradas no cambian: la app filtra por ellos aunque
+// Categorías de proveedores (migración 174). Los códigos de las sembradas no cambian: la app filtra por ellos aunque
 // ADMIN renombre la categoría.
 
 export const CODIGOS_CATEGORIA = [

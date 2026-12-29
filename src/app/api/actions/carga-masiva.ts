@@ -464,7 +464,7 @@ export async function importarProveedores(filas: FilaProveedor[]): Promise<Resul
   const resultado: ResultadoCarga = { exitosos: 0, errores: [], omitidos: [] };
 
   const { data: suppliers } = await supabase.from("suppliers").select("id, nombre, nit");
-  // Categoría obligatoria (migración 171): por nombre o código, sin importar mayúsculas ni tildes.
+  // Categoría obligatoria (migración 174): por nombre o código, sin importar mayúsculas ni tildes.
   const { data: categorias } = await (supabase as any).from("supplier_categories").select("id, codigo, nombre, activo, orden");
 
   const byNit = new Map<string, boolean>();

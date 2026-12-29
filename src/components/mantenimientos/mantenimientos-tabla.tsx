@@ -345,7 +345,7 @@ export function MantenimientosTabla({
 }: {
   mantenimientos: MantenimientoRow[];
   categories: Category[];
-  /** Solo ADMIN aprueba o rechaza (migración 173). */
+  /** Solo ADMIN aprueba o rechaza (migración 175). */
   esAdmin?: boolean;
 }) {
   const [rows, setRows] = useState<MantenimientoRow[]>(initial);

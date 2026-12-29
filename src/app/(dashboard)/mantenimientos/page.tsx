@@ -88,7 +88,7 @@ async function fetchMantenimientos(searchParams: {
     if (categoriaIds) q = q.in("categoria_id", categoriaIds);
     // «Sin soporte»: correctivos registrados con la regla de Airplan (migración 139) que no tienen archivo.
     if (searchParams.mSoporte === "sin") q = q.eq("requiere_soporte", true).is("soporte_path", null);
-    // Aprobación (migración 173) y «sin factura»: ni número, ni factura procesada, ni soporte.
+    // Aprobación (migración 175) y «sin factura»: ni número, ni factura procesada, ni soporte.
     const estado = searchParams.mEstado?.trim();
     if (estado === "PENDIENTE" || estado === "APROBADO" || estado === "RECHAZADO") q = (q as any).eq("estado_aprobacion", estado);
     if (searchParams.mSinFac === "1") q = q.is("numero_factura", null).is("invoice_job_id", null).is("soporte_path", null);

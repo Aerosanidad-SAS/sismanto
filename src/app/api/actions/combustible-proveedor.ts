@@ -71,7 +71,7 @@ export async function cargarCombustibleProveedor(
   hoja: unknown[][],
   archivo: string,
   confirmar: boolean,
-  /** Proveedor de combustible de la lista (migración 171); se guarda en el lote. */
+  /** Proveedor de combustible de la lista (migración 174); se guarda en el lote. */
   supplierId: number | null = null
 ): Promise<ReporteCombustible | { error: string }> {
   const profile = await requirePermiso("combustible.crear.combustible_proveedor");

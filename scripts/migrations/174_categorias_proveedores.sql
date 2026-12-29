@@ -37,19 +37,30 @@ ON CONFLICT (codigo) DO NOTHING;
 
 ALTER TABLE supplier_categories ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON supplier_categories FROM anon;
+
+-- Permiso nuevo (catálogo de la 170/172): se siembra en ADMIN, el único rol que hoy lo cumple.
+INSERT INTO permisos (codigo, modulo, accion, descripcion, datos_pacientes, orden, tipo) VALUES
+  ('mantenimiento.gestionar.categorias_proveedor', 'mantenimiento', 'gestionar', 'Crear y editar las categorías de proveedores', false, 1300, 'accion')
+ON CONFLICT (codigo) DO UPDATE SET descripcion = EXCLUDED.descripcion, tipo = EXCLUDED.tipo;
+INSERT INTO rol_permisos (role_id, permiso_codigo)
+SELECT r.id, v.codigo FROM (VALUES
+  ('mantenimiento.gestionar.categorias_proveedor', 'ADMIN')
+) AS v(codigo, rol) JOIN roles r ON r.codigo = v.rol
+ON CONFLICT DO NOTHING;
+
 REVOKE DELETE ON supplier_categories FROM authenticated;
 
--- Leen los mismos roles que leen proveedores (select_suppliers); solo ADMIN crea y edita. Sin DELETE: se desactiva.
+-- Leen quienes leen proveedores (mantenimiento.ver.suppliers); crea y edita quien tenga categorias_proveedor (hoy ADMIN). Sin DELETE: se desactiva.
 DROP POLICY IF EXISTS supplier_categories_select ON supplier_categories;
 CREATE POLICY supplier_categories_select ON supplier_categories FOR SELECT TO authenticated
-  USING ((SELECT get_user_role())::text IN ('ADMIN', 'ANALISTA', 'GERENCIAL', 'MANTENIMIENTO'));
+  USING ((SELECT tiene_permiso('mantenimiento.ver.suppliers')));
 DROP POLICY IF EXISTS supplier_categories_insert ON supplier_categories;
 CREATE POLICY supplier_categories_insert ON supplier_categories FOR INSERT TO authenticated
-  WITH CHECK ((SELECT get_user_role())::text = 'ADMIN');
+  WITH CHECK ((SELECT tiene_permiso('mantenimiento.gestionar.categorias_proveedor')));
 DROP POLICY IF EXISTS supplier_categories_update ON supplier_categories;
 CREATE POLICY supplier_categories_update ON supplier_categories FOR UPDATE TO authenticated
-  USING ((SELECT get_user_role())::text = 'ADMIN')
-  WITH CHECK ((SELECT get_user_role())::text = 'ADMIN');
+  USING ((SELECT tiene_permiso('mantenimiento.gestionar.categorias_proveedor')))
+  WITH CHECK ((SELECT tiene_permiso('mantenimiento.gestionar.categorias_proveedor')));
 
 DO $$
 BEGIN

@@ -32,7 +32,7 @@ export interface AprobarFacturaData {
   tipo: "PREVENTIVO" | "CORRECTIVO";
   descripcionTrabajo: string;
   proveedor: string;
-  /** Proveedor de la lista (migración 171); el nombre sigue en `proveedor`. */
+  /** Proveedor de la lista (migración 174); el nombre sigue en `proveedor`. */
   supplierId?: number | null;
   valor: number;
   numeroFactura?: string;

@@ -84,7 +84,7 @@ function InvoicePreviewForm({
   const [fecha, setFecha] = useState(ext.fecha || hoyBogota());
   const [tipo, setTipo] = useState<"PREVENTIVO" | "CORRECTIVO">(ext.tipo || "CORRECTIVO");
   const [descripcion, setDescripcion] = useState(ext.descripcion_trabajo || "");
-  // Propone el taller si el nombre leído coincide con uno solo de la lista (migración 171).
+  // Propone el taller si el nombre leído coincide con uno solo de la lista (migración 174).
   const propuesto = emparejarProveedor(ext.proveedor, proveedores);
   const [proveedor, setProveedor] = useState(propuesto?.nombre ?? ext.proveedor ?? "");
   const [supplierId, setSupplierId] = useState<number | null>(propuesto?.id ?? null);

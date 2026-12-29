@@ -73,7 +73,7 @@ export async function crearMantenimiento(formData: MaintenanceFormData) {
       };
     }
 
-    // 2. Registro + cumplimiento de los trabajos del plan marcados, en una sola transacción (migración 173).
+    // 2. Registro + cumplimiento de los trabajos del plan marcados, en una sola transacción (migración 175).
     const fecha = diaEnBogota(payload.fecha);
     const { data: idManto, error } = await (supabase as any).rpc("registrar_mantenimiento", {
       p_record: {
@@ -237,13 +237,11 @@ export async function getNovedadesAbiertasPorVehiculo(vehicleId: string) {
   return data || [];
 }
 
-// ── Plan preventivo en el registro (migración 173) ─────────────────────────────────────────────────────────────
-
-const ROLES_REGISTRAN = ["ADMIN", "ANALISTA", "MANTENIMIENTO"] as const;
+// ── Plan preventivo en el registro (migración 175) ─────────────────────────────────────────────────────────────
 
 /** Trabajos del plan del vehículo con su estado, para las casillas del registro. Vacío si no tiene plan. */
 export async function getTrabajosPlan(vehicleId: string): Promise<TrabajoRegistro[]> {
-  await requireRole([...ROLES_REGISTRAN]);
+  await requirePermiso("mantenimiento.crear.mantenimiento");
   if (!z.string().guid().safeParse(vehicleId).success) return [];
   const [items, alertas] = await Promise.all([getPlanItems(vehicleId), getAlertsForVehicle(vehicleId)]);
   return trabajosParaRegistro(items, alertas);
@@ -255,7 +253,7 @@ const idMantoSchema = z.number().int().positive();
 export async function getCumplimientoRegistro(
   idManto: number
 ): Promise<{ trabajos: TrabajoRegistro[]; marcados: number[] } | { error: string }> {
-  await requireRole([...ROLES_REGISTRAN]);
+  await requirePermiso("mantenimiento.crear.mantenimiento");
   if (!idMantoSchema.safeParse(idManto).success) return { error: "ID inválido" };
   const supabase = createClient() as any;
   const [{ data: registro }, { data: logs }] = await Promise.all([
@@ -272,7 +270,7 @@ export async function getCumplimientoRegistro(
 
 /** Corrige qué trabajos del plan cubrió un registro: agrega o quita cumplimientos (RPC, en una transacción). */
 export async function corregirCumplimiento(idManto: number, planItemIds: number[]): Promise<{ error: string | null }> {
-  await requireRole([...ROLES_REGISTRAN]);
+  await requirePermiso("mantenimiento.crear.mantenimiento");
   const ok = z.object({ id: idMantoSchema, ids: z.array(z.number().int().positive()).max(50) }).safeParse({ id: idManto, ids: planItemIds });
   if (!ok.success) return { error: "Datos inválidos" };
   const supabase = createClient() as any;
@@ -285,11 +283,11 @@ export async function corregirCumplimiento(idManto: number, planItemIds: number[
 }
 
 /**
- * Aprobar o rechazar un registro (solo ADMIN; el trigger de la 173 también lo exige). Aprobar suma el costo;
+ * Aprobar o rechazar un registro (solo ADMIN; el trigger de la 175 también lo exige). Aprobar suma el costo;
  * rechazar lo saca de costos y borra el cumplimiento del plan que había hecho.
  */
 export async function aprobarMantenimiento(idManto: number, aprobar: boolean, motivo = ""): Promise<{ error: string | null }> {
-  await requireRole(["ADMIN"]);
+  await requirePermiso("mantenimiento.gestionar.aprobacion");
   if (!idMantoSchema.safeParse(idManto).success) return { error: "ID inválido" };
   if (!aprobar) {
     const sinMotivo = errorMotivoRechazo(motivo);

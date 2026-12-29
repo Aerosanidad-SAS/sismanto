@@ -45,7 +45,7 @@ interface Props {
   filas: CostoAnualFila[];
   puedeEditar: boolean;
   puedeEliminar: boolean;
-  /** Proveedores de Seguros y RTM (migración 171). */
+  /** Proveedores de Seguros y RTM (migración 174). */
   proveedores?: (ProveedorOpcion & { categoria: string })[];
 }
 

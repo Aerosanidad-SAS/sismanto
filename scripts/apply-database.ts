@@ -194,6 +194,8 @@ const MIGRATIONS: { name: string; file: string }[] = [
   { name: "169_user_expedicion_cedula.sql", file: "scripts/migrations/169_user_expedicion_cedula.sql" },
   { name: "170_permisos_por_rol.sql",                file: "scripts/migrations/170_permisos_por_rol.sql" },
   { name: "172_permisos_servidor_y_menu.sql",       file: "scripts/migrations/172_permisos_servidor_y_menu.sql" },
+  { name: "174_categorias_proveedores.sql",         file: "scripts/migrations/174_categorias_proveedores.sql" },
+  { name: "175_registro_cumple_plan.sql",           file: "scripts/migrations/175_registro_cumple_plan.sql" },
 ];
 
 // ─── Env loading ──────────────────────────────────────────────────────────────

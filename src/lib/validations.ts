@@ -36,7 +36,7 @@ export const maintenanceSchema = z.object({
   incidentId: z.number().int().optional(),
   // Ruta del soporte ya subido (ver `subirSoporteMantenimiento`); la acción comprueba que sea del propio usuario.
   soportePath: z.string().max(200).optional(),
-  // Trabajos del plan preventivo que cubrió (migración 173): quedan cumplidos con el registro.
+  // Trabajos del plan preventivo que cubrió (migración 175): quedan cumplidos con el registro.
   planItemIds: z.array(z.number().int().positive()).max(50).optional(),
 });
 
@@ -152,7 +152,7 @@ export const supplierSchema = z.object({
   servicio:  z.string().min(3, 'Servicio requerido (mínimo 3 caracteres)'),
   direccion: z.string().min(5, 'Dirección requerida (mínimo 5 caracteres)'),
   contacto:  z.string().optional(),
-  // Categoría (migración 171). Obligatoria: si no llega, la acción la toma del código que le pase quien llama.
+  // Categoría (migración 174). Obligatoria: si no llega, la acción la toma del código que le pase quien llama.
   categoriaId: z.number().int().positive('Elige la categoría').optional(),
 });
 
@@ -943,7 +943,7 @@ export const biomedicalEquipmentSchema = z.object({
   temperatura: optStr,
   fecha_compra: optStr,
   proveedor_nombre: optStr,
-  // Proveedor de la lista, categoría Biomédica (migración 171); el nombre sigue en proveedor_nombre.
+  // Proveedor de la lista, categoría Biomédica (migración 174); el nombre sigue en proveedor_nombre.
   supplier_id: z.number().int().positive().nullable().optional(),
   proveedor_contacto: optStr,
   operador: optStr,

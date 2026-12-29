@@ -1,4 +1,4 @@
-// Registro de mantenimiento que cumple el plan preventivo (migración 173): qué trabajos ofrecer, cuándo exigir km y
+// Registro de mantenimiento que cumple el plan preventivo (migración 175): qué trabajos ofrecer, cuándo exigir km y
 // cómo se ve la aprobación. Lógica pura: la usan el formulario, el historial y sus pruebas.
 import { restante, urgencia, porDias, type Urgencia } from "@/lib/proximos-mantenimientos";
 import type { MaintenanceAlert, MaintenancePlanItem } from "@/types";

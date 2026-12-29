@@ -15,6 +15,17 @@
 -- ============================================================
 
 -- ─── 1. Estado de aprobación ────────────────────────────────────────────────────────────────────────────────────
+-- Permiso nuevo (catálogo de la 170/172): se siembra en ADMIN, el único rol que hoy lo cumple.
+INSERT INTO permisos (codigo, modulo, accion, descripcion, datos_pacientes, orden, tipo) VALUES
+  ('mantenimiento.gestionar.aprobacion', 'mantenimiento', 'gestionar', 'Aprobar o rechazar mantenimientos registrados', false, 1301, 'accion')
+ON CONFLICT (codigo) DO UPDATE SET descripcion = EXCLUDED.descripcion, tipo = EXCLUDED.tipo;
+INSERT INTO rol_permisos (role_id, permiso_codigo)
+SELECT r.id, v.codigo FROM (VALUES
+  ('mantenimiento.gestionar.aprobacion', 'ADMIN')
+) AS v(codigo, rol) JOIN roles r ON r.codigo = v.rol
+ON CONFLICT DO NOTHING;
+
+
 ALTER TABLE maintenance_records
   ADD COLUMN IF NOT EXISTS estado_aprobacion TEXT,
   ADD COLUMN IF NOT EXISTS aprobado_por UUID REFERENCES auth.users(id) ON DELETE SET NULL,
@@ -49,7 +60,7 @@ SET search_path = public, pg_temp
 AS $$
 DECLARE
   v_uid UUID := auth.uid();
-  v_admin BOOLEAN := (SELECT get_user_role()) = 'ADMIN';
+  v_admin BOOLEAN := COALESCE((SELECT tiene_permiso('mantenimiento.gestionar.aprobacion')), false);
 BEGIN
   IF v_uid IS NULL THEN
     RETURN NEW;
@@ -175,7 +186,7 @@ DECLARE
   v_ids INT[];
   v_id INTEGER;
 BEGIN
-  IF COALESCE((SELECT get_user_role())::text, '') NOT IN ('ADMIN', 'ANALISTA', 'MANTENIMIENTO') THEN
+  IF NOT COALESCE((SELECT tiene_permiso('mantenimiento.crear.mantenimiento')), false) THEN
     RAISE EXCEPTION 'Sin permisos para registrar mantenimientos' USING ERRCODE = '42501';
   END IF;
   r := jsonb_populate_record(NULL::maintenance_records, p_record);
@@ -218,7 +229,7 @@ DECLARE
   v_ids INT[];
   v_n INTEGER;
 BEGIN
-  IF COALESCE((SELECT get_user_role())::text, '') NOT IN ('ADMIN', 'ANALISTA', 'MANTENIMIENTO') THEN
+  IF NOT COALESCE((SELECT tiene_permiso('mantenimiento.crear.mantenimiento')), false) THEN
     RAISE EXCEPTION 'Sin permisos para corregir el cumplimiento del plan' USING ERRCODE = '42501';
   END IF;
   SELECT * INTO r FROM maintenance_records WHERE id_manto = p_id_manto FOR UPDATE;
