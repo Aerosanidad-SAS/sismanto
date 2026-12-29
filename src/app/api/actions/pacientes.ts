@@ -8,9 +8,9 @@ import { patientSchema, patientSchemaEdicion } from "@/lib/validations";
 import { getCamposObligatoriosModulo } from "@/app/api/actions/campos-obligatorios";
 import { camposFaltantes, mensajeFaltantes, obligatoriosPaciente } from "@/lib/campos-obligatorios";
 import { z } from "zod";
-import { getProfile, requirePermiso } from "@/app/api/actions/auth";
-import { cedulaPacienteValida, CEDULA_PACIENTE_MIN, puedeDesactivarPaciente, puedeEscribirPaciente } from "@/lib/pacientes-reglas";
-import { EXPORT_PACIENTES_MAX_FILAS, ROLES_EXPORTAR_PACIENTES, type PacienteExport } from "@/lib/pacientes-export";
+import { getMisPermisos, getProfile, requirePermiso } from "@/app/api/actions/auth";
+import { cedulaPacienteValida, CEDULA_PACIENTE_MIN } from "@/lib/pacientes-reglas";
+import { EXPORT_PACIENTES_MAX_FILAS, type PacienteExport } from "@/lib/pacientes-export";
 import {
   COLUMNAS_BUSQUEDA_PACIENTES,
   COLUMNAS_TYPEAHEAD_PACIENTES,
@@ -119,7 +119,7 @@ export async function buscarPacientesTypeahead(busqueda: string): Promise<Pacien
 
 export async function crearPaciente(formData: PatientFormData) {
   const perfil = await getProfile();
-  if (!puedeEscribirPaciente(perfil?.role_codigo)) return { error: "Sin permisos para registrar pacientes" };
+  if (!perfil || !(await getMisPermisos()).includes("pacientes.crear.patients")) return { error: "Sin permisos para registrar pacientes" };
   const parsed = patientSchema.safeParse(formData);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
   // Regla de SISRES (insertarPacientes.php). Solo al registrar: editar un paciente histórico con documento corto no debe fallar.
@@ -163,7 +163,7 @@ export async function crearPaciente(formData: PatientFormData) {
 
 export async function actualizarPaciente(id: number, formData: PatientFormData) {
   const perfil = await getProfile();
-  if (!puedeEscribirPaciente(perfil?.role_codigo)) return { error: "Sin permisos para editar pacientes" };
+  if (!perfil || !(await getMisPermisos()).includes("pacientes.crear.patients")) return { error: "Sin permisos para editar pacientes" };
   const idParsed = z.number().int().positive().safeParse(id);
   if (!idParsed.success) return { error: "ID inválido" };
 
@@ -195,7 +195,7 @@ export async function eliminarPaciente(id: number) {
   const idParsed = z.number().int().positive().safeParse(id);
   if (!idParsed.success) return { error: "ID inválido" };
   const profile = await getProfile();
-  if (!puedeDesactivarPaciente(profile?.role_codigo)) {
+  if (!profile || !(await getMisPermisos()).includes("pacientes.eliminar")) {
     return { error: "Sin permiso: solo un administrador puede desactivar pacientes" };
   }
 

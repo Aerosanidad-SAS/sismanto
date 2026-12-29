@@ -26,6 +26,9 @@ mantenimiento, resolver no aptos), registrar mantenimiento y crear proveedor, «
 anuales, lecturas de km. Servicios: editar desde la lista, resumen operativo, armar tripulación, crear servicio,
 configuración de opciones y de estancados, aviso de fin de día, seguimiento y aviso al paciente (todos con los mismos
 roles de antes; nuevos en `interfaz-172.json` donde no había equivalente).
+Regulación (sala de control, entregas de turno, asignaciones, programación), pacientes (editar, exportar, desactivar,
+campos obligatorios) y valoraciones (editar, eliminar, enviar certificado): mismos roles. Las decisiones que antes
+cuidaban pruebas de listas de roles ahora las cuida `src/lib/permisos-decisiones.test.ts` sobre la siembra.
 
 Por rol a propósito: la vista «Mis servicios» de la tripulación, el enlace del aviso de fin de día (Coordinación va a
 Servicios, el resto a Regulación) y las reglas de etapas de `servicios-medicos.ts`, que dependen de quién es la

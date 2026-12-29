@@ -1,15 +1,13 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { buscarValoraciones, getResumenValoraciones } from "@/app/api/actions/valoraciones";
-import { getProfile, requirePermiso } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile, requirePermiso } from "@/app/api/actions/auth";
 import { getAerolineas } from "@/app/api/actions/aerolineas";
 import { ValoracionesTabla } from "@/components/pacientes/valoraciones-tabla";
 import { ValoracionesPaginacion } from "@/components/pacientes/valoraciones-paginacion";
-import { ROLES_ELIMINAR_VALORACION, leerBusquedaValoraciones } from "@/lib/valoraciones-lista";
+import { leerBusquedaValoraciones } from "@/lib/valoraciones-lista";
 import { formatNumber } from "@/lib/utils";
 
 export const metadata = { title: "Valoraciones" };
-
-const ROLES_EDICION = ["ADMIN", "MEDICO", "ANALISTA"];
 
 export default async function ValoracionesPage(
   props: {
@@ -25,8 +23,9 @@ export default async function ValoracionesPage(
     getResumenValoraciones(),
     getAerolineas(true),
   ]);
-  const puedeEditar = ROLES_EDICION.includes(profile?.role_codigo ?? "");
-  const puedeEliminar = ROLES_ELIMINAR_VALORACION.includes(profile?.role_codigo ?? "");
+  const permisos = await getMisPermisos();
+  const puedeEditar = permisos.includes("pacientes.crear.medical_assessments");
+  const puedeEliminar = permisos.includes("pacientes.eliminar.medical_assessments");
 
   return (
     <div className="space-y-8">

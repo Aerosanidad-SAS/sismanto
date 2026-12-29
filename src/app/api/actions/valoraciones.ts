@@ -5,10 +5,9 @@ import { aTimestamptzColombia } from "@/lib/hora-colombia";
 import { revalidatePath } from "next/cache";
 import type { AssessmentFormData } from "@/lib/validations";
 import { assessmentSchema } from "@/lib/validations";
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import { auditar } from "@/lib/auditoria";
 import {
-  ROLES_ELIMINAR_VALORACION,
   COLUMNAS_BUSQUEDA_VALORACIONES,
   VALORACIONES_POR_PAGINA,
   palabrasBusquedaValoraciones,
@@ -21,7 +20,6 @@ import { CertificadoValoracionPdf, type CertificadoValoracionDatos } from "@/lib
 import { z } from "zod";
 import { emailConfigurado, enviarCorreo } from "@/lib/notifications/email";
 import {
-  ROLES_ENVIAR_CERTIFICADO,
   armarCorreoCertificado,
   asuntoCertificado,
   nombreAdjuntoCertificado,
@@ -140,7 +138,7 @@ export async function eliminarValoracion(id: number) {
   if (!idParsed.success) return { error: "ID inválido" };
 
   const profile = await getProfile();
-  if (!ROLES_ELIMINAR_VALORACION.includes(profile?.role_codigo ?? "")) {
+  if (!profile || !(await getMisPermisos()).includes("pacientes.eliminar.medical_assessments")) {
     return { error: "No tienes permiso para eliminar valoraciones" };
   }
 
@@ -208,7 +206,7 @@ async function armarCertificadoPdf(id: number) {
  */
 export async function enviarCertificadoValoracion(id: number) {
   const profile = await getProfile();
-  if (!ROLES_ENVIAR_CERTIFICADO.includes(profile?.role_codigo ?? "")) return { error: "No tienes permiso para enviar certificados" };
+  if (!profile || !(await getMisPermisos()).includes("pacientes.crear.envio_certificado")) return { error: "No tienes permiso para enviar certificados" };
 
   const armado = await armarCertificadoPdf(id);
   if ("error" in armado) return { error: armado.error };

@@ -21,7 +21,7 @@ import { auditar } from "@/lib/auditoria";
 import { programarPushTripulacion } from "@/lib/avisos-push";
 import { hoyBogota, sumarDias } from "@/lib/fechas";
 import { tipoImagenPorContenido } from "@/lib/imagen-contenido";
-import { CAMPOS_PACIENTE_EN_SERVICIO, celdasPacienteEnServicio, exportaDatosPaciente, type PacienteExport } from "@/lib/pacientes-export";
+import { CAMPOS_PACIENTE_EN_SERVICIO, celdasPacienteEnServicio, type PacienteExport } from "@/lib/pacientes-export";
 import { tieneNoAptoPendiente } from "@/app/api/actions/solicitudes-no-apto";
 import { detalleConAtribucion } from "@/lib/atribucion-admin";
 import { mensajeFaltantesParaFinalizar, type FechasServicio } from "@/lib/servicios-finalizar";
@@ -449,7 +449,7 @@ export async function exportarServicios(filtros: FiltrosServicios) {
   const supabase = createClient();
   const filas: Record<string, unknown>[] = [];
   // Datos del paciente solo para quien ya puede exportar pacientes: a los demás roles no se les vuelca la tabla por aquí.
-  const conPaciente = exportaDatosPaciente(profile.role_codigo);
+  const conPaciente = (await getMisPermisos()).includes("pacientes.ver.pacientes");
   const LOTE = 1000; // PostgREST devuelve máximo 1000 filas por consulta
   for (let desde = 0; desde < EXPORT_MAX_FILAS; desde += LOTE) {
     const query = supabase

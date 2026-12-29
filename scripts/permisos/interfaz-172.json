@@ -205,5 +205,28 @@
         ]
       }
     ]
+  },
+  {
+    "codigo": "pacientes.crear.envio_certificado",
+    "modulo": "pacientes",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Enviar por correo el certificado de una valoración",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "MEDICO"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/valoraciones.ts",
+        "funcion": "enviarCertificadoValoracion",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "MEDICO"
+        ]
+      }
+    ]
   }
 ]

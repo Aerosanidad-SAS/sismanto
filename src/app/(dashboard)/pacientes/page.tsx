@@ -3,19 +3,15 @@ import { redirect } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { buscarPacientes, getEpsCatalog, getResumenPacientes } from "@/app/api/actions/pacientes";
 import { formatNumber } from "@/lib/utils";
-import { requirePermiso } from "@/app/api/actions/auth";
+import { getMisPermisos, requirePermiso } from "@/app/api/actions/auth";
 import { PacientesTabla } from "@/components/pacientes/pacientes-tabla";
 import { getCamposObligatoriosModulo } from "@/app/api/actions/campos-obligatorios";
 import { ExportarPacientes } from "@/components/pacientes/exportar-pacientes";
 import { PacientesPaginacion } from "@/components/pacientes/pacientes-paginacion";
-import { ROLES_EXPORTAR_PACIENTES } from "@/lib/pacientes-export";
 import { leerBusquedaPacientes, pacientesAQuery } from "@/lib/pacientes-lista";
 import { ciudadRegistroDePerfil, ubicacionPacientePorCiudadRegistro } from "@/lib/servicios-lista";
-import { puedeDesactivarPaciente } from "@/lib/pacientes-reglas";
 
 export const metadata = { title: "Pacientes" };
-
-const ROLES_EDICION = ["ADMIN", "REGULACION", "MEDICO", "AUXILIAR_ENFERMERIA", "ANALISTA"];
 
 export default async function PacientesPage(
   props: {
@@ -33,8 +29,9 @@ export default async function PacientesPage(
     getCamposObligatoriosModulo("pacientes"),
   ]);
   if (fueraDeRango) redirect(`/pacientes${pacientesAQuery(q)}`);
-  const puedeEditar = ROLES_EDICION.includes(profile?.role_codigo ?? "");
-  const puedeExportar = (ROLES_EXPORTAR_PACIENTES as readonly string[]).includes(profile?.role_codigo ?? "");
+  const permisos = await getMisPermisos();
+  const puedeEditar = permisos.includes("pacientes.crear.patients");
+  const puedeExportar = permisos.includes("pacientes.ver.pacientes");
 
   return (
     <div className="space-y-8">
@@ -42,7 +39,7 @@ export default async function PacientesPage(
         <h1 className="text-3xl">Pacientes</h1>
         <p className="mt-2 text-muted-foreground">
           Registro maestro de pacientes para servicios médicos y valoraciones.
-          {profile?.role_codigo === "ADMIN" && (
+          {permisos.includes("configuracion.pantalla.admin_campos_obligatorios") && (
             <>
               {" "}
               <Link href="/admin/campos-obligatorios?modulo=pacientes" className="underline">
@@ -97,7 +94,7 @@ export default async function PacientesPage(
           <PacientesTabla
             pacientes={pacientes}
             puedeEditar={puedeEditar}
-            puedeDesactivar={puedeDesactivarPaciente(profile?.role_codigo)}
+            puedeDesactivar={permisos.includes("pacientes.eliminar")}
             epsOptions={epsOptions}
             busqueda={q}
             obligatorios={obligatorios}

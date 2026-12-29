@@ -1,42 +1,68 @@
-import { redirect } from "next/navigation";
+
 import {
   getFleetWithAssignments,
   getTableroRegulacion,
   getUsuariosPorRol,
 } from "@/app/api/actions/regulacion";
-import { getProfile } from "@/app/api/actions/auth";
+
+import { getMisPermisos, requirePermiso } from "@/app/api/actions/auth";
+
 import { RegulacionFleet } from "@/components/regulacion/regulacion-fleet";
+
 import { ServiciosDelDia, type ServicioDelDia } from "@/components/regulacion/servicios-del-dia";
+
 import { MantenimientoCard, VencimientosCard } from "@/components/regulacion/alertas-flota";
+
 import { BarraTablero } from "@/components/regulacion/barra-tablero";
+
 import { estadoParaAvisos } from "@/lib/avisos-sala";
+
 import Link from "next/link";
 import { Plus } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
+
 import { AvisosServicios } from "@/components/servicios/avisos-servicios";
+
 import { ProgramacionDiaria } from "@/components/regulacion/programacion-diaria";
+
 import { SolicitudesAsignacion } from "@/components/regulacion/solicitudes-asignacion";
+
 import { getSolicitudesAsignacionPendientes } from "@/app/api/actions/solicitudes-asignacion";
+
 import { SolicitudesNoApto } from "@/components/regulacion/solicitudes-no-apto";
+
 import { getSolicitudesNoAptoPendientes } from "@/app/api/actions/solicitudes-no-apto";
+
 import { getProgramacionDelDia } from "@/app/api/actions/programacion";
+
 import { TableroVehiculosCard } from "@/components/regulacion/tablero-vehiculos";
+
 import { getTableroVehiculos } from "@/app/api/actions/tablero-vehiculos";
+
 import { PreoperacionalHoyCard } from "@/components/regulacion/preoperacional-hoy";
+
 import { getPreoperacionalHoy } from "@/app/api/actions/preoperacional-pendiente";
+
 import { CierresTurnoHoyCard } from "@/components/regulacion/cierres-turno-hoy";
+
 import { getCierresDeTurnoHoy } from "@/app/api/actions/cierre-turno";
+
 import { HelpTrigger } from "@/components/ui/help-trigger";
+
 import { centroVisible, veSoloSuCentro } from "@/lib/auth-utils";
+
 import { ciudadDeCentro } from "@/lib/servicios-centro";
+
 import { FiltroCiudadUrl } from "@/components/servicios/filtro-ciudad";
+
 import { prefijoCiudad } from "@/lib/servicios-lista";
+
 import { EntregaTurnoCard } from "@/components/regulacion/entrega-turno";
+
 import { getEntregasTurno } from "@/app/api/actions/entrega-turno";
 
 export const metadata = { title: "Sala de control" };
-
-const ROLES_PERMITIDOS = ["ADMIN", "REGULACION", "ANALISTA"];
 
 // La sala de control lee ~15 consultas por carga y desde aquí se programan titulares y se traspasan servicios (acciones de servidor):
 // se sube el tope por defecto de la función (60 s es el máximo de Hobby).
@@ -49,10 +75,8 @@ export default async function RegulacionPage(
 ) {
   const searchParams = await props.searchParams;
   const pedida = Array.isArray(searchParams.ciudad) ? searchParams.ciudad[0] : searchParams.ciudad;
-  const profile = await getProfile();
-  if (!profile || !ROLES_PERMITIDOS.includes(profile.role_codigo)) {
-    redirect("/");
-  }
+  const profile = await requirePermiso("menu.regulacion");
+  const permisos = await getMisPermisos();
   // Con centro asignado (Regulación) la sala es de su ciudad y nada más: las consultas ya la recortan y el selector sobra.
   const centro = centroVisible(profile);
   const ciudadFija = centro ? ciudadDeCentro(centro.codigo) : null;
@@ -76,7 +100,7 @@ export default async function RegulacionPage(
   const tableroVehiculos = await getTableroVehiculos();
 
   // Entrega de turno: lo que se muestra a quien recibe son los programados de hoy y cualquiera con tripulación asignada.
-  const puedeEntregar = profile.role_codigo === "ADMIN" || profile.role_codigo === "REGULACION";
+  const puedeEntregar = permisos.includes("servicios.crear.entrega_turno");
   const entregas = puedeEntregar ? await getEntregasTurno() : null;
   const programados = new Map(tableroVehiculos.filas.map((f) => [f.vehicleId, f.conductores]));
   const flotaEntregada = (fleet as { id: string; placa: string; assignments: { driver?: { nombre_completo: string | null; email: string | null } }[] }[])
@@ -143,22 +167,22 @@ export default async function RegulacionPage(
         <EntregaTurnoCard
           entregas={entregas}
           userId={profile.user_id}
-          esRegulador={profile.role_codigo === "REGULACION"}
+          esRegulador={permisos.includes("servicios.editar.entregas_leidas")}
           flota={flotaEntregada}
         />
       )}
 
       <SolicitudesAsignacion
         solicitudes={solicitudesAsignacion}
-        puedeResolver={profile.role_codigo === "ADMIN" || profile.role_codigo === "REGULACION"}
+        puedeResolver={permisos.includes("ovem.editar.solicitud_asignacion")}
       />
 
-      <SolicitudesNoApto solicitudes={solicitudesNoApto} puedeResolver={profile.role_codigo === "ADMIN"} />
+      <SolicitudesNoApto solicitudes={solicitudesNoApto} puedeResolver={permisos.includes("ovem.editar.solicitud_no_apto")} />
 
       {/* Como en el diseño «Sala de control»: primero la flota (qué vehículo hace qué) y debajo los servicios del día. */}
       <TableroVehiculosCard
         tablero={tableroVehiculos}
-        puedeProgramar={profile.role_codigo === "ADMIN" || profile.role_codigo === "REGULACION"}
+        puedeProgramar={permisos.includes("servicios.editar.titulares")}
       />
 
       <ServiciosDelDia

@@ -1,0 +1,29 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+// Decisiones de Daniel que antes eran listas de roles en el código y ahora son permisos sembrados (170 y 172).
+// Si alguien cambia la siembra, esta prueba avisa; si Daniel cambia la decisión, se cambian aquí y en una migración.
+const otorgados = new Map<string, string[]>();
+for (const f of ["170_permisos_por_rol.sql", "172_permisos_servidor_y_menu.sql"]) {
+  for (const m of readFileSync(`scripts/migrations/${f}`, "utf8").matchAll(/^\s+\('([a-z_.0-9]+)', '([A-Z_]+)'\)/gm)) {
+    otorgados.set(m[1], [...(otorgados.get(m[1]) ?? []), m[2]]);
+  }
+}
+const roles = (codigo: string) => [...new Set(otorgados.get(codigo) ?? [])].sort();
+
+test("pacientes: escriben los de patients_insert/update; desactiva solo ADMIN; exportan ADMIN y COORDINACION", () => {
+  assert.deepEqual(roles("pacientes.crear.patients"), ["ADMIN", "ANALISTA", "AUXILIAR_ENFERMERIA", "MEDICO", "REGULACION"]);
+  assert.deepEqual(roles("pacientes.eliminar"), ["ADMIN"]); // En SISRES el Regulador no puede (PAC-10)
+  // Daniel, 2026-12-09: Regulación y Analista ya no exportan pacientes (tampoco en el Excel de servicios).
+  assert.deepEqual(roles("pacientes.ver.pacientes"), ["ADMIN", "COORDINACION"]);
+});
+
+test("valoraciones: eliminan ADMIN y ANALISTA; envían certificado quienes las registran", () => {
+  assert.deepEqual(roles("pacientes.eliminar.medical_assessments"), ["ADMIN", "ANALISTA"]);
+  assert.deepEqual(roles("pacientes.crear.envio_certificado"), ["ADMIN", "ANALISTA", "MEDICO"]);
+});
+
+test("servicios: solo ADMIN, Regulación y Analista registran servicios nuevos (migración 160)", () => {
+  assert.deepEqual(roles("servicios.crear.medical_services_centro"), ["ADMIN", "ANALISTA", "REGULACION"]);
+});
