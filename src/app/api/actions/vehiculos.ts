@@ -130,6 +130,7 @@ export async function crearVehiculo(formData: VehicleFormData) {
     centro_operativo: centro?.codigo || "OTRO",
     centro_operativo_id: fd.centro_operativo_id,
     tipo_plan: fd.tipo_plan ?? "KM",
+    tipo_vehiculo: fd.tipo_vehiculo ?? null,
     estado_actual: "OPERATIVO",
   }).select("id").single();
 
@@ -161,7 +162,8 @@ export async function actualizarVehiculo(id: string, formData: VehicleFormData, 
   const { data: actual } = await supabase.from("vehicles").select("placa").eq("id", idParsed.data).single();
   if (!actual) return { error: "Vehículo no encontrado" };
   const placaActual = (actual as { placa: string }).placa;
-  const cambio = revisarCambioPlaca(placaActual, fd.placa, (await getMisPermisos()).includes("vehiculos.editar.placa"), motivoPlaca);
+  const permisos = await getMisPermisos();
+  const cambio = revisarCambioPlaca(placaActual, fd.placa, permisos.includes("vehiculos.editar.placa"), motivoPlaca);
   if ("error" in cambio) return { error: cambio.error };
   if (cambio.cambia) {
     const { data: otro } = await supabase.from("vehicles").select("id").eq("placa", cambio.nueva).neq("id", idParsed.data).maybeSingle();
@@ -183,6 +185,8 @@ export async function actualizarVehiculo(id: string, formData: VehicleFormData, 
       modelo: fd.modelo || null,
       linea: fd.linea || null,
       tipo_combustible: fd.tipo_combustible || null,
+      // El tipo decide el preoperacional y la lista de farmacia: lo cambia quien ya lo puede cargar por hoja de vida.
+      ...(fd.tipo_vehiculo !== undefined && permisos.includes("vehiculos.crear.vehiculo") ? { tipo_vehiculo: fd.tipo_vehiculo } : {}),
       tipo_llantas: fd.tipo_llantas || null,
       tipo_bombillos: fd.tipo_bombillos || null,
       bombilleria_farolas: fd.bombilleria_farolas || null,
@@ -297,10 +301,12 @@ export async function actualizarInformacionGeneralVehiculo(formData: VehicleGene
     .select("codigo")
     .eq("id", fd.centro_operativo_id)
     .single();
+  const cambiaTipo = fd.tipo_vehiculo !== undefined && (await getMisPermisos()).includes("vehiculos.crear.vehiculo");
 
   const { error } = await supabase
     .from("vehicles")
     .update({
+      ...(cambiaTipo ? { tipo_vehiculo: fd.tipo_vehiculo } : {}),
       marca: fd.marca || null,
       modelo: fd.modelo || null,
       linea: fd.linea || null,

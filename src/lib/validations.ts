@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { TIPOS_VEHICULO } from '@/lib/hoja-de-vida';
 import { ciudadDelCatalogo } from '@/lib/colombia-geo';
 import { esDia } from '@/lib/fechas';
 import { HALLAZGOS_CRITICOS } from '@/lib/hallazgos-criticos';
@@ -96,6 +97,8 @@ export const vehicleSchema = z.object({
   costo_poliza_anual: z.coerce.number().nonnegative().optional().nullable(),
   centro_operativo_id: z.number().int().positive('Debe seleccionar un centro de operaciones'),
   tipo_plan: z.enum(['KM', 'TIEMPO', 'SIN_SEGUIMIENTO']).optional(),
+  // undefined = no tocar; null = sin tipo.
+  tipo_vehiculo: z.enum(TIPOS_VEHICULO).nullable().optional(),
 });
 
 export type VehicleFormData = z.infer<typeof vehicleSchema>;
@@ -114,6 +117,7 @@ export const vehicleGeneralSchema = z.object({
   costo_soat_anual: z.coerce.number().nonnegative().optional().nullable(),
   costo_tecnomecanica_anual: z.coerce.number().nonnegative().optional().nullable(),
   costo_poliza_anual: z.coerce.number().nonnegative().optional().nullable(),
+  tipo_vehiculo: z.enum(TIPOS_VEHICULO).nullable().optional(),
 });
 
 export type VehicleGeneralFormData = z.infer<typeof vehicleGeneralSchema>;

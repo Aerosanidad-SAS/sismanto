@@ -49,6 +49,7 @@ export interface Vehicle {
   combustible?: string | null;
   tipo_combustible?: string | null;
   tipo_plan?: "KM" | "TIEMPO" | "SIN_SEGUIMIENTO";
+  tipo_vehiculo?: string | null;
   tipo_bombillos?: string | null;
   bombilleria_farolas?: string | null;
   bombilleria_stops?: string | null;
