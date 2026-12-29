@@ -43,5 +43,30 @@
         ]
       }
     ]
+  },
+  {
+    "codigo": "novedades.crear.reporte_desde_novedades",
+    "modulo": "novedades",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Reportar una novedad desde la pantalla Novedades",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "MANTENIMIENTO",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/novedades/page.tsx",
+        "funcion": "NovedadesPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "MANTENIMIENTO",
+          "REGULACION"
+        ]
+      }
+    ]
   }
 ]

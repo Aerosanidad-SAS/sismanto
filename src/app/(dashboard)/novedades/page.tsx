@@ -1,22 +1,13 @@
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { requirePermiso } from "@/app/api/actions/auth";
-import { centroVisible, isAdminLike } from "@/lib/auth-utils";
+import { getMisPermisos, requirePermiso } from "@/app/api/actions/auth";
+import { centroVisible } from "@/lib/auth-utils";
 import { NovedadesTabla } from "@/components/novedades/novedades-tabla";
 import { NuevaNovedadBoton } from "@/components/novedades/nueva-novedad-boton";
 import { SolicitudesNoApto } from "@/components/regulacion/solicitudes-no-apto";
 import { getSolicitudesNoAptoPendientes } from "@/app/api/actions/solicitudes-no-apto";
 
 export const metadata = { title: "Novedades" };
-
-const ROLES_CIERRE = ["ADMIN", "ANALISTA", "REGULACION", "MANTENIMIENTO"];
-// Quiénes pueden reportar una novedad desde aquí: los mismos que permite la política de inserción de `incidents`.
-const ROLES_REPORTAN = ["ADMIN", "ANALISTA", "REGULACION", "MANTENIMIENTO"];
-// Quiénes pueden crear un mantenimiento nuevo desde el cierre de una
-// novedad — mismo set que la RLS de insert en maintenance_records.
-// REGULACION puede cerrar novedades (nota o ligar a uno existente) pero
-// no crear mantenimientos, así que no ve esa opción específica.
-const ROLES_CREAN_MANTENIMIENTO = ["ADMIN", "ANALISTA", "MANTENIMIENTO"];
 
 async function getNovedades(centroCodigo: string | null) {
   try {
@@ -58,9 +49,10 @@ export default async function NovedadesPage() {
     getSolicitudesNoAptoPendientes().catch(() => []),
     getVehiculosParaNovedad(centroCodigo),
   ]);
-  const isAdmin = profile ? isAdminLike(profile.role_codigo) : false;
-  const puedeCerrar = ROLES_CIERRE.includes(profile?.role_codigo ?? "");
-  const puedeCrearMantenimiento = ROLES_CREAN_MANTENIMIENTO.includes(profile?.role_codigo ?? "");
+  const permisos = await getMisPermisos();
+  const isAdmin = permisos.includes("novedades.editar.incident_prioridad");
+  const puedeCerrar = permisos.includes("novedades.editar.incident");
+  const puedeCrearMantenimiento = permisos.includes("mantenimiento.crear.mantenimiento");
 
   const abiertas = novedades.filter((n: any) => n.estado === "ABIERTO");
   const enProceso = novedades.filter((n: any) => n.estado === "EN_PROCESO");
@@ -75,14 +67,14 @@ export default async function NovedadesPage() {
             Gestión de reportes de novedades de los vehículos: reportar, seguir y cerrar.
           </p>
         </div>
-        {ROLES_REPORTAN.includes(profile?.role_codigo ?? "") && (
+        {permisos.includes("novedades.crear.reporte_desde_novedades") && (
           <NuevaNovedadBoton vehiculos={vehiculosNovedad} reportadoPor={profile?.nombre_completo || profile?.email || ""} />
         )}
       </div>
 
       <SolicitudesNoApto
         solicitudes={solicitudesNoApto}
-        puedeResolver={["ADMIN", "COORDINACION", "MANTENIMIENTO"].includes(profile?.role_codigo ?? "")}
+        puedeResolver={permisos.includes("ovem.editar.solicitud_no_apto")}
       />
 
       <div className="grid gap-4 md:grid-cols-3">

@@ -19,6 +19,8 @@ su razón en el código.
 | Ficha de vehículo | Registrar km | ADMIN, REGULACION, MANTENIMIENTO | + ANALISTA (`vehiculos.crear.kilometraje_vehiculo`) |
 | Ficha de vehículo | Editar datos generales y especificaciones | ADMIN, REGULACION, MANTENIMIENTO | + ANALISTA (`vehiculos.editar.especificaciones_vehiculo`) |
 | Ficha, lista de vehículos y Dashboard | Alternar operativo / FDS | ADMIN, REGULACION, MANTENIMIENTO | + ANALISTA (`vehiculos.editar.especificaciones_vehiculo`) |
+| Cargar facturas y Revisión de facturas | Abrir la pantalla | ADMIN, MANTENIMIENTO | + ANALISTA (`mantenimiento.editar.factura_mantenimiento`, la que piden sus acciones) |
 
-Sin cambio de roles: plan preventivo (`mantenimiento.crear.cumplimiento_plan`, nuevo, ADMIN y MANTENIMIENTO), costos
+Sin cambio de roles: novedades (reportar, `novedades.crear.reporte_desde_novedades` nuevo; cerrar, prioridad, crear
+mantenimiento, resolver no aptos), registrar mantenimiento y crear proveedor, «Anotar trabajo», equipos biomédicos, plan preventivo (`mantenimiento.crear.cumplimiento_plan`, nuevo, ADMIN y MANTENIMIENTO), costos
 anuales, lecturas de km.
