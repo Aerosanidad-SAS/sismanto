@@ -59,8 +59,9 @@ export async function getMisUbicaciones(): Promise<UbicacionConteo[]> {
   let query = supabase.from("farmacia_ubicaciones").select("id, tipo, nombre, lista, vehicle_id").eq("activo", true).order("nombre");
   // Por rol a propósito: repite farmacia_puede_contar() de la base, que decide por rol; si cambia allá, cambia acá.
   if (profile.role_codigo !== "ADMIN" && profile.role_codigo !== "FARMACIA") {
+    // Con la clave de servicio: la RLS no deja a la tripulación leer sus asignaciones. Filtrado a las propias.
     const [{ data: asign }, { data: resp }] = await Promise.all([
-      supabase
+      (createAdminClient() as any)
         .from("vehicle_assignments")
         .select("vehicle_id")
         .eq("user_id", profile.user_id)
