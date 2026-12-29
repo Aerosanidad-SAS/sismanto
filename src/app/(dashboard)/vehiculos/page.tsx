@@ -1,8 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { VehiculosTablaExpandible } from "@/components/vehiculos/vehiculos-tabla-expandible";
-import { requirePermiso } from "@/app/api/actions/auth";
-import { centroVisible, puedeCambiarEstadoOperativoVehiculo } from "@/lib/auth-utils";
+import { getMisPermisos, requirePermiso } from "@/app/api/actions/auth";
+import { centroVisible } from "@/lib/auth-utils";
 import { AlertasHojaDeVida } from "@/components/vehiculos/alertas-hoja-de-vida";
 import { hoyBogota } from "@/lib/fechas";
 import { puedeExportar } from "@/lib/exportar-listado";
@@ -35,7 +35,7 @@ async function contarCostosEstimados(): Promise<number> {
 export default async function VehiculosPage() {
   const profile = await requirePermiso("menu.vehiculos");
   const [vehicles, estimados] = await Promise.all([getVehicles(centroVisible(profile)?.codigo ?? null), contarCostosEstimados()]);
-  const puedeEditarEstado = puedeCambiarEstadoOperativoVehiculo(profile?.role_codigo);
+  const puedeEditarEstado = (await getMisPermisos()).includes("vehiculos.editar.especificaciones_vehiculo");
 
   return (
     <div className="space-y-8">

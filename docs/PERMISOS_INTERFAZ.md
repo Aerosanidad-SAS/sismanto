@@ -1,0 +1,24 @@
+# Botones y filtros por permiso (migración 172)
+
+Las páginas y acciones que comparaban el rol para mostrar un botón o dejar hacer algo ahora piden el mismo permiso que
+la acción del servidor que ese botón llama, para que botón y acción no se contradigan. Donde la página era más estricta
+que el servidor, el botón ahora aparece para todos los roles que la acción ya dejaba pasar: esos cambios están abajo,
+para revisarlos. Donde no había permiso equivalente se creó uno (`scripts/permisos/interfaz-172.json`) con los mismos
+roles de la comparación.
+
+Siguen por rol, a propósito, las comparaciones que describen a la persona y no lo que puede hacer (portal OVEM, «mis
+servicios asignados» de la tripulación, médico por omisión en la captación, redirecciones de inicio): cada una lleva
+su razón en el código.
+
+## Cambios de visibilidad
+
+| Pantalla | Botón o sección | Antes | Ahora (permiso) |
+|---|---|---|---|
+| Ficha de vehículo | Ingresos por servicio (ver) | ADMIN, GERENCIAL | + ANALISTA (`servicios.ver.vehicle_service_revenue`) |
+| Ficha de vehículo | Ingresos por servicio (editar) | ADMIN | + ANALISTA (`servicios.editar.vehicle_service_revenue`) |
+| Ficha de vehículo | Registrar km | ADMIN, REGULACION, MANTENIMIENTO | + ANALISTA (`vehiculos.crear.kilometraje_vehiculo`) |
+| Ficha de vehículo | Editar datos generales y especificaciones | ADMIN, REGULACION, MANTENIMIENTO | + ANALISTA (`vehiculos.editar.especificaciones_vehiculo`) |
+| Ficha, lista de vehículos y Dashboard | Alternar operativo / FDS | ADMIN, REGULACION, MANTENIMIENTO | + ANALISTA (`vehiculos.editar.especificaciones_vehiculo`) |
+
+Sin cambio de roles: plan preventivo (`mantenimiento.crear.cumplimiento_plan`, nuevo, ADMIN y MANTENIMIENTO), costos
+anuales, lecturas de km.

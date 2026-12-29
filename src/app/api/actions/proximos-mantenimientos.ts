@@ -69,7 +69,7 @@ export async function getProximosMantenimientos({ detalle = false }: { detalle?:
   // Para «ligar en un clic» (solo quien registra el plan): facturas preventivas posteriores al último registro.
   let posteriores: PreventivoPosterior[] = [];
   const enAviso = filas.filter((f) => urgencia(f) !== "AL_DIA" && f.ultimo_mantenimiento);
-  if (puedeRegistrarPlan(profile.role_codigo) && enAviso.length) {
+  if ((await getMisPermisos()).includes("mantenimiento.crear.cumplimiento_plan") && enAviso.length) {
     const desde = enAviso.map((f) => f.ultimo_mantenimiento.slice(0, 10)).sort()[0];
     const ids = Array.from(new Set(enAviso.map((f) => f.vehicle_id)));
     posteriores = await leerTodo<PreventivoPosterior>((d, h) =>
@@ -86,7 +86,3 @@ export async function getProximosMantenimientos({ detalle = false }: { detalle?:
   return { visible: true, vehiculos, posteriores };
 }
 
-/** Quién registra cumplimientos del plan (mismo criterio que `registrarCumplimiento`). */
-function puedeRegistrarPlan(role: string): boolean {
-  return role === "ADMIN" || role === "MANTENIMIENTO";
-}

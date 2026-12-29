@@ -1,0 +1,47 @@
+[
+  {
+    "codigo": "mantenimiento.crear.cumplimiento_plan",
+    "modulo": "mantenimiento",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Registrar cumplimientos e intervenciones del plan preventivo y ligar preventivos",
+    "roles": [
+      "ADMIN",
+      "MANTENIMIENTO"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/plan-mantenimiento.ts",
+        "funcion": "registrarCumplimiento",
+        "roles": [
+          "ADMIN",
+          "MANTENIMIENTO"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/proximos-mantenimientos.ts",
+        "funcion": "getProximosMantenimientos",
+        "roles": [
+          "ADMIN",
+          "MANTENIMIENTO"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/proximos-mantenimientos/page.tsx",
+        "funcion": "ProximosMantenimientosPage",
+        "roles": [
+          "ADMIN",
+          "MANTENIMIENTO"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/vehiculos/[id]/page.tsx",
+        "funcion": "VehicleDetailPage",
+        "roles": [
+          "ADMIN",
+          "MANTENIMIENTO"
+        ]
+      }
+    ]
+  }
+]

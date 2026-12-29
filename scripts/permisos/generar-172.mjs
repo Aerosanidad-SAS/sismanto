@@ -229,7 +229,10 @@ if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, "/").replace(/
     ? JSON.parse(execSync("npx tsx scripts/permisos/menu-172.ts", { cwd: RAIZ, encoding: "utf8" }))
     : JSON.parse(readFileSync(rutaMenu, "utf8"));
   writeFileSync(rutaMenu, JSON.stringify(menu, null, 2) + "\n");
-  writeFileSync(join(RAIZ, "scripts/migrations/172_permisos_servidor_y_menu.sql"), sql172(permisos, menu));
+  // Interfaz: permisos de botones y filtros que antes comparaban el rol en la página (sin requireRole que inventariar).
+  const interfaz = JSON.parse(readFileSync(join(RAIZ, "scripts/permisos/interfaz-172.json"), "utf8"));
+  writeFileSync(join(RAIZ, "scripts/migrations/172_permisos_servidor_y_menu.sql"), sql172([...permisos, ...interfaz], menu));
+  console.log(`${interfaz.length} permisos de la interfaz`);
   console.log(`${menu.length} permisos del menú`);
   if (process.argv.includes("--aplicar")) console.log(`${aplicar(permisos)} archivos reescritos`);
 }

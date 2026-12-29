@@ -80,11 +80,6 @@ export function puedeCrearServicio(role: UserRole | string | undefined | null): 
   return ROLES_CREAN_SERVICIO.includes(role as UserRole);
 }
 
-/** Roles que pueden alternar OPERATIVO ↔ FUERA_DE_SERVICIO desde la UI (despacho). */
-export function puedeCambiarEstadoOperativoVehiculo(role: UserRole | string | undefined | null): boolean {
-  return role === "ADMIN" || role === "REGULACION" || role === "MANTENIMIENTO";
-}
-
 export function puedeGestionarCapacitaciones(role: UserRole | string | undefined | null): boolean {
   return role === "ADMIN";
 }
