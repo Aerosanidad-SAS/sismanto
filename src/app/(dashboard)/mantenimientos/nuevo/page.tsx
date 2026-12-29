@@ -5,12 +5,16 @@ import { getMisPermisos, requirePermiso } from "@/app/api/actions/auth";
 import { MaintenanceForm } from "@/components/forms/maintenance-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormSkeleton } from "@/components/layout/skeletons";
+import { incluirFdcEnSelector, soloEnCirculacion } from "@/lib/vehiculos-circulacion";
+import { IncluirFdcToggle } from "@/components/vehiculos/incluir-fdc-toggle";
 
-async function getFormData() {
+async function getFormData(incluirFdc: boolean) {
   try {
     const supabase = createClient();
+    // FDC (159): sin costos nuevos sobre un vendido, salvo que el ADMIN lo pida con el botón (override).
+    const base = supabase.from("vehicles").select("id, placa");
     const [{ data: vehicles }, { data: categories }, { data: proveedores }] = await Promise.all([
-      supabase.from("vehicles").select("id, placa").order("placa"),
+      (incluirFdc ? base : soloEnCirculacion(base)).order("placa"),
       supabase
         .from("maintenance_categories")
         .select("id, nombre, grupo_padre, activo")
@@ -31,11 +35,13 @@ async function getFormData() {
   }
 }
 
-export default async function NuevoMantenimientoPage() {
-  const profile = await requirePermiso("mantenimiento.crear.mantenimiento");
+export default async function NuevoMantenimientoPage(props: { searchParams: Promise<{ fdc?: string }> }) {
+  await requirePermiso("mantenimiento.crear.mantenimiento");
   const permisos = await getMisPermisos();
+  const puedeFdc = permisos.includes("vehiculos.gestionar.circulacion");
 
-  const { vehicles, categories, proveedores } = await getFormData();
+  const incluirFdc = incluirFdcEnSelector(puedeFdc, (await props.searchParams).fdc);
+  const { vehicles, categories, proveedores } = await getFormData(incluirFdc);
 
   const categoriasAgrupadas = categories.reduce((acc, cat) => {
     const grupo = cat.grupo_padre || "Otros";
@@ -50,6 +56,8 @@ export default async function NuevoMantenimientoPage() {
         <h1 className="text-3xl">Nuevo Mantenimiento</h1>
         <p className="mt-2 text-muted-foreground">Registra un mantenimiento y marca los trabajos del plan que cubrió: quedan al día al guardar.</p>
       </div>
+
+      {puedeFdc ? <IncluirFdcToggle ruta="/mantenimientos/nuevo" incluido={incluirFdc} /> : null}
 
       <Card>
         <CardHeader>

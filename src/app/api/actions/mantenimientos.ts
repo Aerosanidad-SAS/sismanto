@@ -5,7 +5,7 @@ import { auditar } from "@/lib/auditoria";
 import { revalidatePath } from "next/cache";
 import type { MaintenanceFormData } from "@/lib/validations";
 import { maintenanceSchema } from "@/lib/validations";
-import { requirePermiso } from "@/app/api/actions/auth";
+import { requirePermiso, getMisPermisos } from "@/app/api/actions/auth";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { diaEnBogota } from "@/lib/fechas";
@@ -19,6 +19,7 @@ import {
   SOPORTE_TAMANO_MAXIMO,
   tipoSoportePorContenido,
 } from "@/lib/soporte-mantenimiento";
+import { revisarCargaSobreFdc } from "@/lib/vehiculos-circulacion";
 
 async function getUltimoKilometraje(vehicleId: string): Promise<number> {
   const supabase = createClient();
@@ -62,6 +63,14 @@ export async function crearMantenimiento(formData: MaintenanceFormData) {
     const { data: existente } = await supabase.storage.from(SOPORTE_BUCKET).list(carpeta, { search: nombre, limit: 1 });
     if (!existente?.some((o) => o.name === nombre)) return { error: "Soporte inválido. Súbelo de nuevo." };
   }
+
+  // FDC (159): sobre un vendido solo carga el ADMIN (override con el botón del formulario), y queda en la auditoría.
+  const fdc = await revisarCargaSobreFdc(supabase, payload.vehicleId, (await getMisPermisos()).includes("vehiculos.gestionar.circulacion"));
+  if ("error" in fdc) {
+    await quitarSoporte();
+    return { error: fdc.error };
+  }
+  if (fdc.override) await auditar("MODIFICAR", "vehiculos", payload.vehicleId, `Override de Administrador: mantenimiento sobre ${fdc.placa ?? "un vehículo"} fuera de circulación`);
 
   try {
     // 1. Validar que el kilometraje sea >= al último registrado

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { soloEnCirculacion } from "@/lib/vehiculos-circulacion";
 import { cronAutorizado } from "@/lib/cron-auth";
 import { leerIntegracionesGuardadas, valorIntegracion } from "@/lib/integraciones-servidor";
 import { posicionesProtrack } from "@/lib/gps/protrack";
@@ -25,7 +26,8 @@ async function ejecutar(request: NextRequest): Promise<Response> {
   if (!cuenta || !llave) return NextResponse.json({ error: "ProTrack365 no está configurado (Administración → Integraciones)" }, { status: 503 });
 
   const supabase = createAdminClient() as any;
-  const { data: vehiculos, error } = await supabase.from("vehicles").select("id, imei_gps").not("imei_gps", "is", null);
+  // FDC (159): un vendido ya no se sigue por GPS.
+  const { data: vehiculos, error } = await soloEnCirculacion(supabase.from("vehicles").select("id, imei_gps")).not("imei_gps", "is", null);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   const conGps: { id: string; imei: string }[] = [];

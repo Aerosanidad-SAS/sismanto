@@ -21,6 +21,8 @@ import { VehicleGeneralEditor } from "@/components/vehiculos/vehicle-general-edi
 import { VehicleCostosAnuales } from "@/components/vehiculos/vehicle-costos-anuales";
 import { listarCostosAnuales } from "@/app/api/actions/costos-anuales";
 import { getProveedoresPorCategoria } from "@/app/api/actions/proveedores";
+import { VehicleCirculacionPanel } from "@/components/vehiculos/vehicle-circulacion-panel";
+import { getHistorialCirculacion } from "@/app/api/actions/circulacion";
 
 async function getVehicle(id: string) {
   try {
@@ -144,7 +146,10 @@ export default async function VehicleDetailPage(
 
   const canLogMaintenance = permisos.includes("mantenimiento.crear.cumplimiento_plan");
 
-  const costosAnuales = await listarCostosAnuales(params.id);
+  const [costosAnuales, historialCirculacion] = await Promise.all([
+    listarCostosAnuales(params.id),
+    permisos.includes("vehiculos.ver.circulacion") ? getHistorialCirculacion(params.id) : Promise.resolve([]),
+  ]);
   const puedeEditarCostosAnuales = permisos.includes("mantenimiento.crear.mantenimiento");
   const proveedoresCostos = puedeEditarCostosAnuales ? await getProveedoresPorCategoria(["SEGUROS", "RTM"]) : [];
 
@@ -176,6 +181,15 @@ export default async function VehicleDetailPage(
           Vehículo: {vehicle.placa}
         </h1>
       </div>
+
+      <VehicleCirculacionPanel
+        vehicleId={params.id}
+        placa={String((vehicle as { placa?: string }).placa ?? "")}
+        fueraDesde={(vehicle as { fuera_circulacion_desde?: string | null }).fuera_circulacion_desde ?? null}
+        motivo={(vehicle as { fuera_circulacion_motivo?: string | null }).fuera_circulacion_motivo ?? null}
+        esAdmin={permisos.includes("vehiculos.gestionar.circulacion")}
+        historial={historialCirculacion}
+      />
 
       {/* Información General */}
       <div className="grid gap-4 md:grid-cols-2">

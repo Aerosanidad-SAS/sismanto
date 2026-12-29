@@ -117,3 +117,23 @@ Tabla nueva `supplier_categories` (catálogo editable; sin DELETE, se desactiva 
   comprueban en la base).
 - Lo que registra quien tiene `mantenimiento.gestionar.aprobacion` (nuevo, hoy ADMIN) nace APROBADO; lo demás nace
   PENDIENTE y solo ese permiso cambia el estado (trigger). Lo que inserta la clave de servicio conserva lo que traiga.
+
+## vehicle_circulacion_historial (migración 159, aplicada después de la 175)
+
+Bitácora append-only de retiros (FDC, fuera de circulación) y reintegros de vehículos.
+
+| Operación | Permiso | Hoy lo tienen |
+|---|---|---|
+| SELECT | `vehiculos.ver.circulacion` (nuevo) | ADMIN, ANALISTA, GERENCIAL, MANTENIMIENTO, REGULACION, COORDINACION |
+| INSERT | `vehiculos.gestionar.circulacion` (nuevo), solo vía `marcar_fuera_de_circulacion` / `reintegrar_a_circulacion` | ADMIN |
+| UPDATE / DELETE | nadie | — |
+
+## vehicles.fuera_circulacion_desde / fuera_circulacion_motivo (migración 159)
+
+| Acción | Quién | Cómo se hace cumplir |
+|---|---|---|
+| Marcar FDC (con fecha ≤ hoy y motivo 5–500) | `vehiculos.gestionar.circulacion` (hoy ADMIN) | función `marcar_fuera_de_circulacion` (SECURITY DEFINER, valida `tiene_permiso`) |
+| Reintegrar (con motivo) | `vehiculos.gestionar.circulacion` | función `reintegrar_a_circulacion` |
+| UPDATE directo de las columnas | nadie desde la app | trigger `trg_vehicles_circulacion_protegida` (aunque REGULACION y ANALISTA tengan UPDATE sobre `vehicles`) |
+| Crear preop, programación, titular, asignación, solicitud de asignación o servicio sobre un vehículo FDC | nadie desde la app | triggers `trg_*_vehiculo_en_circulacion` (la clave de servicio y el ETL quedan por fuera para cargar historia) |
+| Cargar mantenimiento, factura, ítem del plan o combustible a un vehículo FDC | `vehiculos.gestionar.circulacion` (override explícito: casilla «Incluir vehículos fuera de circulación» en nuevo mantenimiento, cargar facturas y revisión de facturas; queda en auditoría) | triggers `trg_maintenance_records_fdc_solo_admin`, `trg_fuel_logs_fdc_solo_admin`, `trg_vehicle_maintenance_log_fdc_solo_admin` + `revisarCargaSobreFdc` en las acciones; cargas masivas e importación de combustible rechazan la fila; el cron de facturas la manda a revisión |

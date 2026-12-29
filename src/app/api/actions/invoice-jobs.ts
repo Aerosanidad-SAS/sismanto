@@ -2,11 +2,13 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requirePermiso } from "@/app/api/actions/auth";
+import { requirePermiso, getMisPermisos } from "@/app/api/actions/auth";
 import { revalidatePath } from "next/cache";
 import { moveAndRenameFile, getReviewFolderId } from "@/lib/graph/client";
 import { buildFileName } from "@/lib/invoice/extractor";
 import type { ExtractedInvoice } from "@/lib/invoice/extractor";
+import { revisarCargaSobreFdc } from "@/lib/vehiculos-circulacion";
+import { auditar } from "@/lib/auditoria";
 
 export interface InvoiceJob {
   id:               string;
@@ -70,6 +72,11 @@ export async function approveInvoiceJob(
     .single();
 
   if (jobErr || !job) return { error: "Job no encontrado o ya procesado." };
+
+  // FDC (159): sobre un vendido solo aprueba el ADMIN (override con el botón de la página), y queda en la auditoría.
+  const fdc = await revisarCargaSobreFdc(supabase, data.vehicleId, (await getMisPermisos()).includes("vehiculos.gestionar.circulacion"));
+  if ("error" in fdc) return { error: fdc.error };
+  if (fdc.override) await auditar("MODIFICAR", "vehiculos", data.vehicleId, `Override de Administrador: factura sobre ${fdc.placa ?? "un vehículo"} fuera de circulación`);
 
   // Fetch vehicle for onedrive_folder_id
   const { data: vehicle } = await supabase

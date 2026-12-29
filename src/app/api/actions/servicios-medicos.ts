@@ -52,6 +52,7 @@ import {
   limiteSinGestionar,
   type FiltrosServicios,
 } from "@/lib/servicios-lista";
+import { errorSiFueraDeCirculacion } from "@/lib/vehiculos-circulacion";
 
 const BOLETA_TAMANO_MAXIMO = 8 * 1024 * 1024; // 8MB — foto de un documento físico
 
@@ -645,6 +646,11 @@ export async function crearServicioMedico(
   if (fila.vehicle_id && (await tieneNoAptoPendiente(fila.vehicle_id))) {
     return { error: "Ese vehículo tiene una solicitud de NO APTO pendiente de aval — no se le puede asignar un servicio." };
   }
+  // FDC (159): un vendido no recibe servicios (la base de datos también lo rechaza).
+  if (fila.vehicle_id) {
+    const fdc = await errorSiFueraDeCirculacion(supabase, fila.vehicle_id);
+    if (fdc) return { error: fdc };
+  }
   // Aviso (no bloqueo) si otro servicio abierto usa el mismo vehículo o tripulante a esa hora: Regulación lo confirma.
   if (!confirmarChoque && (ETAPAS_QUE_CHOCAN as readonly string[]).includes(etapa)) {
     const choque = await buscarChoques(supabase, fila);
@@ -694,9 +700,9 @@ export async function actualizarServicioMedico(id: number, formData: MedicalServ
   if (desorden) return { error: desorden };
   const { data: actual, error: errorActual } = await supabase
     .from("medical_services")
-    .select("etapa, ovem_user_id")
+    .select("etapa, ovem_user_id, vehicle_id")
     .eq("id", idParsed.data)
-    .maybeSingle<{ etapa: string; ovem_user_id: string | null }>();
+    .maybeSingle<{ etapa: string; ovem_user_id: string | null; vehicle_id: string | null }>();
   if (errorActual) return { error: errorActual.message };
   if (actual?.etapa === "FINALIZADO") {
     const falta = mensajeFaltantesParaFinalizar(parsed.data.tipo_servicio, parsed.data);
@@ -719,6 +725,11 @@ export async function actualizarServicioMedico(id: number, formData: MedicalServ
   // asignado a un servicio — tampoco al editar uno que ya lo tenía.
   if (!esMedicoAux && fila.vehicle_id && (await tieneNoAptoPendiente(fila.vehicle_id))) {
     return { error: "Ese vehículo tiene una solicitud de NO APTO pendiente de aval — no se le puede asignar un servicio." };
+  }
+  // FDC (159): solo al CAMBIAR de vehículo; editar un servicio viejo de un vendido sigue permitido.
+  if (!esMedicoAux && fila.vehicle_id && fila.vehicle_id !== actual?.vehicle_id) {
+    const fdc = await errorSiFueraDeCirculacion(supabase, fila.vehicle_id);
+    if (fdc) return { error: fdc };
   }
   // Mismo aviso que al crear; el servicio que se edita no choca consigo mismo.
   if (!confirmarChoque && actual && (ETAPAS_QUE_CHOCAN as readonly string[]).includes(actual.etapa)) {

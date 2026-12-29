@@ -2,6 +2,7 @@
 
 import { hoyBogota } from "@/lib/fechas";
 import { createClient } from "@/lib/supabase/server";
+import { soloEnCirculacion } from "@/lib/vehiculos-circulacion";
 
 // ─── Herramientas del chat ────────────────────────────────────────────────────
 
@@ -41,10 +42,10 @@ export async function toolGetNovedades(input: {
 
 export async function toolGetVehiculos(input: { estado?: string }) {
   const supabase = createClient();
-  let q = supabase
-    .from("vehicles")
-    .select("id, placa, marca, modelo, anio, estado_actual, centro_operativo, kilometraje_actual")
-    .order("placa");
+  // Flota en circulación (159): el asistente no ofrece vehículos vendidos como disponibles.
+  let q = soloEnCirculacion(
+    supabase.from("vehicles").select("id, placa, marca, modelo, anio, estado_actual, centro_operativo, kilometraje_actual")
+  ).order("placa");
 
   if (input.estado) q = q.eq("estado_actual", input.estado);
 
@@ -128,9 +129,7 @@ export async function getInsightsData() {
     .slice(0, 10);
 
   const [vehiculos, novedadesAbiertas, mantenimientos, combustible] = await Promise.all([
-    supabase
-      .from("vehicles")
-      .select("id, placa, marca, modelo, estado_actual, centro_operativo"),
+    soloEnCirculacion(supabase.from("vehicles").select("id, placa, marca, modelo, estado_actual, centro_operativo")),
 
     supabase
       .from("incidents")

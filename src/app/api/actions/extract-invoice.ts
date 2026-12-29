@@ -2,9 +2,11 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@/lib/supabase/server";
-import { requirePermiso } from "@/app/api/actions/auth";
+import { requirePermiso, getMisPermisos } from "@/app/api/actions/auth";
 import { cerrarPendientesFactura } from "@/app/api/actions/pendientes-factura";
 import { revalidatePath } from "next/cache";
+import { revisarCargaSobreFdc } from "@/lib/vehiculos-circulacion";
+import { auditar } from "@/lib/auditoria";
 
 export interface ExtractedItem {
   descripcion: string;
@@ -164,6 +166,11 @@ export async function aprobarFacturaMantenimiento(
   if (!data.proveedor) return { error: "El proveedor es requerido." };
 
   const supabase = createClient();
+
+  // FDC (159): sobre un vendido solo carga el ADMIN (override con el botón del formulario), y queda en la auditoría.
+  const fdc = await revisarCargaSobreFdc(supabase, data.vehicleId, (await getMisPermisos()).includes("vehiculos.gestionar.circulacion"));
+  if ("error" in fdc) return { error: fdc.error };
+  if (fdc.override) await auditar("MODIFICAR", "vehiculos", data.vehicleId, `Override de Administrador: factura sobre ${fdc.placa ?? "un vehículo"} fuera de circulación`);
 
   // ── Detección de duplicados (omitible con forzar=true) ────────────────────
   if (!forzar) {
