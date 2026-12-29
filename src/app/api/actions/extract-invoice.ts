@@ -32,6 +32,8 @@ export interface AprobarFacturaData {
   tipo: "PREVENTIVO" | "CORRECTIVO";
   descripcionTrabajo: string;
   proveedor: string;
+  /** Proveedor de la lista (migración 174); el nombre sigue en `proveedor`. */
+  supplierId?: number | null;
   valor: number;
   numeroFactura?: string;
   categoriaId?: number;
@@ -204,6 +206,7 @@ export async function aprobarFacturaMantenimiento(
       categoria_id: data.categoriaId ?? null,
       descripcion_trabajo: data.descripcionTrabajo,
       proveedor: data.proveedor,
+      supplier_id: data.supplierId ?? null,
       valor: data.valor,
       numero_factura: data.numeroFactura || null,
       tiempo_fuera_servicio_horas: data.tiempoFueraServicioHoras || 0,

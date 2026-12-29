@@ -6,6 +6,8 @@ import { centroVisible } from "@/lib/auth-utils";
 import { AlertasHojaDeVida } from "@/components/vehiculos/alertas-hoja-de-vida";
 import { hoyBogota } from "@/lib/fechas";
 import { puedeExportar } from "@/lib/exportar-listado";
+import { NuevoVehiculo } from "@/components/vehiculos/nuevo-vehiculo";
+
 
 export const metadata = { title: "Vehículos" };
 
@@ -37,6 +39,8 @@ export default async function VehiculosPage() {
   const [vehicles, estimados] = await Promise.all([getVehicles(centroVisible(profile)?.codigo ?? null), contarCostosEstimados()]);
   const permisos = await getMisPermisos();
   const puedeEditarEstado = permisos.includes("vehiculos.editar.estado_operativo");
+  const puedeCrear = permisos.includes("vehiculos.crear.vehiculo");
+  const centros = puedeCrear ? ((await createClient().from("operational_centers").select("*").order("nombre")).data ?? []) : [];
 
   return (
     <div className="space-y-8">
@@ -48,11 +52,14 @@ export default async function VehiculosPage() {
       <AlertasHojaDeVida vehiculos={vehicles as any[]} hoy={hoyBogota()} estimados={estimados} />
 
       <Card>
-        <CardHeader>
-          <CardTitle>Lista de Vehículos</CardTitle>
-          <CardDescription>
-            Todos los vehículos registrados en el sistema
-          </CardDescription>
+        <CardHeader className="flex flex-row items-start justify-between gap-2">
+          <div>
+            <CardTitle>Lista de Vehículos</CardTitle>
+            <CardDescription>
+              Todos los vehículos registrados en el sistema
+            </CardDescription>
+          </div>
+          {puedeCrear && <NuevoVehiculo centros={centros as any} />}
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground mb-3">

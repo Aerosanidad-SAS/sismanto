@@ -14,6 +14,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatoInstante } from "@/lib/fechas";
 import { ImportFileDrop, ImportSteps } from "@/components/configuracion/import-flow";
+import { Label } from "@/components/ui/label";
+import { ProveedorDeLista, type ProveedorOpcion } from "@/components/proveedores/proveedor-de-lista";
+import { getProveedoresPorCategoria } from "@/app/api/actions/proveedores";
 
 function descargarCsv(nombre: string, filas: string[][]) {
   const csv = filas.map((f) => f.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\n");
@@ -33,15 +36,20 @@ export function CombustibleProveedorImport() {
   const [leyendo, setLeyendo] = useState(false);
   const [cargando, setCargando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [proveedores, setProveedores] = useState<ProveedorOpcion[]>([]);
+  const [supplierId, setSupplierId] = useState<number | null>(null);
 
   useEffect(() => {
     getUltimaCargaCombustible().then(setUltima).catch(() => setUltima(null));
+    getProveedoresPorCategoria(["COMBUSTIBLES"]).then(setProveedores).catch(() => setProveedores([]));
   }, []);
+  // Con proveedores de combustible en la lista, la carga dice de cuál es; sin ninguno no se bloquea.
+  const faltaProveedor = proveedores.length > 0 && supplierId === null;
 
   const ejecutar = async (datos: unknown[][], archivo: string, confirmar: boolean) => {
     setCargando(true);
     setAviso(null);
-    const res = await cargarCombustibleProveedor(datos, archivo, confirmar);
+    const res = await cargarCombustibleProveedor(datos, archivo, confirmar, supplierId);
     setCargando(false);
     if ("error" in res) setAviso(res.error);
     else {
@@ -98,6 +106,17 @@ export function CombustibleProveedorImport() {
       </CardHeader>
       <CardContent className="space-y-4">
         <ImportSteps current={reporte ? "confirmar" : hoja || leyendo ? "revisar" : "subir"} />
+        <div className="max-w-sm space-y-1">
+          <Label htmlFor="combustible-proveedor">Proveedor del archivo</Label>
+          <ProveedorDeLista
+            id="combustible-proveedor"
+            categoria="Combustibles"
+            proveedores={proveedores}
+            supplierId={supplierId}
+            onChange={(id) => setSupplierId(id)}
+            disabled={cargando}
+          />
+        </div>
         <ImportFileDrop
           accept=".xlsx,.xls,.csv"
           hint="Excel (.xlsx, .xls) o CSV, tal como lo descargas del proveedor."
@@ -143,11 +162,13 @@ export function CombustibleProveedorImport() {
               <Button
                 type="button"
                 onClick={() => hoja && ejecutar(hoja, nombre, true)}
-                disabled={cargando || reporte.nuevas === 0}
+                disabled={cargando || reporte.nuevas === 0 || faltaProveedor}
               >
                 {cargando
                   ? "Cargando…"
-                  : reporte.nuevas === 0
+                  : faltaProveedor
+                    ? "Elige el proveedor para confirmar"
+                    : reporte.nuevas === 0
                     ? "No hay filas nuevas para cargar"
                     : `Confirmar carga de ${reporte.nuevas} ${reporte.nuevas === 1 ? "fila nueva" : "filas nuevas"}`}
               </Button>

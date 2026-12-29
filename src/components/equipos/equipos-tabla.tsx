@@ -44,9 +44,11 @@ import {
 import { getPlantillasBiomedicas } from "@/app/api/actions/biomedico-plantillas";
 import { plantillasDelCampo, type PlantillaTexto } from "@/lib/biomedico-plantillas";
 import { SelectorPlantilla } from "@/components/equipos/selector-plantilla";
+import { ProveedorDeLista, type ProveedorOpcion } from "@/components/proveedores/proveedor-de-lista";
 
 export interface EquipoRow {
   id: number;
+  supplier_id?: number | null;
   placa_equipo: string;
   equipo: string;
   marca: string | null;
@@ -115,7 +117,6 @@ const CAMPOS_EQUIPO: { name: keyof BiomedicalEquipmentFormData; label: string; t
   { name: "peso", label: "Peso" },
   { name: "temperatura", label: "Temperatura" },
   { name: "fecha_compra", label: "Fecha de compra", type: "date" },
-  { name: "proveedor_nombre", label: "Proveedor" },
   { name: "proveedor_contacto", label: "Contacto del proveedor" },
   { name: "operador", label: "Operador" },
 ];
@@ -125,9 +126,11 @@ interface EquiposTablaProps {
   puedeEditar: boolean;
   /** Listas de chequeo por tipo de equipo (migración 097); vacío = el mantenimiento se registra sin checklist. */
   checklists?: CatalogoChecklists;
+  /** Proveedores de la categoría Biomédica (migración 174). */
+  proveedores?: ProveedorOpcion[];
 }
 
-export function EquiposTabla({ equipos, puedeEditar, checklists = {} }: EquiposTablaProps) {
+export function EquiposTabla({ equipos, puedeEditar, checklists = {}, proveedores = [] }: EquiposTablaProps) {
   const router = useRouter();
   const [filtros, setFiltros] = useState<FiltrosEquipos>(SIN_FILTROS);
   const [dialogEquipo, setDialogEquipo] = useState(false);
@@ -203,6 +206,8 @@ export function EquiposTabla({ equipos, puedeEditar, checklists = {} }: EquiposT
     setError(null);
     const valores: Record<string, unknown> = { placa_equipo: e.placa_equipo, equipo: e.equipo };
     for (const campo of CAMPOS_EQUIPO) valores[campo.name] = e[campo.name] ?? "";
+    valores.proveedor_nombre = e.proveedor_nombre ?? "";
+    valores.supplier_id = e.supplier_id ?? null;
     valores.observaciones = e.observaciones ?? "";
     valores.descripcion = e.descripcion ?? "";
     valores.instrucciones_uso = e.instrucciones_uso ?? "";
@@ -548,6 +553,20 @@ export function EquiposTabla({ equipos, puedeEditar, checklists = {} }: EquiposT
                   <Input id={campo.name} type={campo.type ?? "text"} {...formEquipo.register(campo.name)} />
                 </div>
               ))}
+              <div className="space-y-1">
+                <Label htmlFor="supplier_id">Proveedor</Label>
+                <ProveedorDeLista
+                  id="supplier_id"
+                  categoria="Biomédica"
+                  proveedores={proveedores}
+                  supplierId={formEquipo.watch("supplier_id")}
+                  textoAnterior={formEquipo.watch("proveedor_nombre") as string | undefined}
+                  onChange={(sid, nombre) => {
+                    formEquipo.setValue("supplier_id", sid, { shouldDirty: true });
+                    formEquipo.setValue("proveedor_nombre", nombre ?? "", { shouldDirty: true });
+                  }}
+                />
+              </div>
             </div>
             <div className="space-y-1">
               <Label htmlFor="observaciones">Observaciones</Label>

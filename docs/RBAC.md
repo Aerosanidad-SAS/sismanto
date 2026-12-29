@@ -100,3 +100,20 @@ Sin tablas nuevas. `permisos` gana la columna `tipo`: `pantalla` (entradas del m
   acción, y las comprobaciones que se
   quedan por rol a propósito (las que describen a la persona), están en `docs/PERMISOS_INTERFAZ.md`.
 - `usuarios.gestionar_permisos` y `menu.admin_permisos` son solo de ADMIN: el trigger rechaza otorgarlos a otro rol.
+
+## Categorías de proveedores y aprobación de mantenimientos (migraciones 174 y 175)
+
+Tabla nueva `supplier_categories` (catálogo editable; sin DELETE, se desactiva con `activo`). `suppliers` gana
+`categoria_id`; biomédica, costos anuales e importación de combustible guardan el proveedor elegido (`supplier_id`).
+
+| Tabla | Operación | Permiso | Hoy lo tienen |
+|---|---|---|---|
+| supplier_categories | SELECT | `mantenimiento.ver.suppliers` | ADMIN, ANALISTA, GERENCIAL, MANTENIMIENTO |
+| supplier_categories | INSERT / UPDATE | `mantenimiento.gestionar.categorias_proveedor` (nuevo) | ADMIN |
+| supplier_categories | DELETE | nadie (REVOKE) | — |
+
+`maintenance_records` gana `estado_aprobacion`, `aprobado_por`, `aprobado_at` y `motivo_rechazo`:
+- Registrar y marcar qué trabajos del plan cubrió exige `mantenimiento.crear.mantenimiento` (las funciones de la 175 lo
+  comprueban en la base).
+- Lo que registra quien tiene `mantenimiento.gestionar.aprobacion` (nuevo, hoy ADMIN) nace APROBADO; lo demás nace
+  PENDIENTE y solo ese permiso cambia el estado (trigger). Lo que inserta la clave de servicio conserva lo que traiga.

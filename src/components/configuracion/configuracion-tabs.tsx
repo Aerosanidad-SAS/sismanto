@@ -7,17 +7,17 @@ import { CentrosTab } from "./centros-tab";
 import { ProveedoresTab } from "./proveedores-tab";
 import { CargaMasivaTab } from "./carga-masiva-tab";
 import { ServiciosTab } from "./servicios-tab";
-import { ClientesTab, type ClienteRow } from "./clientes-tab";
 import { MarcaTab } from "./marca-tab";
 import { PreoperacionalTab } from "./preoperacional-tab";
 import { CamposRequeridosTab } from "./campos-requeridos-tab";
 import type { OperationalCenter, Supplier } from "@/types";
+import type { CategoriaProveedor } from "@/lib/categorias-proveedor";
 
 interface ConfiguracionTabsProps {
   vehicles: any[];
   centros: OperationalCenter[];
   proveedores: Supplier[];
-  clientes: ClienteRow[];
+  categoriasProveedor: CategoriaProveedor[];
   serviceTypes: Array<{ id: number; codigo: string; nombre: string; activo: boolean; orden: number }>;
   logoUrl: string | null;
   /** Permisos de quien ve la pantalla (`mis_permisos()`): cada pestaña y botón pide el de su acción. */
@@ -28,7 +28,6 @@ const tabItems = [
   { id: "vehiculos", label: "Vehículos" },
   { id: "centros", label: "Centros de Operaciones" },
   { id: "proveedores", label: "Proveedores" },
-  { id: "clientes", label: "Clientes" },
   { id: "servicios", label: "Servicios prestados" },
   { id: "carga", label: "Carga Masiva" },
   { id: "marca", label: "Marca" },
@@ -42,7 +41,7 @@ export function ConfiguracionTabs({
   vehicles,
   centros,
   proveedores,
-  clientes,
+  categoriasProveedor,
   serviceTypes,
   logoUrl,
   permisos,
@@ -75,11 +74,7 @@ export function ConfiguracionTabs({
       </TabsContent>
 
       <TabsContent value="proveedores">
-        <ProveedoresTab proveedores={proveedores} />
-      </TabsContent>
-
-      <TabsContent value="clientes">
-        <ClientesTab clientes={clientes} puedeEliminar={permisos.includes("clientes.eliminar")} />
+        <ProveedoresTab proveedores={proveedores} categorias={categoriasProveedor} esAdmin={permisos.includes("mantenimiento.gestionar.categorias_proveedor")} />
       </TabsContent>
 
       <TabsContent value="servicios">

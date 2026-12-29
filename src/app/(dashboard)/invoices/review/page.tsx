@@ -1,4 +1,5 @@
 import { requirePermiso } from "@/app/api/actions/auth";
+import { getProveedoresPorCategoria } from "@/app/api/actions/proveedores";
 import { getJobsForReview } from "@/app/api/actions/invoice-jobs";
 import { createClient } from "@/lib/supabase/server";
 import { ReviewJobList } from "./review-job-list";
@@ -25,10 +26,11 @@ async function getCategories() {
 export default async function InvoicesReviewPage() {
   const profile = await requirePermiso("mantenimiento.pantalla.facturas");
 
-  const [{ data: jobs, error }, vehicles, categories] = await Promise.all([
+  const [{ data: jobs, error }, vehicles, categories, proveedores] = await Promise.all([
     getJobsForReview(),
     getVehicles(),
     getCategories(),
+    getProveedoresPorCategoria(["MANTENIMIENTO_VEHICULOS"]),
   ]);
 
   return (
@@ -50,6 +52,7 @@ export default async function InvoicesReviewPage() {
         jobs={jobs ?? []}
         vehicles={vehicles}
         categories={categories}
+        proveedores={proveedores}
       />
     </div>
   );

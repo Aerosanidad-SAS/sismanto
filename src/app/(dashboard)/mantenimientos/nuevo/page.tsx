@@ -17,7 +17,13 @@ async function getFormData() {
         .eq("activo", true)
         .order("grupo_padre")
         .order("nombre"),
-      supabase.from("suppliers").select("*").eq("activo", true).order("nombre"),
+      // Solo talleres: la categoría «Mantenimiento vehículos» (migración 174).
+      (supabase as any)
+        .from("suppliers")
+        .select("*, supplier_categories!inner(codigo)")
+        .eq("activo", true)
+        .eq("supplier_categories.codigo", "MANTENIMIENTO_VEHICULOS")
+        .order("nombre"),
     ]);
     return { vehicles: vehicles || [], categories: categories || [], proveedores: proveedores || [] };
   } catch {
@@ -42,14 +48,14 @@ export default async function NuevoMantenimientoPage() {
     <div className="space-y-8">
       <div>
         <h1 className="text-3xl">Nuevo Mantenimiento</h1>
-        <p className="mt-2 text-muted-foreground">Registre un nuevo mantenimiento para un vehículo</p>
+        <p className="mt-2 text-muted-foreground">Registra un mantenimiento y marca los trabajos del plan que cubrió: quedan al día al guardar.</p>
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle>Información del Mantenimiento</CardTitle>
           <CardDescription>
-            Complete todos los campos requeridos para registrar el mantenimiento
+            Los campos con * son obligatorios. La factura puede llegar después: el registro queda «sin factura».
           </CardDescription>
         </CardHeader>
         <CardContent>

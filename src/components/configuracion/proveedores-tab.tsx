@@ -40,12 +40,22 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Plus, Trash2, Pencil } from "lucide-react";
 import type { Supplier } from "@/types";
+import type { CategoriaProveedor } from "@/lib/categorias-proveedor";
+import { CategoriasProveedor } from "./categorias-proveedor";
 
 interface ProveedoresTabProps {
   proveedores: Supplier[];
+  categorias: CategoriaProveedor[];
+  /** Solo ADMIN edita las categorías. */
+  esAdmin: boolean;
 }
 
-export function ProveedoresTab({ proveedores: initialProveedores }: ProveedoresTabProps) {
+export function ProveedoresTab({ proveedores: initialProveedores, categorias, esAdmin }: ProveedoresTabProps) {
+  const [filtroCategoria, setFiltroCategoria] = useState<number | null>(null);
+  const nombreCategoria = new Map(categorias.map((c) => [c.id, c.nombre]));
+  const conteo = new Map<number, number>();
+  for (const p of initialProveedores) if (p.categoria_id) conteo.set(p.categoria_id, (conteo.get(p.categoria_id) ?? 0) + 1);
+  const visibles = filtroCategoria === null ? initialProveedores : initialProveedores.filter((p) => p.categoria_id === filtroCategoria);
   const router = useRouter();
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -90,6 +100,7 @@ export function ProveedoresTab({ proveedores: initialProveedores }: ProveedoresT
     setValue("servicio",  proveedor.servicio  || "");
     setValue("direccion", proveedor.direccion || "");
     setValue("contacto",  proveedor.contacto  || "");
+    if (proveedor.categoria_id) setValue("categoriaId", proveedor.categoria_id);
     setShowForm(true);
     setError(null);
   };
@@ -119,7 +130,7 @@ export function ProveedoresTab({ proveedores: initialProveedores }: ProveedoresT
           <div>
             <CardTitle>Proveedores</CardTitle>
             <CardDescription>
-              Empresas y talleres que prestan servicios de mantenimiento
+              Talleres, laboratorios, droguerías, estaciones y demás proveedores, por categoría
             </CardDescription>
           </div>
           <Button onClick={() => { setShowForm(!showForm); setEditingId(null); reset(); }} size="sm">
@@ -137,6 +148,21 @@ export function ProveedoresTab({ proveedores: initialProveedores }: ProveedoresT
                 {editingId !== null ? "Editar Proveedor" : "Nuevo Proveedor"}
               </h3>
               {error && <p className="text-sm text-red-600">{error}</p>}
+
+              <div className="max-w-sm">
+                <Label htmlFor="prov-categoria">Categoría *</Label>
+                <select
+                  id="prov-categoria"
+                  className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  {...register("categoriaId", { setValueAs: (v) => (v === "" ? undefined : Number(v)) })}
+                >
+                  <option value="">Elige la categoría</option>
+                  {categorias.filter((c) => c.activo).map((c) => (
+                    <option key={c.id} value={c.id}>{c.nombre}</option>
+                  ))}
+                </select>
+                {errors.categoriaId && <p className="text-xs text-red-600 mt-1">{errors.categoriaId.message}</p>}
+              </div>
 
               {/* Fila 1: nombre, NIT */}
               <div className="grid gap-4 sm:grid-cols-2">
@@ -196,11 +222,29 @@ export function ProveedoresTab({ proveedores: initialProveedores }: ProveedoresT
             </form>
           )}
 
+          {categorias.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <Label htmlFor="prov-filtro">Categoría</Label>
+              <select
+                id="prov-filtro"
+                className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+                value={filtroCategoria ?? ""}
+                onChange={(e) => setFiltroCategoria(e.target.value === "" ? null : Number(e.target.value))}
+              >
+                <option value="">Todas ({initialProveedores.length})</option>
+                {categorias.map((c) => (
+                  <option key={c.id} value={c.id}>{c.nombre} ({conteo.get(c.id) ?? 0})</option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Nombre</TableHead>
+                  <TableHead>Categoría</TableHead>
                   <TableHead>NIT</TableHead>
                   <TableHead>Teléfono</TableHead>
                   <TableHead>Ciudad</TableHead>
@@ -211,16 +255,17 @@ export function ProveedoresTab({ proveedores: initialProveedores }: ProveedoresT
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {initialProveedores.length === 0 ? (
+                {visibles.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center text-muted-foreground py-6">
-                      No hay proveedores registrados
+                    <TableCell colSpan={9} className="text-center text-muted-foreground py-6">
+                      {filtroCategoria === null ? "No hay proveedores registrados" : "No hay proveedores en esta categoría"}
                     </TableCell>
                   </TableRow>
                 ) : (
-                  initialProveedores.map((p) => (
+                  visibles.map((p) => (
                     <TableRow key={p.id}>
                       <TableCell className="font-medium">{p.nombre}</TableCell>
+                      <TableCell className="text-sm text-gray-600">{(p.categoria_id && nombreCategoria.get(p.categoria_id)) || "—"}</TableCell>
                       <TableCell className="text-sm text-gray-600">{p.nit || "—"}</TableCell>
                       <TableCell className="text-sm text-gray-600">{p.telefono || "—"}</TableCell>
                       <TableCell className="text-sm text-gray-600">{p.ciudad || "—"}</TableCell>
@@ -255,6 +300,8 @@ export function ProveedoresTab({ proveedores: initialProveedores }: ProveedoresT
           </div>
         </CardContent>
       </Card>
+
+      {esAdmin && <CategoriasProveedor categorias={categorias} conteo={conteo} />}
 
       <AlertDialog open={deactivateId != null} onOpenChange={(o) => !o && setDeactivateId(null)}>
         <AlertDialogContent>

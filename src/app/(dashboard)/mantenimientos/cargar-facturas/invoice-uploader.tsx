@@ -1,5 +1,7 @@
 "use client";
 
+import { ProveedorDeLista, type ProveedorOpcion } from "@/components/proveedores/proveedor-de-lista";
+import { emparejarProveedor } from "@/lib/categorias-proveedor";
 import { hoyBogota } from "@/lib/fechas";
 import { useState, useCallback, useRef, useId } from "react";
 import { Loader2, CheckCircle2, XCircle, Trash2, RotateCcw, FileText, Image as ImageIcon } from "lucide-react";
@@ -58,6 +60,7 @@ function InvoicePreviewForm({
   item,
   vehicles,
   categories,
+  proveedores,
   pendientes,
   onApprove,
   onDiscard,
@@ -65,6 +68,7 @@ function InvoicePreviewForm({
   item: QueueItem;
   vehicles: Vehicle[];
   categories: Category[];
+  proveedores: ProveedorOpcion[];
   pendientes: PendienteFactura[];
   onApprove: (data: AprobarFacturaData) => void;
   onDiscard: () => void;
@@ -80,7 +84,10 @@ function InvoicePreviewForm({
   const [fecha, setFecha] = useState(ext.fecha || hoyBogota());
   const [tipo, setTipo] = useState<"PREVENTIVO" | "CORRECTIVO">(ext.tipo || "CORRECTIVO");
   const [descripcion, setDescripcion] = useState(ext.descripcion_trabajo || "");
-  const [proveedor, setProveedor] = useState(ext.proveedor || "");
+  // Propone el taller si el nombre leído coincide con uno solo de la lista (migración 174).
+  const propuesto = emparejarProveedor(ext.proveedor, proveedores);
+  const [proveedor, setProveedor] = useState(propuesto?.nombre ?? ext.proveedor ?? "");
+  const [supplierId, setSupplierId] = useState<number | null>(propuesto?.id ?? null);
   const [factura, setFactura] = useState(ext.numero_factura || "");
   const [valor, setValor] = useState(String(ext.valor ?? ""));
   const [categoriaId, setCategoriaId] = useState("");
@@ -103,6 +110,7 @@ function InvoicePreviewForm({
       tipo,
       descripcionTrabajo: descripcion,
       proveedor,
+      supplierId,
       valor: Number(valor) || 0,
       numeroFactura: factura || undefined,
       categoriaId: categoriaId ? Number(categoriaId) : undefined,
@@ -197,7 +205,17 @@ function InvoicePreviewForm({
         {/* Proveedor */}
         <div className="space-y-1">
           <Label htmlFor={fid("proveedor")}>Proveedor *</Label>
-          <input id={fid("proveedor")} type="text" value={proveedor} onChange={(e) => setProveedor(e.target.value)} className={inputClass} placeholder="Nombre del taller" />
+          <ProveedorDeLista
+            id={fid("proveedor")}
+            categoria="Mantenimiento vehículos"
+            proveedores={proveedores}
+            supplierId={supplierId}
+            textoAnterior={proveedor}
+            onChange={(id, nombre) => {
+              setSupplierId(id);
+              setProveedor(nombre ?? "");
+            }}
+          />
         </div>
 
         {/* Nº Factura */}
@@ -299,6 +317,7 @@ function QueueItemCard({
   item,
   vehicles,
   categories,
+  proveedores,
   pendientes,
   onApprove,
   onDiscard,
@@ -307,6 +326,7 @@ function QueueItemCard({
   item: QueueItem;
   vehicles: Vehicle[];
   categories: Category[];
+  proveedores: ProveedorOpcion[];
   pendientes: PendienteFactura[];
   onApprove: (uid: string, data: AprobarFacturaData, forzar?: boolean) => void;
   onDiscard: (uid: string) => void;
@@ -388,6 +408,7 @@ function QueueItemCard({
             item={item}
             vehicles={vehicles}
             categories={categories}
+            proveedores={proveedores}
             pendientes={pendientes}
             onApprove={(data) => onApprove(item.uid, data)}
             onDiscard={() => onDiscard(item.uid)}
@@ -422,10 +443,12 @@ function QueueItemCard({
 export function InvoiceUploader({
   vehicles,
   categories,
+  proveedores,
   pendientes,
 }: {
   vehicles: Vehicle[];
   categories: Category[];
+  proveedores: ProveedorOpcion[];
   pendientes: PendienteFactura[];
 }) {
   const [queue, setQueue] = useState<QueueItem[]>([]);
@@ -559,6 +582,7 @@ export function InvoiceUploader({
             item={item}
             vehicles={vehicles}
             categories={categories}
+            proveedores={proveedores}
             pendientes={pendientes}
             onApprove={(uid, data, forzar) => handleApprove(uid, data, forzar)}
             onDiscard={handleDiscard}

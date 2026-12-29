@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { resolverCategoria, type CategoriaProveedor } from "@/lib/categorias-proveedor";
 import { auditar } from "@/lib/auditoria";
 import { revalidatePath } from "next/cache";
 import { requirePermiso } from "@/app/api/actions/auth";
@@ -463,6 +464,8 @@ export async function importarProveedores(filas: FilaProveedor[]): Promise<Resul
   const resultado: ResultadoCarga = { exitosos: 0, errores: [], omitidos: [] };
 
   const { data: suppliers } = await supabase.from("suppliers").select("id, nombre, nit");
+  // Categoría obligatoria (migración 174): por nombre o código, sin importar mayúsculas ni tildes.
+  const { data: categorias } = await (supabase as any).from("supplier_categories").select("id, codigo, nombre, activo, orden");
 
   const byNit = new Map<string, boolean>();
   const byNombre = new Map<string, boolean>();
@@ -494,6 +497,7 @@ export async function importarProveedores(filas: FilaProveedor[]): Promise<Resul
           servicio:  raw.servicio,
           direccion: raw.direccion,
           contacto:  raw.contacto,
+          categoria: raw.categoria,
         });
 
         if (!rowParsed.success) {
@@ -506,6 +510,11 @@ export async function importarProveedores(filas: FilaProveedor[]): Promise<Resul
         }
 
         const r = rowParsed.data;
+        const categoria = resolverCategoria(r.categoria, (categorias ?? []) as CategoriaProveedor[]);
+        if (!categoria) {
+          erroresLote.push({ fila: filaNum, error: `Categoría «${r.categoria}» no existe o está inactiva`, datos: raw });
+          continue;
+        }
         const nk = normNitKey(r.nit);
         const nkNombre = normNombreKey(r.nombre);
 
@@ -545,6 +554,7 @@ export async function importarProveedores(filas: FilaProveedor[]): Promise<Resul
           servicio:  r.servicio,
           direccion: r.direccion,
           contacto:  r.contacto  ?? null,
+          categoria_id: categoria.id,
           activo: true,
         });
       } catch {

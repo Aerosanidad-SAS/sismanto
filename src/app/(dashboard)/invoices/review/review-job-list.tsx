@@ -1,5 +1,7 @@
 "use client";
 
+import { ProveedorDeLista, type ProveedorOpcion } from "@/components/proveedores/proveedor-de-lista";
+import { emparejarProveedor } from "@/lib/categorias-proveedor";
 import { useState } from "react";
 import {
   approveInvoiceJob,
@@ -23,6 +25,8 @@ interface Props {
   jobs:       InvoiceJob[];
   vehicles:   { id: string; placa: string }[];
   categories: { id: number; nombre: string; grupo_padre: string | null }[];
+  /** Talleres (categoría Mantenimiento vehículos, migración 174). */
+  proveedores?: ProveedorOpcion[];
 }
 
 interface FormState {
@@ -31,20 +35,24 @@ interface FormState {
   tipo:               "PREVENTIVO" | "CORRECTIVO";
   descripcionTrabajo: string;
   proveedor:          string;
+  supplierId:         number | null;
   valor:              string;
   numeroFactura:      string;
   categoriaId:        string;
   kilometrajeActual:  string;
 }
 
-function buildInitialForm(job: InvoiceJob): FormState {
+function buildInitialForm(job: InvoiceJob, proveedores: ProveedorOpcion[]): FormState {
   const d = job.extracted_data;
+  // Propone el taller si el nombre leído coincide con uno solo de la lista; si no, quien revisa lo elige.
+  const propuesto = emparejarProveedor(d?.supplier_name, proveedores);
   return {
     vehicleId:          job.vehicle_id ?? "",
     fecha:              d?.invoice_date ?? "",
     tipo:               d?.tipo ?? "CORRECTIVO",
     descripcionTrabajo: d?.work_description ?? "",
-    proveedor:          d?.supplier_name ?? "",
+    proveedor:          propuesto?.nombre ?? d?.supplier_name ?? "",
+    supplierId:         propuesto?.id ?? null,
     valor:              d?.total_amount != null ? String(d.total_amount) : "",
     numeroFactura:      d?.invoice_number ?? "",
     categoriaId:        "",
@@ -56,19 +64,21 @@ function JobCard({
   job,
   vehicles,
   categories,
+  proveedores,
   onResolved,
 }: {
   job:        InvoiceJob;
   vehicles:   Props["vehicles"];
   categories: Props["categories"];
+  proveedores: ProveedorOpcion[];
   onResolved: (id: string) => void;
 }) {
-  const [form, setForm]       = useState<FormState>(() => buildInitialForm(job));
+  const [form, setForm]       = useState<FormState>(() => buildInitialForm(job, proveedores));
   const [loading, setLoading] = useState(false);
   const [error, setError]     = useState<string | null>(null);
   const [open, setOpen]       = useState(true);
 
-  function set(key: keyof FormState, value: string) {
+  function set(key: Exclude<keyof FormState, "supplierId">, value: string) {
     setForm((prev) => ({ ...prev, [key]: value }));
   }
 
@@ -88,6 +98,7 @@ function JobCard({
       tipo:               form.tipo,
       descripcionTrabajo: form.descripcionTrabajo,
       proveedor:          form.proveedor,
+      supplierId:         form.supplierId,
       valor,
       numeroFactura:      form.numeroFactura || undefined,
       categoriaId:        form.categoriaId ? Number(form.categoriaId) : undefined,
@@ -221,10 +232,14 @@ function JobCard({
               </div>
 
               <div className="space-y-1">
-                <Label>Proveedor *</Label>
-                <Input
-                  value={form.proveedor}
-                  onChange={(e) => set("proveedor", e.target.value)}
+                <Label htmlFor={`prov-${job.id}`}>Proveedor *</Label>
+                <ProveedorDeLista
+                  id={`prov-${job.id}`}
+                  categoria="Mantenimiento vehículos"
+                  proveedores={proveedores}
+                  supplierId={form.supplierId}
+                  textoAnterior={form.proveedor}
+                  onChange={(supplierId, nombre) => setForm((p) => ({ ...p, supplierId, proveedor: nombre ?? "" }))}
                 />
               </div>
 
@@ -285,7 +300,7 @@ function JobCard({
   );
 }
 
-export function ReviewJobList({ jobs, vehicles, categories }: Props) {
+export function ReviewJobList({ jobs, vehicles, categories, proveedores = [] }: Props) {
   const [visible, setVisible] = useState<string[]>(jobs.map((j) => j.id));
 
   if (visible.length === 0) {
@@ -311,6 +326,7 @@ export function ReviewJobList({ jobs, vehicles, categories }: Props) {
           job={job}
           vehicles={vehicles}
           categories={categories}
+          proveedores={proveedores}
           onResolved={(id) => setVisible((prev) => prev.filter((v) => v !== id))}
         />
       ))}
