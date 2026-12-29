@@ -4,8 +4,7 @@ import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { requireAuth } from "@/app/api/actions/auth";
-import { puedeGestionarTickets } from "@/lib/auth-utils";
+import { getMisPermisos, requireAuth } from "@/app/api/actions/auth";
 import { notificarTicket } from "@/lib/tickets-correo";
 import { auditar } from "@/lib/auditoria";
 import { reabrirTicketSchema, ticketSchema, TICKET_ESTADOS } from "@/lib/validations";
@@ -125,7 +124,7 @@ export async function crearTicket(formData: FormData) {
   let nombreSolicitante = profile.nombre_completo ?? profile.email ?? "Usuario";
   const aNombreDe = formData.get("solicitante_id");
   if (typeof aNombreDe === "string" && aNombreDe && aNombreDe !== user.id) {
-    if (!puedeGestionarTickets(profile.role_codigo)) return { error: "Sin permisos para registrar a nombre de otra persona" };
+    if (!(await getMisPermisos()).includes("soporte.gestionar_tickets")) return { error: "Sin permisos para registrar a nombre de otra persona" };
     if (!z.string().guid().safeParse(aNombreDe).success) return { error: "Persona inválida" };
     const { data: nombre } = await createClient().rpc("nombre_solicitante_ticket", { p_user_id: aNombreDe });
     if (!nombre) return { error: "No se encontró a la persona seleccionada" };

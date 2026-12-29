@@ -3,8 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { getProfile, requireAuth } from "@/app/api/actions/auth";
-import { puedeConfigurarTickets, puedeGestionarTickets } from "@/lib/auth-utils";
+import { getMisPermisos, getProfile, requireAuth } from "@/app/api/actions/auth";
 import { auditar } from "@/lib/auditoria";
 import {
   ticketCatalogoTipoSchema,
@@ -42,7 +41,7 @@ const hhmm = (t: string) => t.slice(0, 5);
 
 async function admin() {
   const profile = await getProfile();
-  if (!profile || !puedeConfigurarTickets(profile.role_codigo)) return null;
+  if (!profile || !(await getMisPermisos()).includes("soporte.configurar_catalogos")) return null;
   return profile;
 }
 
@@ -179,7 +178,7 @@ export interface DisponibilidadRow {
 
 export async function getDisponibilidad(): Promise<DisponibilidadRow[]> {
   const profile = await getProfile();
-  if (!profile || !puedeGestionarTickets(profile.role_codigo)) return [];
+  if (!profile || !(await getMisPermisos()).includes("soporte.gestionar_tickets")) return [];
   const { data } = await createClient()
     .from("tickets_disponibilidad_mensual")
     .select("anio, mes, porcentaje, notas")
@@ -224,7 +223,7 @@ const fechaIso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 export async function getIndicadores(desde?: string, hasta?: string): Promise<(Indicadores & { config: ConfigTickets }) | null> {
   const profile = await getProfile();
-  if (!profile || !puedeGestionarTickets(profile.role_codigo)) return null;
+  if (!profile || !(await getMisPermisos()).includes("soporte.gestionar_tickets")) return null;
   const s = createClient();
   const config = await getConfigTickets();
 

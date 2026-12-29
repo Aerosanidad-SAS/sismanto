@@ -3,8 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { getProfile, requireAuth } from "@/app/api/actions/auth";
-import { puedeGestionarTickets } from "@/lib/auth-utils";
+import { getMisPermisos, getProfile, requireAuth } from "@/app/api/actions/auth";
 import { notificarTicket } from "@/lib/tickets-correo";
 import { auditar } from "@/lib/auditoria";
 import { TICKET_ESTADOS, TICKET_PRIORIDADES } from "@/lib/validations";
@@ -55,7 +54,7 @@ const idTicket = z.number().int().positive();
 
 async function gestor() {
   const profile = await getProfile();
-  if (!profile || !puedeGestionarTickets(profile.role_codigo)) return null;
+  if (!profile || !(await getMisPermisos()).includes("soporte.gestionar_tickets")) return null;
   return profile;
 }
 
@@ -179,7 +178,7 @@ export async function eliminarTicket(id: number) {
   const parsed = idTicket.safeParse(id);
   if (!parsed.success) return { error: "Ticket inválido" };
   const profile = await getProfile();
-  if (!profile || profile.role_codigo !== "ADMIN") return { error: "Solo un Administrador puede eliminar tickets" };
+  if (!profile || !(await getMisPermisos()).includes("soporte.eliminar")) return { error: "Solo un Administrador puede eliminar tickets" };
 
   const supabase = createClient();
   const { data: ticket } = await supabase.from("tickets").select("adjunto_path").eq("id", parsed.data).maybeSingle();
