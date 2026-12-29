@@ -261,15 +261,6 @@ export function partirNombreCompleto(completo: string): { n1: string; n2: string
 const ROLES_CAPTACION = ["ADMIN", "ANALISTA", "COORDINACION", "REGULACION", "MEDICO", "AUXILIAR_ENFERMERIA"];
 export const ROLES_CAPTACION_LISTA = ROLES_CAPTACION as ("ADMIN" | "ANALISTA" | "COORDINACION" | "REGULACION" | "MEDICO" | "AUXILIAR_ENFERMERIA")[];
 
-/** Ver, registrar y exportar el reporte SISPRO. */
-export function puedeUsarCaptacion(role: string | undefined | null): boolean {
-  return !!role && ROLES_CAPTACION.includes(role);
-}
-/** Editar y eliminar registros (cargo 1 de SISRES). */
-export function puedeAdministrarCaptacion(role: string | undefined | null): boolean {
-  return role === "ADMIN";
-}
-
 // ─── Campos obligatorios configurables (migración 086) ──────────────────────
 // Solo los OPCIONALES del formulario: los que exige SISPRO (identificación, nombres, país, tipo de usuario, momento,
 // motivo, egreso, CIE-10, médico…) siempre son obligatorios y no se configuran.

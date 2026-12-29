@@ -7,8 +7,8 @@ import type { MedicalServiceFormData } from "@/lib/validations";
 import { medicalServiceSchema, ETAPAS_SERVICIO } from "@/lib/validations";
 import { CAMPOS_PASO_SERVICIO, pasoADevolver } from "@/lib/estado-servicio";
 import { sanitizarTelefono, enviarPlantilla } from "@/lib/notifications/whatsapp";
-import { getProfile, requireRole } from "@/app/api/actions/auth";
-import { centroVisible, puedeCrearServicio, type UserRole } from "@/lib/auth-utils";
+import { getMisPermisos, getProfile, requirePermiso } from "@/app/api/actions/auth";
+import { centroVisible, type UserRole } from "@/lib/auth-utils";
 import { ciudadDeCentro } from "@/lib/servicios-centro";
 import { ciudadRegistroAlCrear, ERROR_CIUDAD_REGISTRO } from "@/lib/servicio-ciudad-registro";
 import { condicionServiciosVisibles } from "@/lib/servicios-centro-servidor";
@@ -18,9 +18,10 @@ import { textoDiagnostico } from "@/lib/servicio-detalle";
 import { confirmacionAlCrear } from "@/lib/servicios-confirmacion";
 import { z } from "zod";
 import { auditar } from "@/lib/auditoria";
+import { programarPushTripulacion } from "@/lib/avisos-push";
 import { hoyBogota, sumarDias } from "@/lib/fechas";
 import { tipoImagenPorContenido } from "@/lib/imagen-contenido";
-import { CAMPOS_PACIENTE_EN_SERVICIO, celdasPacienteEnServicio, exportaDatosPaciente, type PacienteExport } from "@/lib/pacientes-export";
+import { CAMPOS_PACIENTE_EN_SERVICIO, celdasPacienteEnServicio, type PacienteExport } from "@/lib/pacientes-export";
 import { tieneNoAptoPendiente } from "@/app/api/actions/solicitudes-no-apto";
 import { detalleConAtribucion } from "@/lib/atribucion-admin";
 import { mensajeFaltantesParaFinalizar, type FechasServicio } from "@/lib/servicios-finalizar";
@@ -39,6 +40,7 @@ import {
   type ServicioEnChoque,
 } from "@/lib/servicios-choque";
 import { filaDeActualizacion } from "@/lib/servicios-actualizacion";
+import { errorMotivoRegistroTardio, esRegistroTardio } from "@/lib/registro-tardio";
 import { idsUnicos, trozos, unirPacienteYMovil } from "@/lib/servicios-relaciones";
 import {
   EXPORT_MAX_FILAS,
@@ -50,10 +52,8 @@ import {
   limiteSinGestionar,
   type FiltrosServicios,
 } from "@/lib/servicios-lista";
+import { errorSiFueraDeCirculacion } from "@/lib/vehiculos-circulacion";
 
-// Mismo rol que ve la sección completa en SISRES (editarServicio.php,
-// "!$esMedicoAux") — Médico/Auxiliar no ven ni suben la Boleta de Salida.
-const ROLES_BOLETA_SALIDA: UserRole[] = ["ADMIN", "REGULACION", "ANALISTA"];
 const BOLETA_TAMANO_MAXIMO = 8 * 1024 * 1024; // 8MB — foto de un documento físico
 
 // SISRES no tiene una máquina de estados fija (Ronda 2, pregunta 3 en
@@ -270,7 +270,7 @@ export async function getServiciosMedicos(filtro?: { etapa?: string; desde?: str
 export async function getDetalleServicioTripulacion(
   id: number
 ): Promise<{ error: string } | { nombre: string; cedula: string; diagnostico: string; notas: string }> {
-  await requireRole(["ADMIN", "OVEM", "MEDICO", "AUXILIAR_ENFERMERIA"]);
+  await requirePermiso("servicios.ver.detalle_servicio_tripulacion");
   const idParsed = z.number().int().positive().safeParse(id);
   if (!idParsed.success) return { error: "ID inválido" };
 
@@ -315,8 +315,6 @@ export async function getDetalleServicioTripulacion(
 
 // ── Lista de servicios con filtros de SISRES (mostrarServicios.php) ────────
 
-const ROLES_LISTA_SERVICIOS: UserRole[] = ["ADMIN", "REGULACION", "MEDICO", "AUXILIAR_ENFERMERIA", "ANALISTA", "VISTA", "COORDINACION"];
-
 // Tipado laxo a propósito: el cliente de Supabase colapsa a `never` en este
 // repo (ver CLAUDE.md), y el builder solo recibe filtros encadenados.
 async function aplicarFiltrosServicios(query: any, filtros: FiltrosServicios, centro: { id: number; codigo: string } | null) {
@@ -350,7 +348,7 @@ async function aplicarFiltrosServicios(query: any, filtros: FiltrosServicios, ce
 // importados sin fecha de registro (190 al 15/10/2026) que tapaban a los recién creados: el regulador subía un servicio y no lo veía.
 /** Una página de servicios con el total, para la lista paginada de 100. */
 export async function buscarServicios(filtros: FiltrosServicios, pagina: number) {
-  const profile = await requireRole(ROLES_LISTA_SERVICIOS);
+  const profile = await requirePermiso("servicios.ver.servicios");
   const supabase = createClient();
   const desde = (Math.max(1, pagina) - 1) * SERVICIOS_POR_PAGINA;
 
@@ -372,7 +370,7 @@ export async function buscarServicios(filtros: FiltrosServicios, pagina: number)
  * Para marcar en verde o en rojo el selector de móvil del formulario de servicio.
  */
 export async function getMovilesEnServicio(): Promise<string[]> {
-  const profile = await requireRole(ROLES_LISTA_SERVICIOS);
+  const profile = await requirePermiso("servicios.ver.servicios");
   const supabase = createClient();
   const query = supabase
     .from("medical_services")
@@ -397,7 +395,7 @@ const DIAS_SUGERENCIAS_ASESOR = 180;
  * y baja a ~80 ms. De paso deja fuera las fechas de registro futuras (error del ETL).
  */
 export async function sugerirAsesores(texto: string): Promise<string[]> {
-  const profile = await requireRole(ROLES_LISTA_SERVICIOS);
+  const profile = await requirePermiso("servicios.ver.servicios");
   const q = z.string().trim().min(2).max(60).safeParse(texto);
   if (!q.success) return [];
   const supabase = createClient();
@@ -426,7 +424,7 @@ export async function sugerirAsesores(texto: string): Promise<string[]> {
 
 /** Valores reales para los desplegables de cliente y ciudades (distintos, ordenados). */
 export async function getOpcionesFiltroServicios() {
-  const profile = await requireRole(ROLES_LISTA_SERVICIOS);
+  const profile = await requirePermiso("servicios.ver.servicios");
   const supabase = createClient();
   const query = supabase
     .from("medical_services")
@@ -443,11 +441,11 @@ export async function getOpcionesFiltroServicios() {
 
 /** Filas para el Excel, con los mismos filtros de la lista (tope EXPORT_MAX_FILAS). */
 export async function exportarServicios(filtros: FiltrosServicios) {
-  const profile = await requireRole(ROLES_LISTA_SERVICIOS);
+  const profile = await requirePermiso("servicios.ver.servicios");
   const supabase = createClient();
   const filas: Record<string, unknown>[] = [];
   // Datos del paciente solo para quien ya puede exportar pacientes: a los demás roles no se les vuelca la tabla por aquí.
-  const conPaciente = exportaDatosPaciente(profile.role_codigo);
+  const conPaciente = (await getMisPermisos()).includes("pacientes.ver.pacientes");
   const LOTE = 1000; // PostgREST devuelve máximo 1000 filas por consulta
   for (let desde = 0; desde < EXPORT_MAX_FILAS; desde += LOTE) {
     const query = supabase
@@ -492,7 +490,7 @@ export async function exportarServicios(filtros: FiltrosServicios) {
  * Independiente de la página y los filtros, como en SISRES.
  */
 export async function getServiciosParaAvisos() {
-  const profile = await requireRole(ROLES_LISTA_SERVICIOS);
+  const profile = await requirePermiso("servicios.ver.servicios");
   const supabase = createClient();
   const en60 = new Date(Date.now() + 60 * 60_000).toISOString();
   const query = supabase
@@ -586,10 +584,15 @@ async function motivoParaNoFinalizar(supabase: ReturnType<typeof createClient>, 
   return desorden ? desorden + " Edita el servicio, corrige las horas y luego finalízalo." : null;
 }
 
-export async function crearServicioMedico(formData: MedicalServiceFormData, etapaInicial: string, confirmarChoque = false) {
+export async function crearServicioMedico(
+  formData: MedicalServiceFormData,
+  etapaInicial: string,
+  confirmarChoque = false,
+  motivoRegistroTardio: string | null = null
+) {
   // Médico y auxiliar atienden los servicios que les asignan; no los registran (la RLS lo exige también, migración 160).
   const perfilCreador = await getProfile();
-  if (!perfilCreador || !puedeCrearServicio(perfilCreador.role_codigo)) {
+  if (!perfilCreador || !(await getMisPermisos()).includes("servicios.crear.medical_services_centro")) {
     return { error: "Tu rol no registra servicios nuevos. Pídeselo a Regulación." };
   }
   const parsed = medicalServiceSchema.safeParse(formData);
@@ -619,6 +622,14 @@ export async function crearServicioMedico(formData: MedicalServiceFormData, etap
   const { data: userData } = await supabase.auth.getUser();
   const profile = await getProfile();
   const fila = aFilaServicio(parsed.data);
+  // Registro tardío (migración 164): si el servicio ya pasó, queda marcado y con motivo. El formulario usa la misma regla; si
+  // por desfase de reloj no pidió el motivo, `pideMotivoTardio` le dice que lo muestre.
+  const tardio = esRegistroTardio(fila, etapa);
+  const motivoTardio = tardio ? (motivoRegistroTardio ?? "").trim() : null;
+  if (tardio) {
+    const errorMotivo = errorMotivoRegistroTardio(motivoTardio);
+    if (errorMotivo) return { error: errorMotivo, pideMotivoTardio: true as const };
+  }
   // #387: la misma regla del formulario, para que no se salte llamando la acción a mano.
   const ciudadRegistro = await ciudadRegistroAlCrear({
     ciudad: fila.ciudad_registro,
@@ -635,6 +646,11 @@ export async function crearServicioMedico(formData: MedicalServiceFormData, etap
   if (fila.vehicle_id && (await tieneNoAptoPendiente(fila.vehicle_id))) {
     return { error: "Ese vehículo tiene una solicitud de NO APTO pendiente de aval — no se le puede asignar un servicio." };
   }
+  // FDC (159): un vendido no recibe servicios (la base de datos también lo rechaza).
+  if (fila.vehicle_id) {
+    const fdc = await errorSiFueraDeCirculacion(supabase, fila.vehicle_id);
+    if (fdc) return { error: fdc };
+  }
   // Aviso (no bloqueo) si otro servicio abierto usa el mismo vehículo o tripulante a esa hora: Regulación lo confirma.
   if (!confirmarChoque && (ETAPAS_QUE_CHOCAN as readonly string[]).includes(etapa)) {
     const choque = await buscarChoques(supabase, fila);
@@ -648,6 +664,8 @@ export async function crearServicioMedico(formData: MedicalServiceFormData, etap
       etapa,
       operational_center_id: await centroDelServicio(supabase, fila.vehicle_id, profile?.operational_center_id ?? null),
       created_by: userData.user?.id ?? null,
+      registro_tardio: tardio,
+      motivo_registro_tardio: motivoTardio,
       // #383: creado ya con móvil y tripulación completos, no hay que volver a confirmarlo.
       ...confirmacionAlCrear({ ...fila, etapa }, profile),
     })
@@ -655,7 +673,13 @@ export async function crearServicioMedico(formData: MedicalServiceFormData, etap
     .single();
   if (error) return { error: error.message };
   await notificarEtapaServicio(supabase, data.id, etapa, data.tipo_servicio, data.patient_id);
-  await auditar("INSERTAR", "servicios", data.id, `Servicio creado (${data.tipo_servicio}, etapa ${etapa})`);
+  await auditar(
+    "INSERTAR",
+    "servicios",
+    data.id,
+    `Servicio creado (${data.tipo_servicio}, etapa ${etapa})${tardio ? `. Registro tardío: ${motivoTardio}` : ""}`
+  );
+  programarPushTripulacion();
   revalidatePath("/servicios");
   return { success: true, data };
 }
@@ -676,9 +700,9 @@ export async function actualizarServicioMedico(id: number, formData: MedicalServ
   if (desorden) return { error: desorden };
   const { data: actual, error: errorActual } = await supabase
     .from("medical_services")
-    .select("etapa, ovem_user_id")
+    .select("etapa, ovem_user_id, vehicle_id")
     .eq("id", idParsed.data)
-    .maybeSingle<{ etapa: string; ovem_user_id: string | null }>();
+    .maybeSingle<{ etapa: string; ovem_user_id: string | null; vehicle_id: string | null }>();
   if (errorActual) return { error: errorActual.message };
   if (actual?.etapa === "FINALIZADO") {
     const falta = mensajeFaltantesParaFinalizar(parsed.data.tipo_servicio, parsed.data);
@@ -701,6 +725,11 @@ export async function actualizarServicioMedico(id: number, formData: MedicalServ
   // asignado a un servicio — tampoco al editar uno que ya lo tenía.
   if (!esMedicoAux && fila.vehicle_id && (await tieneNoAptoPendiente(fila.vehicle_id))) {
     return { error: "Ese vehículo tiene una solicitud de NO APTO pendiente de aval — no se le puede asignar un servicio." };
+  }
+  // FDC (159): solo al CAMBIAR de vehículo; editar un servicio viejo de un vendido sigue permitido.
+  if (!esMedicoAux && fila.vehicle_id && fila.vehicle_id !== actual?.vehicle_id) {
+    const fdc = await errorSiFueraDeCirculacion(supabase, fila.vehicle_id);
+    if (fdc) return { error: fdc };
   }
   // Mismo aviso que al crear; el servicio que se edita no choca consigo mismo.
   if (!confirmarChoque && actual && (ETAPAS_QUE_CHOCAN as readonly string[]).includes(actual.etapa)) {
@@ -728,6 +757,7 @@ export async function actualizarServicioMedico(id: number, formData: MedicalServ
     return { error: "No tiene permiso para editar este servicio — si ya está FINALIZADO, solo Regulación, Analista o Administrador pueden modificarlo." };
   }
   await auditar("MODIFICAR", "servicios", idParsed.data, "Servicio actualizado");
+  programarPushTripulacion();
   revalidatePath("/servicios");
   return { success: true };
 }
@@ -780,11 +810,11 @@ export async function cambiarEtapaServicio(id: number, etapaActual: string, etap
   }
   await notificarEtapaServicio(supabase, data[0].id, nueva, data[0].tipo_servicio, data[0].patient_id);
   await auditar("MODIFICAR", "servicios", data[0].id, `Etapa: ${actual} → ${nueva}${motivo?.trim() ? `. Motivo: ${motivo.trim()}` : ""}`);
+  programarPushTripulacion();
   revalidatePath("/servicios");
   return { success: true };
 }
 
-const ROLES_CIERRE_EN_BLOQUE: UserRole[] = ["ADMIN", "REGULACION", "ANALISTA"];
 const MAX_CIERRE_EN_BLOQUE = 100;
 
 /**
@@ -797,7 +827,7 @@ export async function cambiarEtapaVarios(
   etapaNueva: "FINALIZADO" | "CANCELADO",
   motivo?: string
 ): Promise<{ error?: string; aplicados: number; fallidos: { id: number; error: string }[] }> {
-  await requireRole(ROLES_CIERRE_EN_BLOQUE);
+  await requirePermiso("servicios.editar.servicios");
   const lista = z.array(z.number().int().positive()).min(1).max(MAX_CIERRE_EN_BLOQUE).safeParse([...new Set(ids)]);
   if (!lista.success) return { error: `Elige entre 1 y ${MAX_CIERRE_EN_BLOQUE} servicios.`, aplicados: 0, fallidos: [] };
 
@@ -818,12 +848,13 @@ export async function cambiarEtapaVarios(
     if ("error" in res && res.error) fallidos.push({ id, error: res.error });
     else aplicados++;
   }
+  programarPushTripulacion();
   return { aplicados, fallidos };
 }
 
 /** Cuántos servicios hay en cada vista de la pantalla Servicios (Hoy y Estancados), dentro de lo que ve quien pregunta. */
 export async function contarVistasServicios(ciudad?: string) {
-  const profile = await requireRole(ROLES_LISTA_SERVICIOS);
+  const profile = await requirePermiso("servicios.ver.servicios");
   const supabase = createClient();
   const centro = centroVisible(profile);
   const hoy = hoyBogota();
@@ -989,7 +1020,7 @@ export async function eliminarServicioMedico(id: number) {
  * la ruta, no una URL pública — ver getUrlBoletaSalida() para mostrarla.
  */
 export async function subirBoletaSalida(servicioId: number, file: File) {
-  await requireRole(ROLES_BOLETA_SALIDA);
+  await requirePermiso("servicios.crear.boleta_salida");
 
   const idParsed = z.number().int().positive().safeParse(servicioId);
   if (!idParsed.success) return { error: "ID inválido" };

@@ -1,9 +1,9 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { listarActasEntrega } from "@/app/api/actions/formatos-ti-acta-entrega";
 import { ActaEntregaTabla } from "@/components/formatos-ti/acta-entrega-tabla";
 import { FormatosPaginacion } from "@/components/formatos-ti/formatos-paginacion";
-import { ROLES_FORMATOS_TI, paramPagina, paramTexto } from "@/lib/formatos-ti/comun";
+import { paramPagina, paramTexto } from "@/lib/formatos-ti/comun";
 
 export default async function ActaEntregaPage(
   props: {
@@ -11,7 +11,7 @@ export default async function ActaEntregaPage(
   }
 ) {
   const searchParams = await props.searchParams;
-  await requireRole([...ROLES_FORMATOS_TI]);
+  await requirePermiso("formatos_ti.pantalla.formatos_ti_acta_entrega");
   const filtros = {
     q: paramTexto(searchParams, "q"),
     tipo: ["CELULAR", "GENERAL"].includes(paramTexto(searchParams, "tipo")) ? paramTexto(searchParams, "tipo") : "",

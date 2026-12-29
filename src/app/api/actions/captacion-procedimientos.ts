@@ -4,10 +4,9 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import { auditar } from "@/lib/auditoria";
 import { aTimestamptzColombia } from "@/lib/hora-colombia";
-import { puedeAdministrarCaptacion, puedeUsarCaptacion } from "@/lib/captacion";
 import {
   captacionProcedimientosSchema,
   esEnvioRepetido,
@@ -24,7 +23,7 @@ const MAX_FILAS_LISTA = 1000;
 
 async function usuario() {
   const profile = await getProfile();
-  return profile && puedeUsarCaptacion(profile.role_codigo) ? profile : null;
+  return profile && (await getMisPermisos()).includes("captacion.acceso") ? profile : null;
 }
 
 export interface FiltrosProcedimientos {
@@ -92,10 +91,10 @@ export async function crearProcedimientosExternos(datos: CaptacionProcedimientos
 
 /** Eliminar = desactivar todas las líneas del lote (como la captación completa). Solo ADMIN. */
 export async function eliminarProcedimientosExternos(lote: string) {
-  const loteOk = z.string().uuid().safeParse(lote);
+  const loteOk = z.string().guid().safeParse(lote);
   const profile = await getProfile();
   if (!loteOk.success) return { error: "Registro inválido" };
-  if (!profile || !puedeAdministrarCaptacion(profile.role_codigo)) return { error: "Solo un Administrador puede eliminar estos registros" };
+  if (!profile || !(await getMisPermisos()).includes("captacion.gestionar")) return { error: "Solo un Administrador puede eliminar estos registros" };
 
   const { data, error } = await createClient()
     .from("captacion_procedimientos")

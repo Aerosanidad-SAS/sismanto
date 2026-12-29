@@ -1,4 +1,4 @@
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -26,7 +26,7 @@ const ETIQUETA_ENTORNO: Record<string, string> = {
 };
 
 export default async function EntornoPage() {
-  await requireRole(["ADMIN"]);
+  await requirePermiso("configuracion.pantalla.admin_campos_obligatorios");
   const d = diagnosticarEntorno(process.env);
   // El correo puede estar configurado en Administración → Configuración general (pisa a las variables): el resumen
   // cuenta eso también. Las filas de abajo siguen mostrando solo las variables de entorno.

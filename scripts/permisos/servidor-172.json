@@ -1,0 +1,2500 @@
+[
+  {
+    "codigo": "auditoria.pantalla.auditoria",
+    "modulo": "auditoria",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Abrir la pantalla /auditoria",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/auditoria/page.tsx",
+        "funcion": "AuditoriaPage",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "biomedica.crear.foto_equipo_biomedico",
+    "modulo": "biomedica",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Subir foto equipo biomedico",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "MANTENIMIENTO"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/inventario-biomedico.ts",
+        "funcion": "subirFotoEquipoBiomedico",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "MANTENIMIENTO"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "biomedica.pantalla.equipos_checklists",
+    "modulo": "biomedica",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Abrir la pantalla /equipos/checklists, /equipos, /equipos/plantillas",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "COORDINACION",
+      "MANTENIMIENTO",
+      "VISTA"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/equipos/checklists/page.tsx",
+        "funcion": "ChecklistsBiomedicosPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "COORDINACION",
+          "MANTENIMIENTO",
+          "VISTA"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/equipos/page.tsx",
+        "funcion": "EquiposPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "COORDINACION",
+          "MANTENIMIENTO",
+          "VISTA"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/equipos/plantillas/page.tsx",
+        "funcion": "PlantillasBiomedicasPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "COORDINACION",
+          "MANTENIMIENTO",
+          "VISTA"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "biomedica.pantalla.equipos_notificaciones",
+    "modulo": "biomedica",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Abrir la pantalla /equipos/notificaciones",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/equipos/notificaciones/page.tsx",
+        "funcion": "NotificacionesInventarioPage",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "captacion.pantalla.aerolineas",
+    "modulo": "captacion",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Abrir la pantalla /aerolineas, /aeropuertos",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "MEDICO",
+      "VISTA"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/aerolineas/page.tsx",
+        "funcion": "AerolineasPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "MEDICO",
+          "VISTA"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/aeropuertos/page.tsx",
+        "funcion": "AeropuertosPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "MEDICO",
+          "VISTA"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "captacion.pantalla.captacion_informes",
+    "modulo": "captacion",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Abrir la pantalla /captacion/informes, /captacion/nueva, /captacion, /captacion/procedimientos/nueva, /captacion/procedimientos, /captacion/[id]",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "AUXILIAR_ENFERMERIA",
+      "COORDINACION",
+      "MEDICO",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/captacion/informes/page.tsx",
+        "funcion": "InformesCaptacionPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "AUXILIAR_ENFERMERIA",
+          "COORDINACION",
+          "MEDICO",
+          "REGULACION"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/captacion/nueva/page.tsx",
+        "funcion": "NuevaCaptacionPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "AUXILIAR_ENFERMERIA",
+          "COORDINACION",
+          "MEDICO",
+          "REGULACION"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/captacion/page.tsx",
+        "funcion": "CaptacionPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "AUXILIAR_ENFERMERIA",
+          "COORDINACION",
+          "MEDICO",
+          "REGULACION"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/captacion/procedimientos/nueva/page.tsx",
+        "funcion": "NuevoProcedimientoExternoPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "AUXILIAR_ENFERMERIA",
+          "COORDINACION",
+          "MEDICO",
+          "REGULACION"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/captacion/procedimientos/page.tsx",
+        "funcion": "ProcedimientosExternosPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "AUXILIAR_ENFERMERIA",
+          "COORDINACION",
+          "MEDICO",
+          "REGULACION"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/captacion/[id]/page.tsx",
+        "funcion": "CaptacionDetallePage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "AUXILIAR_ENFERMERIA",
+          "COORDINACION",
+          "MEDICO",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "clientes.ver.directorio_clientes",
+    "modulo": "clientes",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Ver directorio clientes, ver directorio proveedores",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/directorios.ts",
+        "funcion": "getDirectorioClientes",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "REGULACION"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/directorios.ts",
+        "funcion": "getDirectorioProveedores",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "combustible.crear.combustible_proveedor",
+    "modulo": "combustible",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Cargar combustible proveedor",
+    "roles": [
+      "ADMIN",
+      "ANALISTA"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/combustible-proveedor.ts",
+        "funcion": "cargarCombustibleProveedor",
+        "roles": [
+          "ADMIN",
+          "ANALISTA"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "combustible.pantalla.combustible",
+    "modulo": "combustible",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Abrir la pantalla /combustible",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "GERENCIAL"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/combustible/page.tsx",
+        "funcion": "CombustiblePage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "GERENCIAL"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "combustible.ver.ultima_carga_combustible",
+    "modulo": "combustible",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Ver ultima carga combustible",
+    "roles": [
+      "ADMIN",
+      "ANALISTA"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/combustible-proveedor.ts",
+        "funcion": "getUltimaCargaCombustible",
+        "roles": [
+          "ADMIN",
+          "ANALISTA"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "comunicaciones.pantalla.comunicaciones",
+    "modulo": "comunicaciones",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Abrir la pantalla /comunicaciones",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "COORDINACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/comunicaciones/page.tsx",
+        "funcion": "ComunicacionesPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "COORDINACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "configuracion.crear.mantenimientos",
+    "modulo": "configuracion",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Importar mantenimientos, importar combustible, importar vehiculos, importar proveedores",
+    "roles": [
+      "ADMIN",
+      "ANALISTA"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/carga-masiva.ts",
+        "funcion": "importarMantenimientos",
+        "roles": [
+          "ADMIN",
+          "ANALISTA"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/carga-masiva.ts",
+        "funcion": "importarCombustible",
+        "roles": [
+          "ADMIN",
+          "ANALISTA"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/carga-masiva.ts",
+        "funcion": "importarVehiculos",
+        "roles": [
+          "ADMIN",
+          "ANALISTA"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/carga-masiva.ts",
+        "funcion": "importarProveedores",
+        "roles": [
+          "ADMIN",
+          "ANALISTA"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "configuracion.editar.grupo",
+    "modulo": "configuracion",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Guardar grupo, guardar ítem, actualizar empresa logo",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/checklist-config.ts",
+        "funcion": "guardarGrupo",
+        "roles": [
+          "ADMIN"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/checklist-config.ts",
+        "funcion": "guardarItem",
+        "roles": [
+          "ADMIN"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/company-settings.ts",
+        "funcion": "updateCompanyLogo",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "configuracion.eliminar.grupo",
+    "modulo": "configuracion",
+    "accion": "eliminar",
+    "tipo": "accion",
+    "descripcion": "Eliminar grupo, eliminar ítem",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/checklist-config.ts",
+        "funcion": "eliminarGrupo",
+        "roles": [
+          "ADMIN"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/checklist-config.ts",
+        "funcion": "eliminarItem",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "configuracion.pantalla.admin_campos_obligatorios",
+    "modulo": "configuracion",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Abrir la pantalla /admin/campos-obligatorios, /admin/configuracion-general, /admin/entorno, /admin/integraciones, /captacion/configuracion, /servicios/configuracion",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/admin/campos-obligatorios/page.tsx",
+        "funcion": "CamposObligatoriosPage",
+        "roles": [
+          "ADMIN"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/admin/configuracion-general/page.tsx",
+        "funcion": "ConfiguracionGeneralPage",
+        "roles": [
+          "ADMIN"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/admin/entorno/page.tsx",
+        "funcion": "EntornoPage",
+        "roles": [
+          "ADMIN"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/admin/integraciones/page.tsx",
+        "funcion": "IntegracionesPage",
+        "roles": [
+          "ADMIN"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/captacion/configuracion/page.tsx",
+        "funcion": "ConfiguracionCaptacionPage",
+        "roles": [
+          "ADMIN"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/servicios/configuracion/page.tsx",
+        "funcion": "ConfiguracionServiciosPage",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "configuracion.ver.config_preoperacional",
+    "modulo": "configuracion",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Ver configuración preoperacional",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/checklist-config.ts",
+        "funcion": "getConfigPreoperacional",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "farmacia.crear.conteo",
+    "modulo": "farmacia",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Registrar conteo",
+    "roles": [
+      "ADMIN",
+      "AUXILIAR_ENFERMERIA",
+      "FARMACIA",
+      "MEDICO"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/farmacia.ts",
+        "funcion": "registrarConteo",
+        "roles": [
+          "ADMIN",
+          "AUXILIAR_ENFERMERIA",
+          "FARMACIA",
+          "MEDICO"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "farmacia.ver.mis_ubicaciones",
+    "modulo": "farmacia",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Ver mis ubicaciones, ver ítems para contar",
+    "roles": [
+      "ADMIN",
+      "AUXILIAR_ENFERMERIA",
+      "FARMACIA",
+      "MEDICO"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/farmacia.ts",
+        "funcion": "getMisUbicaciones",
+        "roles": [
+          "ADMIN",
+          "AUXILIAR_ENFERMERIA",
+          "FARMACIA",
+          "MEDICO"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/farmacia.ts",
+        "funcion": "getItemsParaContar",
+        "roles": [
+          "ADMIN",
+          "AUXILIAR_ENFERMERIA",
+          "FARMACIA",
+          "MEDICO"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "farmacia.ver.tablero_farmacia",
+    "modulo": "farmacia",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Ver tablero farmacia",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "FARMACIA",
+      "GERENCIAL"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/farmacia.ts",
+        "funcion": "getTableroFarmacia",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "FARMACIA",
+          "GERENCIAL"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "formatos_ti.pantalla.formatos_ti_acta_entrega",
+    "modulo": "formatos_ti",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Abrir la pantalla /formatos-ti/acta-entrega, /formatos-ti/baja, /formatos-ti/diagnostico, /formatos-ti/prestamo",
+    "roles": [
+      "ADMIN",
+      "ANALISTA"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/formatos-ti/acta-entrega/page.tsx",
+        "funcion": "ActaEntregaPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/formatos-ti/baja/page.tsx",
+        "funcion": "BajaPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/formatos-ti/diagnostico/page.tsx",
+        "funcion": "DiagnosticoPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/formatos-ti/prestamo/page.tsx",
+        "funcion": "PrestamoPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "mantenimiento.crear.mantenimiento",
+    "modulo": "mantenimiento",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Registrar costo anual, crear mantenimiento, subir soporte mantenimiento",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "MANTENIMIENTO"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/costos-anuales.ts",
+        "funcion": "registrarCostoAnual",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "MANTENIMIENTO"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/mantenimientos.ts",
+        "funcion": "crearMantenimiento",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "MANTENIMIENTO"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/mantenimientos.ts",
+        "funcion": "subirSoporteMantenimiento",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "MANTENIMIENTO"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "mantenimiento.crear.pendiente_factura",
+    "modulo": "mantenimiento",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Anotar pendiente factura",
+    "roles": [
+      "ADMIN",
+      "MANTENIMIENTO"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/pendientes-factura.ts",
+        "funcion": "anotarPendienteFactura",
+        "roles": [
+          "ADMIN",
+          "MANTENIMIENTO"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "mantenimiento.editar.factura_mantenimiento",
+    "modulo": "mantenimiento",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Actualizar costo anual, extraer factura, aprobar factura mantenimiento, aprobar factura trabajo y 2 más",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "MANTENIMIENTO"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/costos-anuales.ts",
+        "funcion": "actualizarCostoAnual",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "MANTENIMIENTO"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/extract-invoice.ts",
+        "funcion": "extractInvoiceAction",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "MANTENIMIENTO"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/extract-invoice.ts",
+        "funcion": "aprobarFacturaMantenimiento",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "MANTENIMIENTO"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/invoice-jobs.ts",
+        "funcion": "approveInvoiceJob",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "MANTENIMIENTO"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/invoice-jobs.ts",
+        "funcion": "dismissInvoiceJob",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "MANTENIMIENTO"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/mantenimientos.ts",
+        "funcion": "actualizarMantenimientoCampo",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "MANTENIMIENTO"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "mantenimiento.editar.pendientes_factura",
+    "modulo": "mantenimiento",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Cerrar pendientes factura",
+    "roles": [
+      "ADMIN",
+      "MANTENIMIENTO"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/pendientes-factura.ts",
+        "funcion": "cerrarPendientesFactura",
+        "roles": [
+          "ADMIN",
+          "MANTENIMIENTO"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "mantenimiento.eliminar.costo_anual",
+    "modulo": "mantenimiento",
+    "accion": "eliminar",
+    "tipo": "accion",
+    "descripcion": "Eliminar costo anual",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/costos-anuales.ts",
+        "funcion": "eliminarCostoAnual",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "mantenimiento.pantalla.kpis",
+    "modulo": "mantenimiento",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Abrir la pantalla /kpis",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "GERENCIAL"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/kpis/page.tsx",
+        "funcion": "KPIsPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "GERENCIAL"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "mantenimiento.pantalla.mantenimientos",
+    "modulo": "mantenimiento",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Abrir la pantalla /mantenimientos",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "MANTENIMIENTO"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/mantenimientos/page.tsx",
+        "funcion": "MantenimientosPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "MANTENIMIENTO"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "mantenimiento.pantalla.mantenimientos_pendientes",
+    "modulo": "mantenimiento",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Abrir la pantalla /mantenimientos/pendientes",
+    "roles": [
+      "ADMIN",
+      "MANTENIMIENTO"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/mantenimientos/pendientes/page.tsx",
+        "funcion": "PendientesFacturaPage",
+        "roles": [
+          "ADMIN",
+          "MANTENIMIENTO"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "mantenimiento.ver.kpis_mantenimiento",
+    "modulo": "mantenimiento",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Ver kpis mantenimiento",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "GERENCIAL"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/kpis-mantenimiento.ts",
+        "funcion": "getKpisMantenimiento",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "GERENCIAL"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "mantenimiento.ver.pendientes_factura",
+    "modulo": "mantenimiento",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Listar pendientes factura",
+    "roles": [
+      "ADMIN",
+      "MANTENIMIENTO"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/pendientes-factura.ts",
+        "funcion": "listarPendientesFactura",
+        "roles": [
+          "ADMIN",
+          "MANTENIMIENTO"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "mantenimiento.ver.soporte_mantenimiento",
+    "modulo": "mantenimiento",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Ver trabajos para revisión, url soporte mantenimiento",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "MANTENIMIENTO"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/invoice-jobs.ts",
+        "funcion": "getJobsForReview",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "MANTENIMIENTO"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/mantenimientos.ts",
+        "funcion": "urlSoporteMantenimiento",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "MANTENIMIENTO"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "novedades.editar.incident",
+    "modulo": "novedades",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Cerrar novedad",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "MANTENIMIENTO",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/incidents.ts",
+        "funcion": "closeIncident",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "MANTENIMIENTO",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "novedades.editar.incident_prioridad",
+    "modulo": "novedades",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Actualizar novedad prioridad",
+    "roles": [
+      "ADMIN",
+      "ANALISTA"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/incidents.ts",
+        "funcion": "updateIncidentPrioridad",
+        "roles": [
+          "ADMIN",
+          "ANALISTA"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "ovem.crear.daily_check",
+    "modulo": "ovem",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Enviar diario chequeo, solicitar asignacion vehiculo",
+    "roles": [
+      "OVEM"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/ovem.ts",
+        "funcion": "submitDailyCheck",
+        "roles": [
+          "OVEM"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/solicitudes-asignacion.ts",
+        "funcion": "solicitarAsignacionVehiculo",
+        "roles": [
+          "OVEM"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "ovem.crear.ovem_fuel_log",
+    "modulo": "ovem",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Enviar ovem combustible registro",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "OVEM"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/ovem.ts",
+        "funcion": "submitOvemFuelLog",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "OVEM"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "ovem.crear.road_accident",
+    "modulo": "ovem",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Reportar vial accidente, registrar foto siniestro",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "OVEM",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/ovem.ts",
+        "funcion": "reportRoadAccident",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "OVEM",
+          "REGULACION"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/siniestros.ts",
+        "funcion": "registrarFotoSiniestro",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "OVEM",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "ovem.crear.solicitud_no_apto",
+    "modulo": "ovem",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Crear solicitud no apto",
+    "roles": [
+      "ADMIN",
+      "OVEM",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/solicitudes-no-apto.ts",
+        "funcion": "crearSolicitudNoApto",
+        "roles": [
+          "ADMIN",
+          "OVEM",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "ovem.crear.supply_check",
+    "modulo": "ovem",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Enviar dotación chequeo",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "AUXILIAR_ENFERMERIA"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/ovem.ts",
+        "funcion": "submitSupplyCheck",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "AUXILIAR_ENFERMERIA"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "ovem.editar.kilometraje_odometer",
+    "modulo": "ovem",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Actualizar kilometraje odómetro",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "OVEM"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/ovem.ts",
+        "funcion": "updateKilometrajeOdometer",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "OVEM"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "ovem.editar.solicitud_asignacion",
+    "modulo": "ovem",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Resolver solicitud asignacion",
+    "roles": [
+      "ADMIN",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/solicitudes-asignacion.ts",
+        "funcion": "resolverSolicitudAsignacion",
+        "roles": [
+          "ADMIN",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "ovem.editar.solicitud_no_apto",
+    "modulo": "ovem",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Resolver solicitud no apto",
+    "roles": [
+      "ADMIN",
+      "COORDINACION",
+      "MANTENIMIENTO"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/solicitudes-no-apto.ts",
+        "funcion": "resolverSolicitudNoApto",
+        "roles": [
+          "ADMIN",
+          "COORDINACION",
+          "MANTENIMIENTO"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "ovem.editar.turno",
+    "modulo": "ovem",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Cerrar turno",
+    "roles": [
+      "OVEM"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/cierre-turno.ts",
+        "funcion": "cerrarTurno",
+        "roles": [
+          "OVEM"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "ovem.ver.cierres_de_turno_hoy",
+    "modulo": "ovem",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Ver cierres de turno hoy",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "COORDINACION",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/cierre-turno.ts",
+        "funcion": "getCierresDeTurnoHoy",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "COORDINACION",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "ovem.ver.contexto_cierre",
+    "modulo": "ovem",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Ver contexto cierre",
+    "roles": [
+      "OVEM"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/cierre-turno.ts",
+        "funcion": "getContextoCierre",
+        "roles": [
+          "OVEM"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "ovem.ver.siniestro",
+    "modulo": "ovem",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Ver siniestro, ver siniestro id por novedad",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "COORDINACION",
+      "GERENCIAL",
+      "MANTENIMIENTO",
+      "OVEM",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/siniestros.ts",
+        "funcion": "getSiniestro",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "COORDINACION",
+          "GERENCIAL",
+          "MANTENIMIENTO",
+          "OVEM",
+          "REGULACION"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/siniestros.ts",
+        "funcion": "getSiniestroIdPorNovedad",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "COORDINACION",
+          "GERENCIAL",
+          "MANTENIMIENTO",
+          "OVEM",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "ovem.ver.solicitudes_asignacion_pendientes",
+    "modulo": "ovem",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Ver solicitudes asignacion pendientes",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/solicitudes-asignacion.ts",
+        "funcion": "getSolicitudesAsignacionPendientes",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "ovem.ver.solicitudes_no_apto_pendientes",
+    "modulo": "ovem",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Ver solicitudes no apto pendientes",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "COORDINACION",
+      "GERENCIAL",
+      "MANTENIMIENTO",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/solicitudes-no-apto.ts",
+        "funcion": "getSolicitudesNoAptoPendientes",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "COORDINACION",
+          "GERENCIAL",
+          "MANTENIMIENTO",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "ovem.ver.supply_check_for_today",
+    "modulo": "ovem",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Ver dotación chequeo para hoy",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "AUXILIAR_ENFERMERIA"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/ovem.ts",
+        "funcion": "getSupplyCheckForToday",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "AUXILIAR_ENFERMERIA"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "pacientes.pantalla.valoraciones",
+    "modulo": "pacientes",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Abrir la pantalla /valoraciones",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "MEDICO",
+      "VISTA"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/valoraciones/page.tsx",
+        "funcion": "ValoracionesPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "MEDICO",
+          "VISTA"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "pacientes.ver.pacientes",
+    "modulo": "pacientes",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Exportar pacientes",
+    "roles": [
+      "ADMIN",
+      "COORDINACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/pacientes.ts",
+        "funcion": "exportarPacientes",
+        "roles": [
+          "ADMIN",
+          "COORDINACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.crear.boleta_salida",
+    "modulo": "servicios",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Subir boleta salida",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/servicios-medicos.ts",
+        "funcion": "subirBoletaSalida",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.crear.entrega_turno",
+    "modulo": "servicios",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Crear entrega turno",
+    "roles": [
+      "ADMIN",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/entrega-turno.ts",
+        "funcion": "crearEntregaTurno",
+        "roles": [
+          "ADMIN",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.crear.service_type",
+    "modulo": "servicios",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Crear servicio tipo",
+    "roles": [
+      "ADMIN",
+      "ANALISTA"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/service-revenue.ts",
+        "funcion": "createServiceType",
+        "roles": [
+          "ADMIN",
+          "ANALISTA"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.editar.entregas_leidas",
+    "modulo": "servicios",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Marcar entregas leidas",
+    "roles": [
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/entrega-turno.ts",
+        "funcion": "marcarEntregasLeidas",
+        "roles": [
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.editar.servicios",
+    "modulo": "servicios",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Confirmar servicios, cambiar etapa varios",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/servicios-confirmacion.ts",
+        "funcion": "confirmarServicios",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "REGULACION"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/servicios-medicos.ts",
+        "funcion": "cambiarEtapaVarios",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.editar.titulares",
+    "modulo": "servicios",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Fijar titulares, cambiar operadores del dia",
+    "roles": [
+      "ADMIN",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/programacion.ts",
+        "funcion": "setTitulares",
+        "roles": [
+          "ADMIN",
+          "REGULACION"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/programacion.ts",
+        "funcion": "cambiarOperadoresDelDia",
+        "roles": [
+          "ADMIN",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.editar.vehicle_service_revenue",
+    "modulo": "servicios",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Guardar vehículo servicio ingreso",
+    "roles": [
+      "ADMIN",
+      "ANALISTA"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/service-revenue.ts",
+        "funcion": "upsertVehicleServiceRevenue",
+        "roles": [
+          "ADMIN",
+          "ANALISTA"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.eliminar.vehicle_service_revenue",
+    "modulo": "servicios",
+    "accion": "eliminar",
+    "tipo": "accion",
+    "descripcion": "Eliminar vehículo servicio ingreso",
+    "roles": [
+      "ADMIN",
+      "ANALISTA"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/service-revenue.ts",
+        "funcion": "deleteVehicleServiceRevenue",
+        "roles": [
+          "ADMIN",
+          "ANALISTA"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.pantalla.cotizaciones",
+    "modulo": "servicios",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Abrir la pantalla /cotizaciones",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/cotizaciones/page.tsx",
+        "funcion": "CotizacionesPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.pantalla.estadisticas",
+    "modulo": "servicios",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Abrir la pantalla /estadisticas",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "COORDINACION",
+      "GERENCIAL"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/estadisticas/page.tsx",
+        "funcion": "EstadisticasPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "COORDINACION",
+          "GERENCIAL"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.pantalla.servicios_id_seguimiento",
+    "modulo": "servicios",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Abrir la pantalla /servicios/[id]/seguimiento",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "AUXILIAR_ENFERMERIA",
+      "MEDICO",
+      "REGULACION",
+      "VISTA"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/servicios/[id]/seguimiento/page.tsx",
+        "funcion": "SeguimientoServicioPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "AUXILIAR_ENFERMERIA",
+          "MEDICO",
+          "REGULACION",
+          "VISTA"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.ver.detalle_servicio_tripulacion",
+    "modulo": "servicios",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Ver detalle servicio tripulacion",
+    "roles": [
+      "ADMIN",
+      "AUXILIAR_ENFERMERIA",
+      "MEDICO",
+      "OVEM"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/servicios-medicos.ts",
+        "funcion": "getDetalleServicioTripulacion",
+        "roles": [
+          "ADMIN",
+          "AUXILIAR_ENFERMERIA",
+          "MEDICO",
+          "OVEM"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.ver.entregas_turno",
+    "modulo": "servicios",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Ver entregas turno, ver novedades abiertas",
+    "roles": [
+      "ADMIN",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/entrega-turno.ts",
+        "funcion": "getEntregasTurno",
+        "roles": [
+          "ADMIN",
+          "REGULACION"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/programacion.ts",
+        "funcion": "getNovedadesAbiertas",
+        "roles": [
+          "ADMIN",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.ver.programacion_del_dia",
+    "modulo": "servicios",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Ver programacion del dia, ver cambios de vehiculo, ver historial operacion",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "COORDINACION",
+      "GERENCIAL",
+      "MANTENIMIENTO",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/programacion.ts",
+        "funcion": "getProgramacionDelDia",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "COORDINACION",
+          "GERENCIAL",
+          "MANTENIMIENTO",
+          "REGULACION"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/programacion.ts",
+        "funcion": "getCambiosDeVehiculo",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "COORDINACION",
+          "GERENCIAL",
+          "MANTENIMIENTO",
+          "REGULACION"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/programacion.ts",
+        "funcion": "getHistorialOperacion",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "COORDINACION",
+          "GERENCIAL",
+          "MANTENIMIENTO",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.ver.service_types_admin",
+    "modulo": "servicios",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Listar servicio tipos",
+    "roles": [
+      "ADMIN",
+      "ANALISTA"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/service-revenue.ts",
+        "funcion": "listServiceTypesAdmin",
+        "roles": [
+          "ADMIN",
+          "ANALISTA"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.ver.servicios",
+    "modulo": "servicios",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Buscar servicios, ver moviles en servicio, sugerir asesores, ver opciones filtro servicios y 3 más",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "AUXILIAR_ENFERMERIA",
+      "COORDINACION",
+      "MEDICO",
+      "REGULACION",
+      "VISTA"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/servicios-medicos.ts",
+        "funcion": "buscarServicios",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "AUXILIAR_ENFERMERIA",
+          "COORDINACION",
+          "MEDICO",
+          "REGULACION",
+          "VISTA"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/servicios-medicos.ts",
+        "funcion": "getMovilesEnServicio",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "AUXILIAR_ENFERMERIA",
+          "COORDINACION",
+          "MEDICO",
+          "REGULACION",
+          "VISTA"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/servicios-medicos.ts",
+        "funcion": "sugerirAsesores",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "AUXILIAR_ENFERMERIA",
+          "COORDINACION",
+          "MEDICO",
+          "REGULACION",
+          "VISTA"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/servicios-medicos.ts",
+        "funcion": "getOpcionesFiltroServicios",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "AUXILIAR_ENFERMERIA",
+          "COORDINACION",
+          "MEDICO",
+          "REGULACION",
+          "VISTA"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/servicios-medicos.ts",
+        "funcion": "exportarServicios",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "AUXILIAR_ENFERMERIA",
+          "COORDINACION",
+          "MEDICO",
+          "REGULACION",
+          "VISTA"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/servicios-medicos.ts",
+        "funcion": "getServiciosParaAvisos",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "AUXILIAR_ENFERMERIA",
+          "COORDINACION",
+          "MEDICO",
+          "REGULACION",
+          "VISTA"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/servicios-medicos.ts",
+        "funcion": "contarVistasServicios",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "AUXILIAR_ENFERMERIA",
+          "COORDINACION",
+          "MEDICO",
+          "REGULACION",
+          "VISTA"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.ver.servicios_por_confirmar",
+    "modulo": "servicios",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Ver servicios por confirmar",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/servicios-confirmacion.ts",
+        "funcion": "getServiciosPorConfirmar",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.ver.vehicle_service_revenue",
+    "modulo": "servicios",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Listar vehículo servicio ingreso",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "GERENCIAL"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/service-revenue.ts",
+        "funcion": "listVehicleServiceRevenue",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "GERENCIAL"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "soporte.pantalla.soporte_configuracion",
+    "modulo": "soporte",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Abrir la pantalla /soporte/configuracion",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/soporte/configuracion/page.tsx",
+        "funcion": "ConfiguracionSoportePage",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "soporte.pantalla.soporte_gestion",
+    "modulo": "soporte",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Abrir la pantalla /soporte/gestion, /soporte/gestion/[id], /soporte/indicadores",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "COORDINACION",
+      "TECNICO"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/soporte/gestion/page.tsx",
+        "funcion": "GestionTicketsPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "COORDINACION",
+          "TECNICO"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/soporte/gestion/[id]/page.tsx",
+        "funcion": "GestionTicketPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "COORDINACION",
+          "TECNICO"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/soporte/indicadores/page.tsx",
+        "funcion": "IndicadoresSoportePage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "COORDINACION",
+          "TECNICO"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "usuarios.crear.usuarios",
+    "modulo": "usuarios",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Crear user as, cargar usuarios",
+    "roles": [
+      "ADMIN",
+      "ANALISTA"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/auth.ts",
+        "funcion": "createUserAsAdmin",
+        "roles": [
+          "ADMIN",
+          "ANALISTA"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/usuarios-carga.ts",
+        "funcion": "cargarUsuarios",
+        "roles": [
+          "ADMIN",
+          "ANALISTA"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "usuarios.editar.correo_usuario",
+    "modulo": "usuarios",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Guardar datos personales, cambiar correo usuario",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/usuarios-datos.ts",
+        "funcion": "guardarDatosPersonales",
+        "roles": [
+          "ADMIN"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/usuarios-gestion.ts",
+        "funcion": "cambiarCorreoUsuario",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "usuarios.editar.restablecer_clave_usuario",
+    "modulo": "usuarios",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Actualizar user as, cambiar user active, restablecer clave usuario",
+    "roles": [
+      "ADMIN",
+      "ANALISTA"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/auth.ts",
+        "funcion": "updateUserAsAdmin",
+        "roles": [
+          "ADMIN",
+          "ANALISTA"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/auth.ts",
+        "funcion": "toggleUserActive",
+        "roles": [
+          "ADMIN",
+          "ANALISTA"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/auth.ts",
+        "funcion": "restablecerClaveUsuario",
+        "roles": [
+          "ADMIN",
+          "ANALISTA"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "usuarios.eliminar.usuario",
+    "modulo": "usuarios",
+    "accion": "eliminar",
+    "tipo": "accion",
+    "descripcion": "Eliminar usuario",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/usuarios-gestion.ts",
+        "funcion": "eliminarUsuario",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.crear.foto_preoperacional",
+    "modulo": "vehiculos",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Subir foto preoperacional",
+    "roles": [
+      "OVEM"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/vehiculo-fotos.ts",
+        "funcion": "subirFotoPreoperacional",
+        "roles": [
+          "OVEM"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.crear.foto_vehiculo",
+    "modulo": "vehiculos",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Subir foto vehiculo",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/vehiculo-fotos.ts",
+        "funcion": "subirFotoVehiculo",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.crear.kilometraje_vehiculo",
+    "modulo": "vehiculos",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Registrar kilometraje vehiculo",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "MANTENIMIENTO",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/vehiculos.ts",
+        "funcion": "registrarKilometrajeVehiculo",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "MANTENIMIENTO",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.crear.vehiculo",
+    "modulo": "vehiculos",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Cargar hoja de vida, crear vehiculo",
+    "roles": [
+      "ADMIN",
+      "ANALISTA"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/hoja-de-vida.ts",
+        "funcion": "cargarHojaDeVida",
+        "roles": [
+          "ADMIN",
+          "ANALISTA"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/vehiculos.ts",
+        "funcion": "crearVehiculo",
+        "roles": [
+          "ADMIN",
+          "ANALISTA"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.editar.especificaciones_vehiculo",
+    "modulo": "vehiculos",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Cambiar vehículo estado, actualizar especificaciones vehiculo, actualizar informacion general vehiculo",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "MANTENIMIENTO",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/regulacion.ts",
+        "funcion": "toggleVehicleStatus",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "MANTENIMIENTO",
+          "REGULACION"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/vehiculos.ts",
+        "funcion": "actualizarEspecificacionesVehiculo",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "MANTENIMIENTO",
+          "REGULACION"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/vehiculos.ts",
+        "funcion": "actualizarInformacionGeneralVehiculo",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "MANTENIMIENTO",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.editar.lectura_km",
+    "modulo": "vehiculos",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Corregir lectura km",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/correccion-km.ts",
+        "funcion": "corregirLecturaKm",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.editar.servicios_a_vehiculo",
+    "modulo": "vehiculos",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Reasignar servicios a vehiculo",
+    "roles": [
+      "ADMIN",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/regulacion.ts",
+        "funcion": "reasignarServiciosAVehiculo",
+        "roles": [
+          "ADMIN",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.editar.tripulacion",
+    "modulo": "vehiculos",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Asignar tripulacion",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "OVEM",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/regulacion.ts",
+        "funcion": "asignarTripulacion",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "OVEM",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.editar.vehiculo",
+    "modulo": "vehiculos",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Desasignar vehículo, actualizar vehiculo",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/regulacion.ts",
+        "funcion": "unassignVehicle",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "REGULACION"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/vehiculos.ts",
+        "funcion": "actualizarVehiculo",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.eliminar.vehiculo",
+    "modulo": "vehiculos",
+    "accion": "eliminar",
+    "tipo": "accion",
+    "descripcion": "Eliminar vehiculo",
+    "roles": [
+      "ADMIN",
+      "ANALISTA"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/vehiculos.ts",
+        "funcion": "eliminarVehiculo",
+        "roles": [
+          "ADMIN",
+          "ANALISTA"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.ver.lecturas_km",
+    "modulo": "vehiculos",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Listar lecturas km",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/correccion-km.ts",
+        "funcion": "listarLecturasKm",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.ver.servicios_movibles",
+    "modulo": "vehiculos",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Ver servicios movibles",
+    "roles": [
+      "ADMIN",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/regulacion.ts",
+        "funcion": "getServiciosMovibles",
+        "roles": [
+          "ADMIN",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.ver.tablero_vehiculos",
+    "modulo": "vehiculos",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Ver tablero regulacion, ver tablero vehiculos",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/regulacion.ts",
+        "funcion": "getTableroRegulacion",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "REGULACION"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/tablero-vehiculos.ts",
+        "funcion": "getTableroVehiculos",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "REGULACION"
+        ]
+      }
+    ]
+  }
+]

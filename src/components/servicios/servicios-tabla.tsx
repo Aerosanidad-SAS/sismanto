@@ -52,6 +52,7 @@ import {
 import { ciudadRegistroDeServicioNuevo, ERROR_CIUDAD_REGISTRO } from "@/lib/servicio-ciudad-registro";
 import { tripulacionPorCompletar, type RolTripulacion } from "@/lib/servicio-detalle";
 import { AsignarTripulacion } from "./asignar-tripulacion";
+import { BotonHcGoujana } from "./boton-hc-goujana";
 import { useUmbralesEstancado } from "./use-umbrales-estancado";
 import { aTextoLocalColombia } from "@/lib/hora-colombia";
 import { CatalogCombobox } from "@/components/forms/catalog-combobox";
@@ -84,6 +85,7 @@ import {
 import type { PacienteTypeahead } from "@/app/api/actions/pacientes";
 import { toast } from "@/components/ui/toaster";
 import { errorDeCambioEtapa, esEtapaCerrada, esEtapaNegativa, MOTIVO_MAX, puedeReabrir } from "@/lib/servicios-etapas";
+import { CAMPOS_HORA_TARDIO, errorMotivoRegistroTardio, esRegistroTardio } from "@/lib/registro-tardio";
 import { opcionesConValorActual, opcionesDeFabrica, type OpcionesServicio } from "@/lib/servicios-opciones";
 import { textoChoque, type ServicioEnChoque } from "@/lib/servicios-choque";
 import { direccionesFaltantes, faltasParaDespachar } from "@/lib/servicios-direccion";
@@ -126,6 +128,8 @@ export interface ServicioRow {
   tipo_servicio: string;
   vehicle_id: string | null;
   movil_placa: string | null;
+  registro_tardio?: boolean;
+  motivo_registro_tardio?: string | null;
   imagen_boleta_salida: string | null;
   etapa: string;
   ciudad_origen: string | null;
@@ -255,6 +259,8 @@ interface ServiciosTablaProps {
   ciudadRegistroDefault?: string;
   /** Rol de quien ve la tabla — determina si los campos de logística quedan bloqueados al editar. */
   viewerRole?: string | null;
+  /** Permisos de quien ve la tabla (`mis_permisos()`): deciden los botones, igual que en sus acciones del servidor. */
+  permisos?: readonly string[];
   /** Conteo y paginación: van a la izquierda de la barra, en la misma fila que «+ Registrar». */
   barra?: ReactNode;
   /** Acciones (p. ej. Exportar) que van junto a «+ Registrar». */
@@ -277,9 +283,6 @@ const nombrePersona = (p?: PersonaTripulacion | null) => p?.nombre_completo || p
 // campos de logística con readonly/campo-bloqueado, no oculta secciones).
 const CAMPOS_CLINICOS_MEDICO_AUX = new Set<keyof MedicalServiceFormData>(CAMPOS_CLINICOS_LISTA);
 
-// Quién puede finalizar o cancelar en bloque: lo mismo que exige la acción del servidor.
-const ROLES_CIERRE_EN_BLOQUE = ["ADMIN", "REGULACION", "ANALISTA"];
-
 export function ServiciosTabla({
   servicios,
   vehiculos,
@@ -295,6 +298,7 @@ export function ServiciosTabla({
   ciudadDefault,
   ciudadRegistroDefault,
   viewerRole,
+  permisos = [],
   viewerNombreCompleto,
   barra,
   acciones,
@@ -314,7 +318,8 @@ export function ServiciosTabla({
   const [guardando, setGuardando] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
   // Selección múltiple (finalizar o cancelar en bloque): ids elegidos en la página actual.
-  const puedeSeleccionar = puedeEditar && ROLES_CIERRE_EN_BLOQUE.includes(viewerRole ?? "");
+  // El mismo permiso que exige `cambiarEtapaVarios`.
+  const puedeSeleccionar = puedeEditar && permisos.includes("servicios.editar.servicios");
   const [seleccion, setSeleccion] = useState<Set<number>>(new Set());
   const alternarSeleccion = (id: number) =>
     setSeleccion((prev) => {
@@ -332,6 +337,9 @@ export function ServiciosTabla({
   // etapa real de un servicio ya existente.
   const [etapaInicial, setEtapaInicial] = useState<string>(ETAPA_DEFECTO);
   const [yaOcurrido, setYaOcurrido] = useState(false);
+  // Registro tardío (migración 164): el servicio ya pasó cuando se digita; pide motivo. `pideMotivoTardio` lo fuerza el servidor.
+  const [motivoTardio, setMotivoTardio] = useState("");
+  const [pideMotivoTardio, setPideMotivoTardio] = useState(false);
   const [creadoMsg, setCreadoMsg] = useState<string | null>(null);
   const [aviso, setAviso] = useState<{ titulo: string; mensaje: string } | null>(null);
   // Otro servicio abierto usa el mismo vehículo o tripulante a esa hora: se pide confirmar antes de guardar.
@@ -379,6 +387,11 @@ export function ServiciosTabla({
   const aislamientoSeleccionado = watch("requiere_aislamiento");
   const finalidadSeleccionada = watch("finalidad_traslado");
   const aceptaIpsSeleccionado = watch("acepta_ips");
+  const horasReales = watch(CAMPOS_HORA_TARDIO);
+  const registroTardio =
+    !editando &&
+    (pideMotivoTardio ||
+      esRegistroTardio(Object.fromEntries(CAMPOS_HORA_TARDIO.map((c, i) => [c, horasReales[i]])), etapaInicial));
   const departamentoOrigenSeleccionado = watch("departamento_origen");
   const departamentoDestinoSeleccionado = watch("departamento_destino");
   const perimetroSeleccionado = watch("perimetro");
@@ -448,9 +461,8 @@ export function ServiciosTabla({
   // ADMIN/ANALISTA/REGULACION puede volver a tocarlo — la migración 055
   // ya lo hace cumplir por RLS con log de auditoría automático; esto solo
   // evita abrir un formulario que de todos modos va a rechazar el guardado.
-  const ROLES_EDITAN_FINALIZADO = ["ADMIN", "ANALISTA", "REGULACION"];
   const puedeEditarServicio = (s: ServicioRow) =>
-    puedeEditar && (s.etapa !== "FINALIZADO" || ROLES_EDITAN_FINALIZADO.includes(viewerRole ?? ""));
+    puedeEditar && (s.etapa !== "FINALIZADO" || permisos.includes("servicios.editar.medical_services"));
 
   const buscarCie = async (q: string) => {
     const resultados = await getCatalogoCie(q);
@@ -489,7 +501,7 @@ export function ServiciosTabla({
     ...tripulacionVehiculoActual,
     ...(perfil === "MEDICINA_DOMICILIARIA" && medicoIndependienteSeleccionado ? { medico: medicoIndependienteSeleccionado } : {}),
   });
-  const puedeAsignarTripulacion = ["ADMIN", "ANALISTA", "REGULACION"].includes(viewerRole ?? "") && !soloLecturaLogistica;
+  const puedeAsignarTripulacion = permisos.includes("servicios.editar.servicios") && !soloLecturaLogistica;
   const tripulacionDeHoyTexto = [
     nombrePersona(tripulacionVehiculoActual?.ovem) && `OVEM ${nombrePersona(tripulacionVehiculoActual?.ovem)}`,
     perfil === "TRASLADO" && nombrePersona(tripulacionVehiculoActual?.medico) && `Médico ${nombrePersona(tripulacionVehiculoActual?.medico)}`,
@@ -517,6 +529,8 @@ export function ServiciosTabla({
     setCieLabel("");
     setEtapaInicial(ETAPA_DEFECTO);
     setYaOcurrido(false);
+    setMotivoTardio("");
+    setPideMotivoTardio(false);
     // Ciudad de origen por defecto = ciudad del usuario logueado (Fase D).
     // Ahora que ciudad depende de un departamento elegido, hace falta
     // encontrar a qué departamento pertenece esa ciudad para dejar los dos
@@ -616,6 +630,8 @@ export function ServiciosTabla({
     setCieLabel("");
     setEtapaInicial(ETAPA_DEFECTO);
     setYaOcurrido(false);
+    setMotivoTardio("");
+    setPideMotivoTardio(false);
     setCreadoMsg(null);
     const str = (k: string) => (s[k] ? String(s[k]) : "");
     // La base guarda en UTC: el formulario se precarga en hora de Colombia.
@@ -735,6 +751,15 @@ export function ServiciosTabla({
       }
       values = { ...values, ciudad_registro: ciudad };
     }
+    if (registroTardio) {
+      const errorMotivo = errorMotivoRegistroTardio(motivoTardio);
+      if (errorMotivo) {
+        setCreadoMsg(null);
+        setError(errorMotivo);
+        document.getElementById("motivo_registro_tardio")?.focus();
+        return;
+      }
+    }
     setGuardando(true);
     setError(null);
     setCreadoMsg(null);
@@ -753,8 +778,9 @@ export function ServiciosTabla({
     }
     const res = editando
       ? await actualizarServicioMedico(editando.id, values, confirmarChoque)
-      : await crearServicioMedico(values, etapaInicial, confirmarChoque);
+      : await crearServicioMedico(values, etapaInicial, confirmarChoque, registroTardio ? motivoTardio : null);
     setGuardando(false);
+    if ("pideMotivoTardio" in res && res.pideMotivoTardio) setPideMotivoTardio(true);
     if ("choque" in res && res.choque) {
       setChoque({ lista: res.choque, values, crearOtro });
       return;
@@ -830,7 +856,7 @@ export function ServiciosTabla({
   // restringe a ADMIN a nivel de base de datos; el botón solo se muestra
   // acá para ese rol para no ofrecer una acción que el servidor va a
   // rechazar.
-  const puedeEliminar = viewerRole === "ADMIN";
+  const puedeEliminar = permisos.includes("servicios.eliminar");
   const handleEliminar = async (servicio: ServicioRow) => {
     setBusyId(servicio.id);
     const res = await eliminarServicioMedico(servicio.id);
@@ -906,6 +932,11 @@ export function ServiciosTabla({
     );
 
   const cedulaDe = (s: ServicioRow) => s.patients?.cedula ?? (s.cedula_paciente as string | null) ?? "sin enlace";
+  // La HC en Goujana es un permiso aparte de editar: Coordinación la abre sin ver las demás acciones.
+  const puedeHc = permisos.includes("pacientes.ver.hc_goujana");
+  const conAcciones = puedeEditar || puedeHc;
+  // Sin el texto de relleno de `cedulaDe`: «sin enlace» pasaría por un documento.
+  const documentoDe = (s: ServicioRow) => s.patients?.cedula ?? (s.cedula_paciente as string | null);
 
   // El mismo formulario sirve al modal (crear, y editar en celular) y a la fila de la tabla (editar en escritorio).
   const botonesFormulario = (
@@ -932,6 +963,7 @@ export function ServiciosTabla({
   const formulario = (
     <form onSubmit={handleSubmit((v) => onSubmit(v), onInvalid)} className={edicionEnFila ? "space-y-3" : "space-y-6"} noValidate>
             <div ref={inicioFormRef} className="space-y-3">
+              {editando && puedeHc && <BotonHcGoujana servicioId={editando.id} cedula={documentoDe(editando)} variante="boton" />}
               {creadoMsg && (
                 <p role="status" className="rounded-md bg-success-soft px-3 py-2 text-sm font-medium text-success">
                   {creadoMsg}
@@ -975,6 +1007,12 @@ export function ServiciosTabla({
               </p>
             </section>
 
+            {editando?.registro_tardio && (
+              <p className="rounded-md bg-warning-soft px-3 py-2 text-sm text-warning-foreground">
+                <span className="font-medium">Registro tardío.</span> Motivo: {editando.motivo_registro_tardio || "sin motivo"}
+              </p>
+            )}
+
             {!editando && (
               <section className="space-y-2">
                 <div className="flex items-center gap-2">
@@ -1012,6 +1050,23 @@ export function ServiciosTabla({
                   </div>
                 ) : (
                   <p className="text-xs text-muted-foreground">El servicio se registra en etapa {ETAPA_DEFECTO}.</p>
+                )}
+                {registroTardio && (
+                  <div className="space-y-1">
+                    <Label htmlFor="motivo_registro_tardio">Motivo del registro tardío *</Label>
+                    <Textarea
+                      id="motivo_registro_tardio"
+                      value={motivoTardio}
+                      maxLength={MOTIVO_MAX}
+                      rows={2}
+                      placeholder="Ej.: se cayó internet en la central y se anotó en papel"
+                      onChange={(e) => setMotivoTardio(e.target.value)}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Las horas de este servicio ya pasaron. Queda marcado como registro tardío y los informes lo cuentan en
+                      la fecha en que se prestó.
+                    </p>
+                  </div>
                 )}
               </section>
             )}
@@ -1689,7 +1744,7 @@ export function ServiciosTabla({
                   <span className="text-xs text-muted-foreground">{cedulaDe(s)}</span>
                 </p>
               </div>
-              {puedeEditar && (
+              {conAcciones && (
                 <Popover open={menuId === s.id} onOpenChange={(abierto) => setMenuId(abierto ? s.id : null)}>
                   <PopoverTrigger asChild>
                     <Button variant="outline" size="icon" className="h-9 w-9 shrink-0" aria-label={`Acciones del servicio ${s.id}`}>
@@ -1697,7 +1752,10 @@ export function ServiciosTabla({
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent align="end" className="w-56 p-1">
-                    {puedeEditarServicio(s) ? (
+                    {puedeHc && (
+                      <BotonHcGoujana servicioId={s.id} cedula={documentoDe(s)} variante="menu" className={ITEM_MENU_MOVIL} onAbrir={() => setMenuId(null)} />
+                    )}
+                    {!puedeEditar ? null : puedeEditarServicio(s) ? (
                       <button
                         type="button"
                         className={ITEM_MENU_MOVIL}
@@ -1825,14 +1883,14 @@ export function ServiciosTabla({
               </TableHead>
               <TableHead>Tipo / móvil</TableHead>
               <TableHead>Origen → Destino</TableHead>
-              {puedeEditar && <TableHead className="text-right">Acciones</TableHead>}
+              {conAcciones && <TableHead className="text-right">Acciones</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtrados.length === 0 && (
               <TableRow>
                 <TableCell
-                  colSpan={6 + (puedeEditar ? 1 : 0) + (puedeSeleccionar ? 1 : 0)}
+                  colSpan={6 + (conAcciones ? 1 : 0) + (puedeSeleccionar ? 1 : 0)}
                   className="text-center text-muted-foreground"
                 >
                   Sin servicios registrados
@@ -1842,7 +1900,7 @@ export function ServiciosTabla({
             {filtrados.map((s) =>
               filaEnEdicion === s.id ? (
                 <TableRow key={s.id} className="bg-muted/30 hover:bg-muted/30">
-                  <TableCell colSpan={6 + (puedeEditar ? 1 : 0) + (puedeSeleccionar ? 1 : 0)} className="!p-0">
+                  <TableCell colSpan={6 + (conAcciones ? 1 : 0) + (puedeSeleccionar ? 1 : 0)} className="!p-0">
                     {/* sticky + 100cqw: el panel mide lo que mide la zona visible de la tabla (aunque la tabla sea más ancha) y el desplazamiento horizontal queda dentro del formulario. */}
                     <div className="sticky left-0 w-[calc(100cqw-2px)] max-w-full space-y-3 p-3" role="region" aria-labelledby={`edicion-titulo-${s.id}`}>
                       <div
@@ -1907,9 +1965,10 @@ export function ServiciosTabla({
                 <TableCell className="text-sm leading-tight">
                   {(s.ciudad_origen ?? "—") + " → " + (s.ciudad_destino ?? "—")}
                 </TableCell>
-                {puedeEditar && (
+                {conAcciones && (
                   <TableCell>
                     <div className="flex items-center justify-end gap-2">
+                      {puedeHc && <BotonHcGoujana servicioId={s.id} cedula={documentoDe(s)} variante="icono" />}
                       {puedeCambiarEtapaLibre && s.etapa === "PROGRAMADO" && (
                         <Button
                           variant="outline"
@@ -1945,7 +2004,7 @@ export function ServiciosTabla({
                           </SelectContent>
                         </Select>
                       )}
-                      {puedeEditarServicio(s) ? (
+                      {!puedeEditar ? null : puedeEditarServicio(s) ? (
                         <Button variant="outline" size="icon" className="h-9 w-9" title="Editar" aria-label="Editar servicio" data-editar={s.id} onClick={() => abrirEdicion(s)}>
                           <Pencil className="h-4 w-4" aria-hidden="true" />
                         </Button>

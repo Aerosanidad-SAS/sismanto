@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { vehicleSchema, type VehicleFormData } from "@/lib/validations";
+import { vehicleSchema, type VehicleFormData, type VehicleFormInput } from "@/lib/validations";
+import { TipoVehiculoSelect } from "@/components/vehiculos/tipo-vehiculo-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,7 +26,7 @@ import {
 import { crearVehiculo, actualizarVehiculo } from "@/app/api/actions/vehiculos";
 import { subirFotoVehiculo } from "@/app/api/actions/vehiculo-fotos";
 import { SelectorFotosNuevas } from "@/components/vehiculos/selector-fotos-nuevas";
-import type { LadoVehiculo } from "@/lib/vehiculo-fotos";
+import type { FotosVehiculo, LadoVehiculo } from "@/lib/vehiculo-fotos";
 import type { OperationalCenter, Vehicle } from "@/types";
 
 interface VehicleFormProps {
@@ -33,9 +34,12 @@ interface VehicleFormProps {
   vehicle?: Vehicle & { operational_centers?: { id: number; nombre: string; codigo: string } | null };
   onSuccess?: () => void;
   onCancel?: () => void;
+  /** ADMIN: puede corregir la placa de un vehículo existente, con motivo. */
+  puedeCorregirPlaca?: boolean;
 }
 
-export function VehicleForm({ centros, vehicle, onSuccess, onCancel }: VehicleFormProps) {
+export function VehicleForm({ centros, vehicle, onSuccess, onCancel, puedeCorregirPlaca = false }: VehicleFormProps) {
+  const [motivoPlaca, setMotivoPlaca] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** Fotos elegidas al crear (el vehículo todavía no tiene id para subirlas); se suben justo después de crearlo. */
@@ -48,7 +52,7 @@ export function VehicleForm({ centros, vehicle, onSuccess, onCancel }: VehicleFo
     setValue,
     watch,
     formState: { errors },
-  } = useForm<VehicleFormData>({
+  } = useForm<VehicleFormInput, unknown, VehicleFormData>({
     resolver: zodResolver(vehicleSchema),
     defaultValues: vehicle
       ? {
@@ -77,6 +81,7 @@ export function VehicleForm({ centros, vehicle, onSuccess, onCancel }: VehicleFo
           costo_poliza_anual: vehicle.costo_poliza_anual ?? undefined,
           centro_operativo_id: vehicle.centro_operativo_id || centros[0]?.id || 0,
           tipo_plan: vehicle.tipo_plan ?? "KM",
+          tipo_vehiculo: (vehicle.tipo_vehiculo as VehicleFormData["tipo_vehiculo"]) ?? null,
         }
       : {
           placa: "",
@@ -104,37 +109,42 @@ export function VehicleForm({ centros, vehicle, onSuccess, onCancel }: VehicleFo
           costo_poliza_anual: undefined,
           centro_operativo_id: centros[0]?.id || 0,
           tipo_plan: "KM",
+          tipo_vehiculo: null,
         },
   });
 
   const centroId = watch("centro_operativo_id");
   const tipoCombustible = watch("tipo_combustible");
   const tipoPlan = watch("tipo_plan");
+  const tipoVehiculo = watch("tipo_vehiculo");
   const tipoRefrigerante = watch("tipo_refrigerante");
   const aceiteUsado = watch("aceite_usado");
+  const cambiaPlaca = isEditing && (watch("placa") ?? "").trim().toUpperCase() !== vehicle!.placa;
 
   const onSubmit = async (data: VehicleFormData) => {
     setIsSubmitting(true);
     setError(null);
     try {
       const result = isEditing
-        ? await actualizarVehiculo(vehicle!.id, data)
+        ? await actualizarVehiculo(vehicle!.id, data, motivoPlaca)
         : await crearVehiculo(data);
       if (result.error) {
         setError(result.error);
         return;
       }
-      // Las fotos elegidas se suben ahora: el vehículo recién existe, hace falta su id.
-      const nuevoId = !isEditing ? (result as { vehicleId?: string | null }).vehicleId : null;
-      if (nuevoId && Object.keys(fotosSeleccionadas).length > 0) {
+      // Las fotos elegidas se suben al guardar, no al elegirlas: al crear hace falta el id nuevo, y al editar así
+      // Cancelar no deja fotos cambiadas a medias.
+      const vehiculoId = isEditing ? vehicle!.id : (result as { vehicleId?: string | null }).vehicleId;
+      if (vehiculoId && Object.keys(fotosSeleccionadas).length > 0) {
         const subidas = await Promise.all(
           (Object.entries(fotosSeleccionadas) as [LadoVehiculo, File][]).map(
-            async ([lado, file]) => [lado, await subirFotoVehiculo(nuevoId, lado, file)] as const
+            async ([lado, file]) => [lado, await subirFotoVehiculo(vehiculoId, lado, file)] as const
           )
         );
         const fallos = subidas.filter(([, r]) => !("ruta" in r)).length;
         if (fallos > 0) {
-          setError(`El vehículo se creó, pero ${fallos} foto${fallos === 1 ? "" : "s"} no se pudo subir. Edítalo para volver a intentarlo.`);
+          const que = isEditing ? "Los datos se guardaron" : "El vehículo se creó";
+          setError(`${que}, pero ${fallos} foto${fallos === 1 ? "" : "s"} no se pudo subir. Edítalo para volver a intentarlo.`);
           return;
         }
       }
@@ -167,10 +177,29 @@ export function VehicleForm({ centros, vehicle, onSuccess, onCancel }: VehicleFo
               {...register("placa")}
               className="mt-1 uppercase"
               placeholder="ABC123"
-              disabled={isEditing}
+              readOnly={isEditing && !puedeCorregirPlaca}
             />
             {errors.placa && (
               <p className="text-xs text-red-600 mt-1">{errors.placa.message}</p>
+            )}
+            {isEditing && !puedeCorregirPlaca && (
+              <p className="text-xs text-muted-foreground mt-1">Solo un administrador puede corregir la placa.</p>
+            )}
+            {cambiaPlaca && (
+              <div className="mt-2">
+                <Label htmlFor="motivo-placa">Motivo de la corrección *</Label>
+                <Textarea
+                  id="motivo-placa"
+                  value={motivoPlaca}
+                  onChange={(e) => setMotivoPlaca(e.target.value)}
+                  className="mt-1"
+                  rows={2}
+                  placeholder="Ej.: se digitó mal al crearlo; la tarjeta de propiedad dice…"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  El historial sigue con el vehículo. Queda en la bitácora con la placa anterior.
+                </p>
+              </div>
             )}
           </div>
           <div>
@@ -208,6 +237,10 @@ export function VehicleForm({ centros, vehicle, onSuccess, onCancel }: VehicleFo
               </p>
             )}
           </div>
+          <TipoVehiculoSelect
+            value={tipoVehiculo ?? ""}
+            onChange={(v) => setValue("tipo_vehiculo", (v || null) as VehicleFormData["tipo_vehiculo"])}
+          />
           <div>
             <Label htmlFor="tipo_plan">Plan de mantenimiento</Label>
             <Select value={tipoPlan} onValueChange={(v) => setValue("tipo_plan", v as VehicleFormData["tipo_plan"])}>
@@ -473,24 +506,24 @@ export function VehicleForm({ centros, vehicle, onSuccess, onCancel }: VehicleFo
         />
       </div>
 
-      {!isEditing && (
-        <div>
-          <Label>Fotos del vehículo (opcional)</Label>
-          <div className="mt-1">
-            <SelectorFotosNuevas
-              valores={fotosSeleccionadas}
-              onChange={(lado, file) =>
-                setFotosSeleccionadas((prev) => {
-                  const next = { ...prev };
-                  if (file) next[lado] = file;
-                  else delete next[lado];
-                  return next;
-                })
-              }
-            />
-          </div>
+      <div>
+        <Label>Fotos del vehículo (opcional)</Label>
+        <div className="mt-1">
+          <SelectorFotosNuevas
+            // La fila trae las columnas foto_* aunque el tipo Vehicle generado no las declare.
+            actuales={vehicle as FotosVehiculo | undefined}
+            valores={fotosSeleccionadas}
+            onChange={(lado, file) =>
+              setFotosSeleccionadas((prev) => {
+                const next = { ...prev };
+                if (file) next[lado] = file;
+                else delete next[lado];
+                return next;
+              })
+            }
+          />
         </div>
-      )}
+      </div>
 
       <div className="flex justify-end gap-3 pt-2">
         {onCancel && (

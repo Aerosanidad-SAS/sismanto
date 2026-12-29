@@ -3,9 +3,9 @@
 import { createClient } from "@/lib/supabase/server";
 import { auditar } from "@/lib/auditoria";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import { z } from "zod";
-import { puedeVerRespuestasCorrectas, seleccionOpciones } from "@/lib/capacitaciones-opciones";
+import { seleccionOpciones } from "@/lib/capacitaciones-opciones";
 
 // ─── Schemas ─────────────────────────────────────────────────────────────────
 
@@ -38,7 +38,7 @@ const questionSchema = z.object({
 
 const assignSchema = z.object({
   training_id: z.number().int().positive(),
-  user_ids: z.array(z.string().uuid()).min(1),
+  user_ids: z.array(z.string().guid()).min(1),
   fecha_limite: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable(),
 });
 
@@ -59,7 +59,7 @@ const responseSchema = z.object({
 
 async function requireAdmin() {
   const profile = await getProfile();
-  if (!profile || profile.role_codigo !== "ADMIN") return null;
+  if (!profile || !(await getMisPermisos()).includes("capacitaciones.gestionar")) return null;
   return profile;
 }
 
@@ -78,13 +78,14 @@ export async function getTrainingWithQuestions(trainingId: number) {
   const profile = await getProfile();
   if (!profile) return { data: null, error: "No autenticado" };
   // Quien rinde la evaluación nunca recibe `es_correcta` (migración 121: la base tampoco se la entrega al rol
-  // `authenticated`). ADMIN y COORDINACION la leen con la clave de servicio, ya con el rol comprobado arriba.
-  const supabase = puedeVerRespuestasCorrectas(profile.role_codigo) ? createAdminClient() : createClient();
+  // `authenticated`). Quien ve las capacitaciones (ADMIN y COORDINACION) la lee con la clave de servicio.
+  const veClave = (await getMisPermisos()).includes("capacitaciones.ver");
+  const supabase = veClave ? createAdminClient() : createClient();
   const [{ data: training, error }, { data: questions }] = await Promise.all([
     supabase.from("trainings").select("*").eq("id", trainingId).single(),
     supabase
       .from("training_questions")
-      .select(`*, training_question_options(${seleccionOpciones(profile.role_codigo)})`)
+      .select(`*, training_question_options(${seleccionOpciones(veClave)})`)
       .eq("training_id", trainingId)
       .eq("activo", true)
       .order("orden"),
@@ -162,7 +163,7 @@ export async function getSessionDetail(sessionId: number) {
 
 export async function listAllOvems() {
   const profile = await getProfile();
-  if (!profile || !["ADMIN", "COORDINACION"].includes(profile.role_codigo)) return [];
+  if (!profile || !(await getMisPermisos()).includes("capacitaciones.ver")) return [];
 
   const supabase = createClient();
   const { data } = await supabase
@@ -405,7 +406,7 @@ export async function calificarSesion(input: unknown) {
     return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
 
   const profile = await getProfile();
-  if (!profile || !["ADMIN", "COORDINACION"].includes(profile.role_codigo))
+  if (!profile || !(await getMisPermisos()).includes("capacitaciones.editar"))
     return { error: "Sin permisos" };
 
   const admin = createAdminClient();
@@ -535,7 +536,7 @@ export async function getAssignmentEvidence(assignmentId: number) {
   if (aErr || !assignment) return { data: null, error: "Asignación no encontrada" };
 
   const isOwner = assignment.user_id === profile.user_id;
-  const canView = ["ADMIN", "COORDINACION"].includes(profile.role_codigo);
+  const canView = (await getMisPermisos()).includes("capacitaciones.ver");
   if (!isOwner && !canView) return { data: null, error: "No autorizado" };
 
   const sessions = (assignment.training_sessions ?? []) as any[];

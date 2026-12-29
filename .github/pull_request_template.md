@@ -13,7 +13,7 @@
 - [ ] Registrada en `scripts/apply-database.ts`
 - [ ] Destructiva (DROP / cambio de tipo) → el título lleva `[DB-DESTRUCTIVE]`
 
-> `dev` y `staging` comparten la misma Supabase: no se aplica `npm run db:apply` hasta que el PR esté mergeado.
+> No se aplica `npm run db:apply` a mano en `dev` ni `staging`: el servidor lo hace al publicar, cuando el PR ya está mergeado.
 
 ## Verificación
 

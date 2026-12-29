@@ -5,8 +5,7 @@ import { KpiCard, KpiCaption, KpiValue } from "@/components/ui/kpi-card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatCurrency, formatDateShort } from "@/lib/utils";
-import { getProfile, requireRole } from "@/app/api/actions/auth";
-import { rolesDeRuta } from "@/lib/navegacion";
+import { getProfile, getMisPermisos, requirePermiso } from "@/app/api/actions/auth";
 import { CostoPorVehiculoCard } from "@/components/dashboard/costo-por-vehiculo-card";
 import { DisponibilidadCard } from "@/components/dashboard/disponibilidad-card";
 import { ResolucionNovedadesCard } from "@/components/dashboard/resolucion-novedades-card";
@@ -24,11 +23,9 @@ import { FiltroCiudadUrl } from "@/components/servicios/filtro-ciudad";
 import { prefijoCiudad } from "@/lib/servicios-lista";
 import { Activity, Ambulance, AlertTriangle, DollarSign, Truck } from "lucide-react";
 import { HelpTrigger } from "@/components/ui/help-trigger";
-import { puedeCambiarEstadoOperativoVehiculo } from "@/lib/auth-utils";
 import { type NovedadAbiertaResumen } from "@/components/dashboard/estado-flota-detalle";
 import { DashboardGlobalFiltros } from "@/components/dashboard/dashboard-global-filters";
 import { getUsuariosPorRol } from "@/app/api/actions/regulacion";
-import { isReferenceSparkCombustionPlaca } from "@/lib/fleet-reference-plates";
 import { ProximosVencimientosModal } from "@/components/dashboard/proximos-vencimientos-modal";
 import { EstadoFlotaTablaPaginada } from "@/components/dashboard/estado-flota-tabla-paginada";
 import { puedeVerPestanaDashboard } from "@/lib/dashboard-tabs";
@@ -39,6 +36,7 @@ import { ciudadDelCentro, getFlotaDelDia } from "@/app/api/actions/coordinacion"
 import { getPreoperacionalHoy } from "@/app/api/actions/preoperacional-pendiente";
 import { getCierresDeTurnoHoy } from "@/app/api/actions/cierre-turno";
 import Link from "next/link";
+import { soloEnCirculacion } from "@/lib/vehiculos-circulacion";
 
 
 export const metadata = { title: "Inicio" };
@@ -72,8 +70,9 @@ const getDiffDays = (targetIso: string, fromIso: string): number =>
 async function getDashboardData() {
   try {
     const supabase = createClient();
-    const { data: vehiclesRaw = [] } = await supabase.from("vehicles").select("*");
-    const vehicles = (vehiclesRaw ?? []).filter((v: any) => !isReferenceSparkCombustionPlaca(v.placa));
+    // Flota = vehículos en circulación (159). Los vendidos (antes la lista fija de Sparks) no cuentan.
+    const { data: vehiclesRaw = [] } = await soloEnCirculacion(supabase.from("vehicles").select("*"));
+    const vehicles = vehiclesRaw ?? [];
     const vehicleIds = new Set(vehicles.map((v: any) => v.id));
     const vehicleIdList = Array.from(vehicleIds);
 
@@ -96,6 +95,8 @@ async function getDashboardData() {
             .select("valor, vehicle_id")
             .in("vehicle_id", vehicleIdList)
             .gte("fecha", inicioMesBogota)
+            // El costo suma solo lo aprobado (migración 175).
+            .eq("estado_aprobacion" as any, "APROBADO")
         ).data ?? []
       : [];
 
@@ -230,7 +231,7 @@ async function getCoordinacionSectionData() {
     const hoy = hoyBogota();
 
     const [{ data: vehicles }, { data: roles }] = await Promise.all([
-      supabase.from("vehicles").select("id, placa, estado_actual, centro_operativo"),
+      soloEnCirculacion(supabase.from("vehicles").select("id, placa, estado_actual, centro_operativo")),
       supabase.from("roles").select("id, codigo"),
     ]);
 
@@ -247,18 +248,22 @@ async function getCoordinacionSectionData() {
         .eq("activo", true)
         .or(`fecha_fin.is.null,fecha_fin.gte.${hoy}`)
         .order("fecha_inicio", { ascending: false }),
-      supabase
-        .from("incidents")
-        .select("id, fecha_reporte, descripcion, estado, vehicle_id, vehicles(placa)")
+      soloEnCirculacion(
+        supabase.from("incidents").select("id, fecha_reporte, descripcion, estado, vehicle_id, vehicles!inner(placa)"),
+        "vehicles"
+      )
         .in("estado", ["ABIERTO", "EN_PROCESO"])
         .order("fecha_reporte", { ascending: false })
         .limit(20),
       supabase
         .from("vehicle_maintenance_alerts")
-        .select("placa, descripcion, categoria, km_restantes, dias_restantes, nivel_alerta")
+        .select("vehicle_id, placa, descripcion, categoria, km_restantes, dias_restantes, nivel_alerta")
         .in("nivel_alerta", ["ROJA", "NARANJA"])
-        .limit(20),
+        .limit(60),
     ]);
+    // La vista no sabe de FDC (159): se dejan solo las alertas de vehículos en circulación.
+    const enFlota = new Set(((vehicles ?? []) as { id: string }[]).map((v) => v.id));
+    const alertasFlota = (alerts ?? []).filter((a: { vehicle_id: string | null }) => !!a.vehicle_id && enFlota.has(a.vehicle_id)).slice(0, 20);
 
     const ovemUsers = (users || []).filter((u) => ovemRoleIds.includes(u.role_id));
     const usersById = new Map(ovemUsers.map((u) => [u.user_id, u]));
@@ -277,7 +282,7 @@ async function getCoordinacionSectionData() {
       asignacionesActivas: rowsAsignacion.length,
       incidentesAbiertos: incidentes || [],
       asignaciones: rowsAsignacion,
-      alerts: alerts || [],
+      alerts: alertasFlota,
       centros: Array.from(new Set((vehicles || []).map((v) => v.centro_operativo))).sort(),
     };
   } catch {
@@ -313,7 +318,7 @@ export default async function DashboardPage(
 ) {
   const searchParams = await props.searchParams;
   // Quien no está en el menú del Dashboard vuelve a su pantalla aunque escriba la URL (lo hacía solo el cliente, tras cargar).
-  await requireRole(rolesDeRuta("/"));
+  await requirePermiso("menu.dashboard");
   // COORDINACION tiene su propio inicio (resumen de servicios de su CRA, flota del día, informes): no carga
   // costos, disponibilidad ni biomédicos del tablero ejecutivo.
   if ((await getProfile())?.role_codigo === "COORDINACION") {
@@ -418,7 +423,7 @@ export default async function DashboardPage(
   const role = profile?.role_codigo ?? "";
   const isReadOnly = role === "GERENCIAL";
   const hideFinanceKpis = role === "REGULACION" || role === "MANTENIMIENTO";
-  const puedeToggleEstadoEnTabla = puedeCambiarEstadoOperativoVehiculo(profile?.role_codigo);
+  const puedeToggleEstadoEnTabla = (await getMisPermisos()).includes("vehiculos.editar.estado_operativo");
   const canAssignOvem = role === "ADMIN" || role === "REGULACION";
 
   const puedeVerServicios = puedeVerPestanaDashboard("servicios", role);
@@ -534,7 +539,7 @@ export default async function DashboardPage(
         fechaInicio={fechaDispInicio}
         fechaFin={fechaDispFin}
         centroIdFiltro={centroValidDisp}
-        puedeToggleEstado={role === "ADMIN" || role === "REGULACION" || role === "MANTENIMIENTO"}
+        puedeToggleEstado={puedeToggleEstadoEnTabla}
       />
 
       <ResolucionNovedadesCard novedades={resoluciones.novedades} resumen={resoluciones.resumen} />

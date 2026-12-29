@@ -10,6 +10,7 @@ import {
   maintenanceSchema,
   supplierSchema,
   type MaintenanceFormData,
+  type MaintenanceFormInput,
   type SupplierFormData,
 } from "@/lib/validations";
 import { Button } from "@/components/ui/button";
@@ -36,28 +37,40 @@ import {
   subirSoporteMantenimiento,
   getUltimoKilometrajeVehiculo,
   getNovedadesAbiertasPorVehiculo,
+  getTrabajosPlan,
 } from "@/app/api/actions/mantenimientos";
+import { TrabajosPlanCasillas } from "@/components/mantenimientos/trabajos-plan-casillas";
+import { leerItemsDeUrl } from "@/lib/tablero-plan";
+import { exigeKm, marcadosValidos, type TrabajoRegistro } from "@/lib/registro-plan";
 import { crearProveedor } from "@/app/api/actions/proveedores";
 import { formatCurrency } from "@/lib/utils";
 import { SOPORTE_FORMATOS, SOPORTE_TAMANO_MAXIMO } from "@/lib/soporte-mantenimiento";
 import type { Vehicle, MaintenanceCategory, Supplier } from "@/types";
 import { Plus } from "lucide-react";
+import { toast } from "@/components/ui/toaster";
 
 interface MaintenanceFormProps {
   vehicles: Pick<Vehicle, "id" | "placa">[];
   categories: Record<string, MaintenanceCategory[]>;
   proveedores?: Supplier[];
+  puedeCrearProveedor?: boolean;
 }
 
 export function MaintenanceForm({
   vehicles,
   categories,
   proveedores: initialProveedores = [],
+  puedeCrearProveedor = false,
 }: MaintenanceFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const prefillVehicleId = searchParams.get("vehicleId") || undefined;
   const prefillIncidentId = searchParams.get("incidentId");
+  // Desde Plan preventivo: «Registrar los seleccionados» llega con ?vehicleId=…&tipo=PREVENTIVO&items=1,2.
+  const prefillTipo = searchParams.get("tipo") === "CORRECTIVO" ? "CORRECTIVO" : "PREVENTIVO";
+  const prefillItems = leerItemsDeUrl(searchParams.get("items"));
+  const [trabajos, setTrabajos] = useState<TrabajoRegistro[] | null>(null);
+  const [marcados, setMarcados] = useState<number[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [soporte, setSoporte] = useState<File | null>(null);
   const [errorSoporte, setErrorSoporte] = useState<string | null>(null);
@@ -86,11 +99,11 @@ export function MaintenanceForm({
     setValue,
     watch,
     formState: { errors },
-  } = useForm<MaintenanceFormData>({
+  } = useForm<MaintenanceFormInput, unknown, MaintenanceFormData>({
     resolver: zodResolver(maintenanceSchema),
     defaultValues: {
       fecha: new Date(),
-      tipo: "PREVENTIVO",
+      tipo: prefillTipo,
       tiempoFueraServicioHoras: 0,
       vehicleId: prefillVehicleId,
     },
@@ -100,11 +113,17 @@ export function MaintenanceForm({
   const tipo = watch("tipo");
   const supplierId = watch("supplierId");
 
+  const cerrarNuevoProveedor = () => {
+    setShowNuevoProveedor(false);
+    setNuevoProveedorError(null);
+    resetProv();
+  };
+
   const onCrearProveedor = async (data: SupplierFormData) => {
     setCreandoProveedor(true);
     setNuevoProveedorError(null);
     try {
-      const result = await crearProveedor(data);
+      const result = await crearProveedor(data, { categoriaCodigo: "MANTENIMIENTO_VEHICULOS" });
       if (result.error) {
         setNuevoProveedorError(result.error);
       } else if ((result as any).data) {
@@ -112,9 +131,10 @@ export function MaintenanceForm({
         setProveedores((prev) => [...prev, nuevo].sort((a, b) => a.nombre.localeCompare(b.nombre)));
         setValue("supplierId", nuevo.id);
         setValue("proveedor", nuevo.nombre);
-        setShowNuevoProveedor(false);
-        resetProv();
+        cerrarNuevoProveedor();
       }
+    } catch {
+      setNuevoProveedorError("No se pudo crear el proveedor. Inténtalo de nuevo.");
     } finally {
       setCreandoProveedor(false);
     }
@@ -124,6 +144,14 @@ export function MaintenanceForm({
   useEffect(() => {
     if (vehicleId) {
       getUltimoKilometrajeVehiculo(vehicleId).then(setUltimoKm);
+      setTrabajos(null);
+      getTrabajosPlan(vehicleId)
+        .then((t) => {
+          setTrabajos(t);
+          // Las casillas de la URL solo valen para el vehículo con el que se llegó.
+          setMarcados(vehicleId === prefillVehicleId ? marcadosValidos(t, prefillItems) : []);
+        })
+        .catch(() => setTrabajos([]));
       getNovedadesAbiertasPorVehiculo(vehicleId).then((novedades) => {
         setNovedadesAbiertas(novedades);
         // Viene desde "Cerrar novedad" en /novedades: preseleccionar esa novedad
@@ -134,6 +162,8 @@ export function MaintenanceForm({
     } else {
       setUltimoKm(null);
       setNovedadesAbiertas([]);
+      setTrabajos(null);
+      setMarcados([]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vehicleId]);
@@ -154,15 +184,21 @@ export function MaintenanceForm({
         }
         soportePath = subida.path;
       }
-      const result = await crearMantenimiento({ ...data, soportePath });
+      const result = await crearMantenimiento({ ...data, soportePath, planItemIds: marcados });
       if (result.error) {
         setError(result.error);
       } else {
+        const n = marcados.length;
+        toast({
+          title: "Registro guardado",
+          description: n ? `${n} ${n === 1 ? "trabajo" : "trabajos"} del plan al día.` : undefined,
+          tone: "success",
+        });
         router.push("/mantenimientos");
         router.refresh();
       }
     } catch (err) {
-      setError("Error al crear el mantenimiento. Intente nuevamente.");
+      setError("No se pudo guardar el mantenimiento. Inténtalo de nuevo.");
     } finally {
       setIsSubmitting(false);
     }
@@ -182,7 +218,7 @@ export function MaintenanceForm({
             onValueChange={(value) => setValue("vehicleId", value)}
           >
             <SelectTrigger className="mt-1">
-              <SelectValue placeholder="Seleccione un vehículo" />
+              <SelectValue placeholder="Elige un vehículo" />
             </SelectTrigger>
             <SelectContent>
               {vehicles.map((v) => (
@@ -278,7 +314,7 @@ export function MaintenanceForm({
             }
           >
             <SelectTrigger className="mt-1">
-              <SelectValue placeholder="Seleccione una categoría" />
+              <SelectValue placeholder="Elige una categoría" />
             </SelectTrigger>
             <SelectContent>
               {Object.entries(categories).map(([grupo, cats]) => (
@@ -317,7 +353,7 @@ export function MaintenanceForm({
                 }}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Seleccione un proveedor" />
+                  <SelectValue placeholder="Elige un proveedor" />
                 </SelectTrigger>
                 <SelectContent>
                   {proveedores.map((p) => (
@@ -327,13 +363,15 @@ export function MaintenanceForm({
                   ))}
                 </SelectContent>
               </Select>
-              <button
-                type="button"
-                onClick={() => setShowNuevoProveedor(true)}
-                className="text-xs text-blue-600 hover:underline flex items-center gap-1"
-              >
-                <Plus className="h-3 w-3" /> Crear nuevo proveedor
-              </button>
+              {puedeCrearProveedor && (
+                <button
+                  type="button"
+                  onClick={() => setShowNuevoProveedor(true)}
+                  className="text-xs text-blue-600 hover:underline flex items-center gap-1"
+                >
+                  <Plus className="h-3 w-3" /> Crear nuevo proveedor
+                </button>
+              )}
             </div>
           ) : (
             <div className="mt-1 space-y-2">
@@ -343,13 +381,15 @@ export function MaintenanceForm({
                 className="mt-1"
                 placeholder="Nombre del proveedor"
               />
-              <button
-                type="button"
-                onClick={() => setShowNuevoProveedor(true)}
-                className="text-xs text-blue-600 hover:underline flex items-center gap-1"
-              >
-                <Plus className="h-3 w-3" /> Crear y agregar proveedor
-              </button>
+              {puedeCrearProveedor && (
+                <button
+                  type="button"
+                  onClick={() => setShowNuevoProveedor(true)}
+                  className="text-xs text-blue-600 hover:underline flex items-center gap-1"
+                >
+                  <Plus className="h-3 w-3" /> Crear y agregar proveedor
+                </button>
+              )}
             </div>
           )}
           {errors.proveedor && (
@@ -359,12 +399,19 @@ export function MaintenanceForm({
           )}
 
           {/* Dialog crear proveedor */}
-          <Dialog open={showNuevoProveedor} onOpenChange={setShowNuevoProveedor}>
+          <Dialog open={showNuevoProveedor} onOpenChange={(abierto) => !abierto && cerrarNuevoProveedor()}>
             <DialogContent className="max-w-md">
               <DialogHeader>
                 <DialogTitle>Nuevo Proveedor</DialogTitle>
               </DialogHeader>
-              <form onSubmit={handleSubmitProv(onCrearProveedor)} className="space-y-4">
+              <form
+                onSubmit={(e) => {
+                  // El diálogo está dentro del formulario de mantenimiento: sin esto, crear el proveedor también lo enviaría.
+                  e.stopPropagation();
+                  void handleSubmitProv(onCrearProveedor)(e);
+                }}
+                className="space-y-4"
+              >
                 {nuevoProveedorError && (
                   <p className="text-sm text-red-600">{nuevoProveedorError}</p>
                 )}
@@ -385,11 +432,31 @@ export function MaintenanceForm({
                   <Input id="np-nit" {...registerProv("nit")} className="mt-1" placeholder="900.000.000-0" />
                 </div>
                 <div>
-                  <Label htmlFor="np-contacto">Contacto</Label>
-                  <Input id="np-contacto" {...registerProv("contacto")} className="mt-1" placeholder="Teléfono o email" />
+                  <Label htmlFor="np-telefono">Teléfono *</Label>
+                  <Input id="np-telefono" {...registerProv("telefono")} className="mt-1" placeholder="3001234567" />
+                  {errorsProv.telefono && <p className="text-xs text-red-600 mt-1">{errorsProv.telefono.message}</p>}
+                </div>
+                <div>
+                  <Label htmlFor="np-ciudad">Ciudad *</Label>
+                  <Input id="np-ciudad" {...registerProv("ciudad")} className="mt-1" placeholder="Bogotá" />
+                  {errorsProv.ciudad && <p className="text-xs text-red-600 mt-1">{errorsProv.ciudad.message}</p>}
+                </div>
+                <div>
+                  <Label htmlFor="np-servicio">Servicio *</Label>
+                  <Input id="np-servicio" {...registerProv("servicio")} className="mt-1" placeholder="Mecánica, Llantas, Carrocería…" />
+                  {errorsProv.servicio && <p className="text-xs text-red-600 mt-1">{errorsProv.servicio.message}</p>}
+                </div>
+                <div>
+                  <Label htmlFor="np-direccion">Dirección *</Label>
+                  <Input id="np-direccion" {...registerProv("direccion")} className="mt-1" placeholder="Calle 80 # 12-34" />
+                  {errorsProv.direccion && <p className="text-xs text-red-600 mt-1">{errorsProv.direccion.message}</p>}
+                </div>
+                <div>
+                  <Label htmlFor="np-contacto">Contacto adicional</Label>
+                  <Input id="np-contacto" {...registerProv("contacto")} className="mt-1" placeholder="Email u otro teléfono" />
                 </div>
                 <div className="flex justify-end gap-2">
-                  <Button type="button" variant="outline" onClick={() => { setShowNuevoProveedor(false); resetProv(); }}>
+                  <Button type="button" variant="outline" onClick={cerrarNuevoProveedor}>
                     Cancelar
                   </Button>
                   <Button type="submit" disabled={creandoProveedor}>
@@ -454,6 +521,16 @@ export function MaintenanceForm({
         </div>
       </div>
 
+      {/* Trabajos del plan preventivo que cubrió: quedan al día con este registro. */}
+      {vehicleId && (
+        <TrabajosPlanCasillas
+          trabajos={trabajos}
+          marcados={marcados}
+          onChange={setMarcados}
+          exigeKm={trabajos ? exigeKm(trabajos, marcados) : false}
+        />
+      )}
+
       {/* Soporte */}
       <div>
         <Label htmlFor="soporte">Soporte (factura, orden de trabajo o foto)</Label>
@@ -498,7 +575,7 @@ export function MaintenanceForm({
           id="descripcionTrabajo"
           {...register("descripcionTrabajo")}
           className="mt-1"
-          placeholder="Describa el trabajo realizado..."
+          placeholder="Describe el trabajo realizado…"
           rows={4}
         />
         {errors.descripcionTrabajo && (
@@ -533,7 +610,7 @@ export function MaintenanceForm({
             }
           >
             <SelectTrigger className="mt-1">
-              <SelectValue placeholder="Seleccione una novedad para cerrar" />
+              <SelectValue placeholder="Elige una novedad para cerrar" />
             </SelectTrigger>
             <SelectContent>
               {novedadesAbiertas.map((novedad) => (

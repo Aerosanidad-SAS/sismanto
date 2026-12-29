@@ -4,12 +4,12 @@ import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { auditar } from "@/lib/auditoria";
 import { costoAnualSchema, ROLES_EDITAN_COSTOS_ANUALES, type CostoAnualFila, type CostoAnualInput } from "@/lib/costos-anuales";
 import { createClient } from "@/lib/supabase/server";
 
-const idVehiculo = z.string().uuid("ID de vehículo inválido");
+const idVehiculo = z.string().guid("ID de vehículo inválido");
 
 // La tabla es nueva y aún no está en database.types.ts: se usa el cliente sin tipos generados.
 function db(): SupabaseClient<any> {
@@ -33,7 +33,7 @@ export async function listarCostosAnuales(vehicleId: string): Promise<CostoAnual
   if (!idVehiculo.safeParse(vehicleId).success) return [];
   const { data, error } = await db()
     .from("vehicle_annual_costs")
-    .select("id, tipo, vigencia_desde, vigencia_hasta, valor, fecha_pago, proveedor, numero_documento, estimado, notas")
+    .select("id, tipo, vigencia_desde, vigencia_hasta, valor, fecha_pago, proveedor, supplier_id, numero_documento, estimado, notas")
     .eq("vehicle_id", vehicleId)
     .order("tipo")
     .order("vigencia_desde", { ascending: false });
@@ -45,7 +45,7 @@ export async function listarCostosAnuales(vehicleId: string): Promise<CostoAnual
 }
 
 export async function registrarCostoAnual(vehicleId: string, input: CostoAnualInput) {
-  await requireRole([...ROLES_EDITAN_COSTOS_ANUALES]);
+  await requirePermiso("mantenimiento.crear.mantenimiento");
   const vid = idVehiculo.safeParse(vehicleId);
   if (!vid.success) return { error: "ID de vehículo inválido" };
   const p = costoAnualSchema.safeParse(input);
@@ -64,6 +64,11 @@ export async function registrarCostoAnual(vehicleId: string, input: CostoAnualIn
     p_notas: v.notas ?? null,
   });
   if (error) return { error: mensajeDeError(error) };
+  // registrar_costo_anual (089) no recibe el id del proveedor: se completa aparte. Si falla, queda el nombre en texto.
+  if (v.supplierId && data) {
+    const { error: e2 } = await db().from("vehicle_annual_costs").update({ supplier_id: v.supplierId } as any).eq("id", Number(data));
+    if (e2) console.error("registrarCostoAnual supplier_id:", e2.message);
+  }
 
   await auditar("INSERTAR", "costos_anuales", String(data ?? ""), `${v.tipo} ${v.vigenciaDesde} a ${v.vigenciaHasta}: $${v.valor}`);
   refrescar(vid.data);
@@ -72,7 +77,7 @@ export async function registrarCostoAnual(vehicleId: string, input: CostoAnualIn
 
 /** Corrige un registro. Al guardarlo deja de ser un estimado: alguien lo confirmó. */
 export async function actualizarCostoAnual(vehicleId: string, id: number, input: CostoAnualInput) {
-  await requireRole([...ROLES_EDITAN_COSTOS_ANUALES]);
+  await requirePermiso("mantenimiento.editar.factura_mantenimiento");
   const vid = idVehiculo.safeParse(vehicleId);
   if (!vid.success || !Number.isInteger(id)) return { error: "Datos inválidos" };
   const p = costoAnualSchema.safeParse(input);
@@ -88,10 +93,11 @@ export async function actualizarCostoAnual(vehicleId: string, id: number, input:
       valor: v.valor,
       fecha_pago: v.fechaPago ?? null,
       proveedor: v.proveedor ?? null,
+      supplier_id: v.supplierId ?? null,
       numero_documento: v.numeroDocumento ?? null,
       notas: v.notas ?? null,
       estimado: false,
-    })
+    } as any)
     .eq("id", id)
     .eq("vehicle_id", vid.data)
     .select("id");
@@ -104,7 +110,7 @@ export async function actualizarCostoAnual(vehicleId: string, id: number, input:
 }
 
 export async function eliminarCostoAnual(vehicleId: string, id: number) {
-  await requireRole(["ADMIN"]);
+  await requirePermiso("mantenimiento.eliminar.costo_anual");
   const vid = idVehiculo.safeParse(vehicleId);
   if (!vid.success || !Number.isInteger(id)) return { error: "Datos inválidos" };
 

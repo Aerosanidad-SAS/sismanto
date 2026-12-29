@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import { auditar } from "@/lib/auditoria";
 import { z } from "zod";
 import { errorKmCumplimiento } from "@/lib/plan-sin-registro";
@@ -73,7 +73,7 @@ export async function getPlanItems(vehicleId: string): Promise<MaintenancePlanIt
 // ── Log completion ───────────────────────────────────────────────────────────
 
 const logSchema = z.object({
-  vehicle_id: z.string().uuid(),
+  vehicle_id: z.string().guid(),
   plan_item_id: z.number().int().positive(),
   fecha_realizado: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   km_realizado: z.number().int().nonnegative().nullable().optional(),
@@ -91,7 +91,7 @@ export async function registrarCumplimiento(input: LogPlanItemInput) {
 
   const profile = await getProfile();
   if (!profile) return { error: "No autenticado" };
-  if (!["ADMIN", "MANTENIMIENTO"].includes(profile.role_codigo))
+  if (!(await getMisPermisos()).includes("mantenimiento.crear.cumplimiento_plan"))
     return { error: "Sin permisos" };
 
   const supabase = createAdminClient();
@@ -125,11 +125,11 @@ export async function registrarCumplimiento(input: LogPlanItemInput) {
 
 export async function ligarPreventivo(input: { vehicle_id: string; plan_item_id: number; maintenance_record_id: number }) {
   const ids = z
-    .object({ vehicle_id: z.string().uuid(), plan_item_id: z.number().int().positive(), maintenance_record_id: z.number().int().positive() })
+    .object({ vehicle_id: z.string().guid(), plan_item_id: z.number().int().positive(), maintenance_record_id: z.number().int().positive() })
     .safeParse(input);
   if (!ids.success) return { error: "Datos inválidos" };
   const profile = await getProfile();
-  if (!profile || !["ADMIN", "MANTENIMIENTO"].includes(profile.role_codigo)) return { error: "Sin permisos" };
+  if (!profile || !(await getMisPermisos()).includes("mantenimiento.crear.cumplimiento_plan")) return { error: "Sin permisos" };
 
   const { data: registro } = await (createAdminClient() as any)
     .from("maintenance_records")
@@ -147,49 +147,4 @@ export async function ligarPreventivo(input: { vehicle_id: string; plan_item_id:
     maintenance_record_id: ids.data.maintenance_record_id,
     notas: "Ligado desde Plan preventivo: esta factura cubrió el ítem.",
   });
-}
-
-// ── Una sola intervención que cubre varios ítems del plan (juntar para bajar el tiempo de parada) ───────────
-
-const intervencionSchema = z.object({
-  vehicle_id: z.string().uuid(),
-  plan_item_ids: z.array(z.number().int().positive()).min(1).max(30),
-  fecha_realizado: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  km_realizado: z.number().int().nonnegative().nullable().optional(),
-  notas: z.string().max(500).nullable().optional(),
-});
-
-export async function registrarIntervencion(input: z.infer<typeof intervencionSchema>) {
-  const parsed = intervencionSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
-  const profile = await getProfile();
-  if (!profile || !["ADMIN", "MANTENIMIENTO"].includes(profile.role_codigo)) return { error: "Sin permisos" };
-
-  const supabase = createAdminClient();
-  const itemIds = Array.from(new Set(parsed.data.plan_item_ids));
-  const { data: items } = await (supabase as any).from("maintenance_plan_items").select("id, intervalo_km").in("id", itemIds);
-  if ((items ?? []).length !== itemIds.length) return { error: "Algún ítem del plan no existe." };
-  for (const it of items as { intervalo_km: number }[]) {
-    const sinKm = errorKmCumplimiento(it.intervalo_km, parsed.data.km_realizado);
-    if (sinKm) return { error: sinKm };
-  }
-  // Un solo INSERT: o quedan todos los ítems registrados o ninguno.
-  const { error } = await (supabase as any).from("vehicle_maintenance_log").insert(
-    itemIds.map((plan_item_id) => ({
-      vehicle_id: parsed.data.vehicle_id,
-      plan_item_id,
-      fecha_realizado: parsed.data.fecha_realizado,
-      km_realizado: parsed.data.km_realizado ?? null,
-      notas: parsed.data.notas || "Intervención conjunta (Plan preventivo).",
-      registrado_por: profile.user_id,
-    }))
-  );
-  if (error) return { error: error.message };
-  await auditar(
-    "INSERTAR",
-    "mantenimientos",
-    parsed.data.vehicle_id,
-    `Intervención conjunta del plan (${itemIds.length} ítems, ${parsed.data.fecha_realizado})`
-  );
-  return { error: null };
 }

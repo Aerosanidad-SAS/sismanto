@@ -1,8 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
-import { redirect } from "next/navigation";
-import { getProfile } from "@/app/api/actions/auth";
-import { isAdminLike } from "@/lib/auth-utils";
+
+import { getMisPermisos, requirePermiso } from "@/app/api/actions/auth";
+
 import { AdminUsuarios } from "@/components/admin/admin-usuarios";
+
 import { datosDesdeFila, type DatosPersonalesUsuario } from "@/lib/usuarios-sisres";
 
 // La carga masiva crea los usuarios por lotes desde esta página (acciones de servidor): sin un tope propio, el límite por
@@ -10,8 +11,8 @@ import { datosDesdeFila, type DatosPersonalesUsuario } from "@/lib/usuarios-sisr
 export const maxDuration = 60;
 
 export default async function AdminUsuariosPage() {
-  const profile = await getProfile();
-  if (!profile || !isAdminLike(profile.role_codigo)) redirect("/");
+  const profile = await requirePermiso("menu.admin_usuarios");
+  const permisos = await getMisPermisos();
 
   const supabase = createClient();
   const { data: users } = await supabase
@@ -29,12 +30,13 @@ export default async function AdminUsuariosPage() {
 
   // Datos personales de SISRES (RH, nacimiento, celular…): solo para un ADMIN. La política de la base los deja leer
   // únicamente al propio usuario y al ADMIN; un ANALISTA no los ve ni los edita (y por eso aquí ni se piden).
-  const puedeDatosPersonales = profile.role_codigo === "ADMIN";
+  // La RLS de user_profile_extra (170) pide el mismo permiso.
+  const puedeDatosPersonales = permisos.includes("usuarios.gestionar");
   const extras: Record<string, DatosPersonalesUsuario> = {};
   if (puedeDatosPersonales) {
     const { data: filas } = await (supabase as any)
       .from("user_profile_extra")
-      .select("user_id, tipo_documento, primer_nombre, segundo_nombre, primer_apellido, segundo_apellido, fecha_nacimiento, rh, celular, departamento");
+      .select("user_id, tipo_documento, primer_nombre, segundo_nombre, primer_apellido, segundo_apellido, fecha_nacimiento, rh, celular, departamento, departamento_expedicion, ciudad_expedicion");
     for (const f of (filas ?? []) as Record<string, string | null>[]) {
       if (f.user_id) extras[f.user_id] = datosDesdeFila(f);
     }
@@ -58,7 +60,7 @@ export default async function AdminUsuariosPage() {
         centros={centros || []}
         extras={extras}
         puedeDatosPersonales={puedeDatosPersonales}
-        esAdmin={profile.role_codigo === "ADMIN"}
+        esAdmin={permisos.includes("usuarios.gestionar")}
         yoUserId={profile.user_id}
       />
     </div>

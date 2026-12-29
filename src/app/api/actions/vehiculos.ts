@@ -12,7 +12,8 @@ import {
   type VehicleGeneralFormData,
 } from "@/lib/validations";
 import { z } from "zod";
-import { requireRole } from "@/app/api/actions/auth";
+import { revisarCambioPlaca } from "@/lib/vehiculo-placa";
+import { getMisPermisos, requirePermiso } from "@/app/api/actions/auth";
 import { centroVisible } from "@/lib/auth-utils";
 import { errorSiVehiculoDeOtroCentro } from "@/lib/vehiculo-centro";
 
@@ -22,13 +23,13 @@ const fechaKmRegex = z
   .refine((s) => !Number.isNaN(Date.parse(s)), "Fecha inválida");
 
 const registrarKmVehSchema = z.object({
-  vehicleId: z.string().uuid("ID de vehículo inválido"),
+  vehicleId: z.string().guid("ID de vehículo inválido"),
   fecha: fechaKmRegex,
   lecturaKilometraje: z.number().int().positive("El kilometraje debe ser mayor a cero"),
 });
 
 export async function registrarKilometrajeVehiculo(input: z.infer<typeof registrarKmVehSchema>) {
-  const profile = await requireRole(["ADMIN", "ANALISTA", "REGULACION", "MANTENIMIENTO"]);
+  const profile = await requirePermiso("vehiculos.crear.kilometraje_vehiculo");
   const parsed = registrarKmVehSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
 
@@ -87,7 +88,7 @@ export async function getVehiculoPorId(id: string) {
 }
 
 export async function crearVehiculo(formData: VehicleFormData) {
-  await requireRole(["ADMIN", "ANALISTA"]);
+  await requirePermiso("vehiculos.crear.vehiculo");
   const parsed = vehicleSchema.safeParse(formData);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
 
@@ -129,6 +130,7 @@ export async function crearVehiculo(formData: VehicleFormData) {
     centro_operativo: centro?.codigo || "OTRO",
     centro_operativo_id: fd.centro_operativo_id,
     tipo_plan: fd.tipo_plan ?? "KM",
+    tipo_vehiculo: fd.tipo_vehiculo ?? null,
     estado_actual: "OPERATIVO",
   }).select("id").single();
 
@@ -139,9 +141,9 @@ export async function crearVehiculo(formData: VehicleFormData) {
   return { success: true, vehicleId: (nuevo as { id: string } | null)?.id ?? null };
 }
 
-export async function actualizarVehiculo(id: string, formData: VehicleFormData) {
-  const profile = await requireRole(["ADMIN", "ANALISTA", "REGULACION"]);
-  const idParsed = z.string().uuid("ID de vehículo inválido").safeParse(id);
+export async function actualizarVehiculo(id: string, formData: VehicleFormData, motivoPlaca?: string) {
+  const profile = await requirePermiso("vehiculos.editar.vehiculo");
+  const idParsed = z.string().guid("ID de vehículo inválido").safeParse(id);
   if (!idParsed.success) return { error: idParsed.error.issues[0]?.message ?? "Datos inválidos" };
 
   const parsed = vehicleSchema.safeParse(formData);
@@ -157,6 +159,17 @@ export async function actualizarVehiculo(id: string, formData: VehicleFormData) 
     return { error: "No puedes cambiar el centro operativo de un vehículo." };
   }
 
+  const { data: actual } = await supabase.from("vehicles").select("placa").eq("id", idParsed.data).single();
+  if (!actual) return { error: "Vehículo no encontrado" };
+  const placaActual = (actual as { placa: string }).placa;
+  const permisos = await getMisPermisos();
+  const cambio = revisarCambioPlaca(placaActual, fd.placa, permisos.includes("vehiculos.editar.placa"), motivoPlaca);
+  if ("error" in cambio) return { error: cambio.error };
+  if (cambio.cambia) {
+    const { data: otro } = await supabase.from("vehicles").select("id").eq("placa", cambio.nueva).neq("id", idParsed.data).maybeSingle();
+    if (otro) return { error: `Ya existe otro vehículo con la placa ${cambio.nueva}.` };
+  }
+
   const { data: centro } = await supabase
     .from("operational_centers")
     .select("codigo")
@@ -166,11 +179,14 @@ export async function actualizarVehiculo(id: string, formData: VehicleFormData) 
   const { error } = await supabase
     .from("vehicles")
     .update({
-      placa: fd.placa.toUpperCase(),
+      // Antes el servidor aceptaba cualquier placa que llegara; ahora solo cambia con la regla de revisarCambioPlaca.
+      placa: cambio.cambia ? cambio.nueva : placaActual,
       marca: fd.marca || null,
       modelo: fd.modelo || null,
       linea: fd.linea || null,
       tipo_combustible: fd.tipo_combustible || null,
+      // El tipo decide el preoperacional y la lista de farmacia: lo cambia quien ya lo puede cargar por hoja de vida.
+      ...(fd.tipo_vehiculo !== undefined && permisos.includes("vehiculos.crear.vehiculo") ? { tipo_vehiculo: fd.tipo_vehiculo } : {}),
       tipo_llantas: fd.tipo_llantas || null,
       tipo_bombillos: fd.tipo_bombillos || null,
       bombilleria_farolas: fd.bombilleria_farolas || null,
@@ -201,7 +217,31 @@ export async function actualizarVehiculo(id: string, formData: VehicleFormData) 
     })
     .eq("id", idParsed.data);
 
-  if (error) return { error: error.message };
+  if (error) {
+    if (error.code === "23505") return { error: `Ya existe otro vehículo con la placa ${fd.placa.toUpperCase()}.` };
+    return { error: error.message };
+  }
+  if (cambio.cambia) {
+    // Los ítems del plan que aplican a una sola placa la guardan como texto: se mueven con ella.
+    const { error: errPlan } = await (supabase as any)
+      .from("maintenance_plan_items")
+      .update({ aplica_a: cambio.nueva })
+      .eq("aplica_a", cambio.anterior);
+    await auditar(
+      "MODIFICAR",
+      "vehiculos",
+      idParsed.data,
+      `Placa corregida de ${cambio.anterior} a ${cambio.nueva}. Motivo: ${motivoPlaca!.trim()}`
+    );
+    if (errPlan) {
+      console.error("[vehiculos] no se movieron los ítems del plan de la placa anterior:", errPlan.code, errPlan.message);
+      // La placa ya quedó guardada: las páginas que la muestran deben refrescarse antes de avisar del error.
+      revalidatePath("/configuracion");
+      revalidatePath("/vehiculos");
+      revalidatePath(`/vehiculos/${idParsed.data}`);
+      return { error: `La placa quedó corregida, pero los ítems del plan de mantenimiento que decían ${cambio.anterior} no se actualizaron. Avisa a soporte.` };
+    }
+  }
   await auditar("MODIFICAR", "vehiculos", idParsed.data, "Vehículo actualizado");
   revalidatePath("/configuracion");
   revalidatePath("/vehiculos");
@@ -210,7 +250,7 @@ export async function actualizarVehiculo(id: string, formData: VehicleFormData) 
 }
 
 export async function actualizarEspecificacionesVehiculo(formData: VehicleSpecsFormData) {
-  const profile = await requireRole(["ADMIN", "ANALISTA", "REGULACION", "MANTENIMIENTO"]);
+  const profile = await requirePermiso("vehiculos.editar.especificaciones_vehiculo");
   const parsed = vehicleSpecsSchema.safeParse(formData);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
 
@@ -244,7 +284,7 @@ export async function actualizarEspecificacionesVehiculo(formData: VehicleSpecsF
 }
 
 export async function actualizarInformacionGeneralVehiculo(formData: VehicleGeneralFormData) {
-  const profile = await requireRole(["ADMIN", "ANALISTA", "REGULACION", "MANTENIMIENTO"]);
+  const profile = await requirePermiso("vehiculos.editar.especificaciones_vehiculo");
   const parsed = vehicleGeneralSchema.safeParse(formData);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
 
@@ -261,10 +301,12 @@ export async function actualizarInformacionGeneralVehiculo(formData: VehicleGene
     .select("codigo")
     .eq("id", fd.centro_operativo_id)
     .single();
+  const cambiaTipo = fd.tipo_vehiculo !== undefined && (await getMisPermisos()).includes("vehiculos.crear.vehiculo");
 
   const { error } = await supabase
     .from("vehicles")
     .update({
+      ...(cambiaTipo ? { tipo_vehiculo: fd.tipo_vehiculo } : {}),
       marca: fd.marca || null,
       modelo: fd.modelo || null,
       linea: fd.linea || null,
@@ -296,8 +338,8 @@ export async function actualizarInformacionGeneralVehiculo(formData: VehicleGene
 }
 
 export async function eliminarVehiculo(id: string) {
-  await requireRole(["ADMIN", "ANALISTA"]);
-  const idParsed = z.string().uuid("ID de vehículo inválido").safeParse(id);
+  await requirePermiso("vehiculos.eliminar.vehiculo");
+  const idParsed = z.string().guid("ID de vehículo inválido").safeParse(id);
   if (!idParsed.success) return { error: idParsed.error.issues[0]?.message ?? "Datos inválidos" };
 
   const supabase = createClient();
@@ -312,6 +354,15 @@ export async function eliminarVehiculo(id: string) {
     return {
       error: `No se puede eliminar: el vehículo tiene ${count} registro(s) de mantenimiento.`,
     };
+  }
+
+  // FDC (159): un vehículo que salió de la empresa conserva su rastro; no se borra (la FK de la bitácora lo impide).
+  const { count: movimientosCirculacion } = await (supabase as any)
+    .from("vehicle_circulacion_historial")
+    .select("id", { count: "exact", head: true })
+    .eq("vehicle_id", idParsed.data);
+  if (movimientosCirculacion && movimientosCirculacion > 0) {
+    return { error: "No se puede eliminar: el vehículo tiene historial de circulación (retiros o reintegros)." };
   }
 
   const { error } = await supabase.from("vehicles").delete().eq("id", idParsed.data);

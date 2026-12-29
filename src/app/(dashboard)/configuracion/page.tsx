@@ -1,9 +1,14 @@
 import { redirect } from "next/navigation";
+
 import { createClient } from "@/lib/supabase/server";
-import { getProfile } from "@/app/api/actions/auth";
-import { isAdminLike } from "@/lib/auth-utils";
+
+import { getMisPermisos, requirePermiso } from "@/app/api/actions/auth";
+
 import { ConfiguracionTabs } from "@/components/configuracion/configuracion-tabs";
+
 import { getCompanyBranding } from "@/app/api/actions/company-settings";
+import { getCategoriasProveedor } from "@/app/api/actions/proveedores";
+import { soloEnCirculacion } from "@/lib/vehiculos-circulacion";
 
 export const metadata = { title: "Configuración" };
 
@@ -14,12 +19,9 @@ async function getConfiguracionData() {
       { data: vehicles },
       { data: centros },
       { data: proveedores },
-      { data: clientes },
     ] = await Promise.all([
-      supabase
-        .from("vehicles")
-        .select("*, operational_centers(id, nombre, codigo)")
-        .order("placa"),
+      // FDC (159): los vendidos se consultan en /vehiculos → «Fuera de circulación».
+      soloEnCirculacion(supabase.from("vehicles").select("*, operational_centers(id, nombre, codigo)")).order("placa"),
       supabase
         .from("operational_centers")
         .select("*")
@@ -27,11 +29,6 @@ async function getConfiguracionData() {
       supabase
         .from("suppliers")
         .select("*")
-        .order("nombre"),
-      supabase
-        .from("clients")
-        .select("*")
-        .eq("activo", true)
         .order("nombre"),
     ]);
 
@@ -42,21 +39,19 @@ async function getConfiguracionData() {
       vehicles: vehicles || [],
       centros: centros || [],
       proveedores: proveedores || [],
-      clientes: clientes || [],
       serviceTypes,
     };
   } catch {
-    return { vehicles: [], centros: [], proveedores: [], clientes: [], serviceTypes: [] };
+    return { vehicles: [], centros: [], proveedores: [], serviceTypes: [] };
   }
 }
 
-export default async function ConfiguracionPage() {
-  const profile = await getProfile();
-  if (!profile || !isAdminLike(profile.role_codigo)) {
-    redirect("/");
-  }
+export default async function ConfiguracionPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  await requirePermiso("menu.configuracion");
+  // La pestaña Clientes duplicaba /clientes (mismo componente): los enlaces viejos siguen llegando.
+  if ((await searchParams).tab === "clientes") redirect("/clientes");
 
-  const [data, branding] = await Promise.all([getConfiguracionData(), getCompanyBranding()]);
+  const [data, branding, categoriasProveedor] = await Promise.all([getConfiguracionData(), getCompanyBranding(), getCategoriasProveedor()]);
 
   return (
     <div className="space-y-6">
@@ -71,10 +66,10 @@ export default async function ConfiguracionPage() {
         vehicles={data.vehicles}
         centros={data.centros}
         proveedores={data.proveedores}
-        clientes={data.clientes}
+        categoriasProveedor={categoriasProveedor}
         serviceTypes={(data.serviceTypes || []) as any}
         logoUrl={branding.logo_url}
-        esAdmin={profile.role_codigo === "ADMIN"}
+        permisos={await getMisPermisos()}
       />
     </div>
   );

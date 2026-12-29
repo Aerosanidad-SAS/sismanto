@@ -6,8 +6,8 @@ Decisión de Daniel (2026-07-21): dejar de trabajar todo sobre `integration/sisr
 
 | Rama | Quién pushea | Para qué | Base de datos |
 |---|---|---|---|
-| `dev` | Nadie directo: entra por PR desde `feat/<nombre>-<tema>` (Daniel, León y David en paralelo — reglas en `CLAUDE.md` → "Team workflow") | Trabajo activo del día a día. Se prueba acá primero. | Supabase de staging (la misma que se venía usando) |
-| `staging` | Solo por promoción desde `dev` (merge), nunca commits directos | Gate de QA antes de producción — cuando algo en `dev` ya se probó y se dio por bueno | Misma Supabase de staging |
+| `dev` | Nadie directo: entra por PR desde `feat/<nombre>-<tema>` (Daniel, León y David en paralelo — reglas en `CLAUDE.md` → "Team workflow") | Trabajo activo del día a día. Se prueba acá primero. | Propia de `dev`, en el servidor, con datos anónimos |
+| `staging` | Solo por promoción desde `dev` (merge), nunca commits directos | Gate de QA antes de producción — cuando algo en `dev` ya se probó y se dio por bueno | Propia de `staging`, en el servidor, con datos anónimos |
 | `main` | Solo por promoción desde `staging`, cuando hay un lote de cambios sustanciales validados | Producción real, usuarios reales | Supabase de producción |
 
 `integration/sisres` queda congelada — todo lo que tenía ya está en `dev` y `staging` (las tres ramas arrancan iguales, del mismo punto). De acá en adelante el trabajo nuevo va a `dev`, no a `integration/sisres`.
@@ -22,17 +22,43 @@ Promoción = Pull Request de una rama a la siguiente (`dev→staging`, `staging�
 
 ## Despliegues
 
-`dev` y `staging` se despliegan desde GitHub Actions (`.github/workflows/deploy.yml`) con la CLI de Vercel, al proyecto `sismanto` del team `tecnicoaerosanidad` (cuenta de la empresa, plan Hobby mientras sea pre-producción). **No** se usa la integración nativa de Vercel con GitHub: en Hobby rechaza los repos privados de una organización.
+`dev` y `staging` se publican solos en el servidor propio (VPS). Cada 2 minutos el servidor revisa este repo y, si la rama tiene un commit nuevo, lo compila y lo publica. GitHub no guarda ninguna llave del servidor.
 
-| Rama | Entorno Vercel | URL |
+| Rama | URL | Base de datos |
 |---|---|---|
-| `dev` | Preview | `sismanto-dev.vercel.app` |
-| `staging` | Preview | `sismanto-staging.vercel.app` |
-| `main` | Production | lo despliega Daniel a mano hasta el go-live (dominio final por definir) |
+| `dev` | `dev-sismanto.aerosanidadeinterassist.com` (pendiente el registro DNS) | propia, datos anónimos |
+| `staging` | `staging-sismanto.aerosanidadeinterassist.com` | propia, datos anónimos |
+| `main` | sin publicación automática hasta el go-live | producción |
 
-La base de datos se migra aparte, en GitHub Actions: `.github/workflows/db-migrate.yml` corre `npm run db:apply` contra `SISMANTO_Staging` en cada push a `dev` o `staging` (o sea, solo tras mergear un PR). Ya nadie aplica migraciones a mano sobre staging. Producción **no** se migra desde GitHub: no hay credenciales de producción en el repo hasta el go-live.
+Al publicar, el servidor:
 
-## Setup (una sola vez)
+1. Compila la rama. Si falla, no toca nada.
+2. Si hay migraciones pendientes, copia la base, corre `npm run db:apply` y después `npm run check:aislamiento`. Si algo de esto falla, no se publica: sigue la versión anterior.
+3. Arranca la versión nueva. Si no responde, vuelve sola la anterior. **La base no se devuelve**: una migración ya aplicada se queda, así que debe funcionar también con el código anterior.
+
+Un commit que falla no se reintenta solo: se corrige con otro commit. El resultado se ve en el servidor, no en GitHub: si un cambio no aparece en unos 10 minutos, pídele a David que revise el registro.
+
+**Vercel y la Supabase de la nube** ya no se actualizan al fusionar. `deploy.yml` y `db-migrate.yml` quedan solo manuales, como respaldo (en diciembre de 2026 la cuenta de Vercel está bloqueada, así que hoy ese respaldo no sirve); GitHub muestra el botón «Run workflow» cuando el archivo llega a la rama por defecto (`main`). La base de la nube puede quedar atrás en migraciones: al pasar a producción hay que aplicar las pendientes sobre la copia final. `check:aislamiento` sobre la nube corre solo con ese botón.
+
+## Registro del paso al servidor propio
+
+Aquí se anota lo que se hace en el servidor y no queda en ningún PR. Lo que cambia la app va, como siempre, en `changelog/unreleased/` (un archivo por PR). El repo es público: nada de claves, puertos internos, datos de personas ni fallos de seguridad sin corregir.
+
+**Diciembre de 2026**
+
+- **15 dic:** última publicación correcta en Vercel.
+- **16 dic:** Vercel empieza a rechazar todas las publicaciones con «Account is blocked». El motivo solo se ve en el panel de Vercel y está sin confirmar.
+- **19 dic:** se empieza a montar SISMANTO en el servidor propio.
+- **Al 28 dic:**
+  - `staging` funciona en su dominio, con base propia y datos anónimos.
+  - `dev` está montado igual, pero no se puede abrir hasta crear su registro DNS.
+  - `dev` y `staging` se publican solos. Se probó con una versión dañada y volvió sola la anterior.
+  - Hay un panel de base de datos para `dev` y `staging` (Supabase Studio), sin acceso desde internet; lo administra David.
+  - Producción está preparada, sin abrir al público. Se publica a mano desde `main`, con respaldo previo y confirmación escrita. Se ensayó en una réplica; en producción no se ha usado.
+
+**Falta para producción:** promover `dev` → `staging` → `main`, cargar los usuarios, acordar la fecha del corte, copiar de nuevo la base con sus migraciones pendientes y cambiar el dominio.
+
+## Setup de Vercel y Supabase en la nube (respaldo)
 
 1. **Supabase**: proyecto `SISMANTO_Staging` en `aerosanidad's Org`. La integración Supabase↔Vercel sincroniza `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY` a Production y Preview. Hoy Production también apunta a staging porque aún no existe la base de producción.
 2. **Secretos del repo**: `VERCEL_TOKEN` (token creado en el team `tecnicoaerosanidad`), `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, y `DATABASE_URL_STAGING`: URI de *Session pooler* de `SISMANTO_Staging` (Supabase → Connect). El host directo es solo IPv6 y los runners de GitHub no lo alcanzan.
@@ -44,12 +70,14 @@ La base de datos se migra aparte, en GitHub Actions: `.github/workflows/db-migra
 
 Solo para probar: un ADMIN elige un rol en el pie del menú lateral y el sistema se ve exactamente como lo ve ese rol (menú, redirecciones y datos, porque el RLS lee el rol del usuario real de la sesión). Por debajo cambia la sesión a un usuario de prueba `test.<rol>@sismanto.test` (sin contraseña ni buzón) y un banner amarillo permite volver a ADMIN. Cada cambio queda en la bitácora con el administrador real.
 
-- **Se activa** con `ROLE_SWITCHER_ENABLED=true`: en `.env.local` (local) y en el entorno **Preview** de Vercel (dev y staging). Sin la variable, o con `VERCEL_ENV=production`, no existe ni responde. **Nunca definirla en Production.**
-- **Usuarios de prueba:** `npm run db:seed-role-users` (idempotente; solo corre contra el proyecto de staging). Dev y staging comparten base, así que basta con correrlo una vez.
+- **Se activa** con `ROLE_SWITCHER_ENABLED=true`: en `.env.local` (local) y en las variables de `dev` o `staging` en el servidor (hoy sin definir). En Vercel, en el entorno **Preview**. Sin la variable, o con `VERCEL_ENV=production`, no existe ni responde. **Nunca definirla en Production.** `VERCEL_ENV` no existe fuera de Vercel: en el servidor propio la única barrera es no definir `ROLE_SWITCHER_ENABLED` en producción.
+- **Usuarios de prueba:** `npm run db:seed-role-users` (idempotente; solo corre contra `SISMANTO_Staging`, en la nube). Todavía no admite las bases de `dev` y `staging` del servidor.
 - **Límite:** OVEM, MEDICO y AUXILIAR_ENFERMERIA ven "Mis servicios" vacío hasta que se les asigne un vehículo o servicio.
 - Los usuarios `[TEST]` aparecen en Administración → Usuarios.
 
 ## Subdominio de pruebas (`sismanto.aerosanidadeinterassist.com`)
+
+> Plan anterior, con Vercel. Las pruebas ahora están en `staging-sismanto…` (ver «Despliegues») y este dominio queda para producción.
 
 Pasos manuales **pendientes**: ninguno está hecho ni se hace desde el repo. `deploy.yml` hoy solo publica en `sismanto-dev.vercel.app` y `sismanto-staging.vercel.app`. Qué rama (`dev` o `staging`) quedará detrás del subdominio está **sin decidir**: el alias se fija por rama.
 

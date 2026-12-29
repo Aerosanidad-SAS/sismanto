@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type KeyboardEvent } from "react";
+import { useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { createUserAsAdmin, updateUserAsAdmin, toggleUserActive, restablecerClaveUsuario } from "@/app/api/actions/auth";
 import { eliminarUsuario, cambiarCorreoUsuario } from "@/app/api/actions/usuarios-gestion";
@@ -40,7 +40,9 @@ import { veSoloSuCentro } from "@/lib/auth-utils";
 import { cn } from "@/lib/utils";
 import { UsuariosCargaMasiva } from "@/components/admin/usuarios-carga-masiva";
 import { HelpTrigger } from "@/components/ui/help-trigger";
-import { CamposDatosPersonales, DialogDatosPersonales } from "@/components/admin/datos-personales-usuario";
+import { CamposDatosPersonales, CamposDocumento, DialogDatosPersonales } from "@/components/admin/datos-personales-usuario";
+import { SelectorMunicipio } from "@/components/forms/selector-municipio";
+import { departamentoUnicoDeCiudad } from "@/lib/colombia-geo";
 import {
   filtrarYOrdenar,
   hayFiltrosUsuarios,
@@ -85,6 +87,7 @@ interface CamposPerfil {
   nombreCompleto: string;
   cedula: string;
   ciudad: string;
+  departamento: string;
   centroId: string;
   roleCodigo: UserRole;
 }
@@ -93,6 +96,7 @@ const PERFIL_VACIO: CamposPerfil = {
   nombreCompleto: "",
   cedula: "",
   ciudad: "",
+  departamento: "",
   centroId: SIN_CENTRO,
   roleCodigo: "OVEM",
 };
@@ -107,9 +111,15 @@ function CamposPerfilUsuario({
   onChange,
   roles,
   centros,
+  onDepartamentoTrabajo,
+  bloqueDocumento,
 }: {
   valores: CamposPerfil;
   onChange: (valores: CamposPerfil) => void;
+  /** Al crear, el departamento elegido se guarda con los datos de SISRES (`user_profile_extra.departamento`). */
+  onDepartamentoTrabajo?: (departamento: string) => void;
+  /** Tipo de documento y lugar de expedición, junto al número de cédula (solo ADMIN). */
+  bloqueDocumento?: ReactNode;
   roles: AdminUsuariosProps["roles"];
   centros: AdminUsuariosProps["centros"];
 }) {
@@ -139,16 +149,21 @@ function CamposPerfilUsuario({
           Con la cédula el usuario también puede iniciar sesión, igual que en SISRES.
         </p>
       </div>
+      {bloqueDocumento}
       <div>
-        <Label>Ciudad</Label>
-        <Input
-          value={valores.ciudad}
-          onChange={(e) => set("ciudad", e.target.value)}
-          placeholder="Bogotá"
-          className="mt-1"
-        />
+        <Label>Departamento y ciudad donde trabaja</Label>
+        <div className="mt-1">
+          <SelectorMunicipio
+            idPrefijo="perfil-trabajo"
+            ciudad={valores.ciudad}
+            onChange={(c, d) => {
+              set("ciudad", c);
+              onDepartamentoTrabajo?.(d);
+            }}
+          />
+        </div>
         <p className="mt-1 text-xs text-muted-foreground">
-          Ciudad de origen por defecto al crear servicios.
+          Ciudad de origen por defecto al crear servicios. No es la ciudad de expedición de la cédula.
         </p>
       </div>
       <div>
@@ -337,6 +352,8 @@ export function AdminUsuarios({ users, roles, centros, extras = {}, puedeDatosPe
       nombreCompleto: u.nombre_completo ?? "",
       cedula: u.cedula ?? "",
       ciudad: u.ciudad ?? "",
+      // Departamento guardado si el ADMIN lo ve; si no, solo se muestra cuando el nombre de la ciudad es único.
+      departamento: extras[u.user_id]?.departamento || departamentoUnicoDeCiudad(u.ciudad),
       centroId: u.operational_center_id ? String(u.operational_center_id) : SIN_CENTRO,
       roleCodigo: u.role_codigo as UserRole,
     });
@@ -366,6 +383,7 @@ export function AdminUsuarios({ users, roles, centros, extras = {}, puedeDatosPe
       nombreCompleto: edicion.nombreCompleto,
       cedula: edicion.cedula,
       ciudad: edicion.ciudad,
+      departamento: edicion.departamento || undefined,
       operationalCenterId: aCentroId(edicion.centroId),
       roleCodigo: edicion.roleCodigo,
     });
@@ -556,12 +574,15 @@ export function AdminUsuarios({ users, roles, centros, extras = {}, puedeDatosPe
                         />
                       </TableCell>
                       <TableCell>
-                        <Input
-                          value={edicion.ciudad}
-                          onChange={(e) => setCampo("ciudad", e.target.value)}
-                          onKeyDown={teclas}
-                          className="h-8 w-36"
-                        />
+                        <div className="w-72">
+                          <SelectorMunicipio
+                            idPrefijo="editar-trabajo"
+                            compacto
+                            ciudad={edicion.ciudad}
+                            departamento={edicion.departamento}
+                            onChange={(c, d) => setEdicion((prev) => ({ ...prev, ciudad: c, departamento: d }))}
+                          />
+                        </div>
                       </TableCell>
                       <TableCell>
                         <Select value={edicion.centroId} onValueChange={(v) => setCampo("centroId", v)}>
@@ -770,8 +791,8 @@ export function AdminUsuarios({ users, roles, centros, extras = {}, puedeDatosPe
                     <Input id="clave-confirma" type="password" autoComplete="new-password" value={claveConfirma} onChange={(e) => setClaveConfirma(e.target.value)} className="mt-1" />
                   </div>
                   <label className="flex min-h-touch cursor-pointer items-center gap-2 text-sm">
-                    <input type="checkbox" checked={obligarCambio} onChange={(e) => setObligarCambio(e.target.checked)} />
-                    Pedirle que la cambie al entrar
+                    <input type="checkbox" checked={esAdmin ? obligarCambio : true} disabled={!esAdmin} onChange={(e) => setObligarCambio(e.target.checked)} />
+                    Pedirle que la cambie al entrar{!esAdmin && " (obligatorio para tu rol)"}
                   </label>
                 </div>
               )}
@@ -936,7 +957,16 @@ export function AdminUsuarios({ users, roles, centros, extras = {}, puedeDatosPe
                 className="mt-1"
               />
             </div>
-            <CamposPerfilUsuario valores={nuevo} onChange={setNuevo} roles={roles} centros={centros} />
+            <CamposPerfilUsuario
+              valores={nuevo}
+              onChange={setNuevo}
+              roles={roles}
+              centros={centros}
+              onDepartamentoTrabajo={(d) => setDatosNuevo((x) => ({ ...x, departamento: d }))}
+              bloqueDocumento={
+                puedeDatosPersonales ? <CamposDocumento valores={datosNuevo} onChange={setDatosNuevo} prefijoId="dp-nuevo" /> : undefined
+              }
+            />
             {puedeDatosPersonales && (
               <fieldset className="space-y-3 rounded-md border p-3">
                 <legend className="px-1 text-sm font-medium">Datos personales (de SISRES)</legend>
@@ -944,7 +974,7 @@ export function AdminUsuarios({ users, roles, centros, extras = {}, puedeDatosPe
                   Opcionales. Con primer nombre y primer apellido, el nombre completo se arma con las cuatro partes. Solo el
                   administrador los ve.
                 </p>
-                <CamposDatosPersonales valores={datosNuevo} onChange={setDatosNuevo} prefijoId="dp-nuevo" />
+                <CamposDatosPersonales valores={datosNuevo} onChange={setDatosNuevo} prefijoId="dp-nuevo" conDocumento={false} />
               </fieldset>
             )}
             <div className="flex justify-end gap-2">

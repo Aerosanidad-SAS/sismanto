@@ -1,14 +1,13 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import { centroVisible } from "@/lib/auth-utils";
 import { hoyBogota } from "@/lib/fechas";
 import { inicioVentanaAbiertos } from "@/lib/servicios-abiertos";
 import { condicionServiciosVisibles } from "@/lib/servicios-centro-servidor";
 
 /** Quiénes reciben el aviso de fin de día: los que pueden cerrar servicios. */
-const ROLES_AVISO_FIN_DE_DIA = ["ADMIN", "REGULACION", "ANALISTA", "COORDINACION"];
 
 /**
  * Servicios que siguen abiertos (PROGRAMADO o CURSO) de hoy y de los últimos días, los mismos que muestra la sala de
@@ -19,7 +18,7 @@ export async function getResumenAbiertosFinDeDia(): Promise<
   { aplica: false } | { aplica: true; programado: number; curso: number; enlace: string }
 > {
   const profile = await getProfile();
-  if (!profile || !ROLES_AVISO_FIN_DE_DIA.includes(profile.role_codigo)) return { aplica: false };
+  if (!profile || !(await getMisPermisos()).includes("servicios.ver.aviso_fin_de_dia")) return { aplica: false };
 
   const supabase = createClient();
   const centro = centroVisible(profile);

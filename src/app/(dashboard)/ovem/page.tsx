@@ -1,13 +1,22 @@
 import { getMiSolicitudAsignacion } from "@/app/api/actions/solicitudes-asignacion";
+
 import { createClient } from "@/lib/supabase/server";
+
 import { redirect } from "next/navigation";
-import { getProfile } from "@/app/api/actions/auth";
+
+import { requirePermiso } from "@/app/api/actions/auth";
 import { centroVisible, isAdminLike } from "@/lib/auth-utils";
+
 import { OvemPortal, type EstadoHoy } from "@/components/ovem/ovem-portal";
+
 import { getChecklistItemsActivos } from "@/app/api/actions/ovem";
+
 import { getServiciosMedicos } from "@/app/api/actions/servicios-medicos";
+
 import { fechaBogota } from "@/lib/vencimientos";
+
 import { createAdminClient } from "@/lib/supabase/admin";
+import { soloEnCirculacion } from "@/lib/vehiculos-circulacion";
 
 export const metadata = { title: "Portal OVEM" };
 
@@ -22,17 +31,16 @@ export default async function OvemPage() {
   const user = session?.user;
   if (!user) redirect("/login");
 
-  const profile = await getProfile();
-  if (!profile || !["OVEM", "ADMIN"].includes(profile.role_codigo)) {
-    redirect("/");
-  }
+  const profile = await requirePermiso("menu.ovem");
 
-  let vehiclesQuery = supabase
-    .from("vehicles")
-    .select(
-      "id, placa, marca, modelo, estado_actual, centro_operativo, tipo_vehiculo, vencimiento_soat, vencimiento_rtm, vencimiento_tecnicomecanica, fecha_pase_aeroportuario"
-    )
-    .order("placa");
+  // FDC (159): un vendido no aparece en el portal (ni preoperacional ni autoasignación).
+  let vehiclesQuery = soloEnCirculacion(
+    supabase
+      .from("vehicles")
+      .select(
+        "id, placa, marca, modelo, estado_actual, centro_operativo, tipo_vehiculo, vencimiento_soat, vencimiento_rtm, vencimiento_tecnicomecanica, fecha_pase_aeroportuario"
+      )
+  ).order("placa");
   const centro = centroVisible(profile);
   if (centro) vehiclesQuery = vehiclesQuery.eq("centro_operativo", centro.codigo);
   const { data: vehicles = [] } = await vehiclesQuery;
@@ -125,6 +133,7 @@ export default async function OvemPage() {
         solicitudAsignacion={await getMiSolicitudAsignacion()}
         ultimoKmPorVehiculo={ultimoKmPorVehiculo}
         servicios={servicios as any}
+        // Por rol a propósito: el portal se arma para el OVEM que hace su turno; el resto lo ve en modo supervisión.
         isAdmin={isAdminLike(profile.role_codigo)}
         viewerRole={profile.role_codigo === "OVEM" ? "OVEM" : "ADMIN"}
       />

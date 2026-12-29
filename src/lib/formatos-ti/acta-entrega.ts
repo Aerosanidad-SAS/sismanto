@@ -52,7 +52,7 @@ const fechaOpc = z
 /** Campos obligatorios: los mismos que SISRES marca por defecto (func_nombre, func_cedula, equipo_placa, entrega_nombre, recibe_nombre). */
 export const actaEntregaSchema = z
   .object({
-    tipo_equipo: z.enum(TIPOS_ACTA_ENTREGA, { errorMap: () => ({ message: "Elige el tipo de equipo" }) }),
+    tipo_equipo: z.enum(TIPOS_ACTA_ENTREGA, { error: "Elige el tipo de equipo" }),
     func_nombre: req(150, "Nombre del funcionario requerido"),
     func_cedula: req(30, "Cédula del funcionario requerida"),
     func_cargo: txt(100),

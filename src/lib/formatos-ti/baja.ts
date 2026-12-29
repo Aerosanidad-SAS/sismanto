@@ -56,7 +56,7 @@ const telecoms = Object.keys(TELECOM_BAJA) as [string, ...string[]];
  */
 export const bajaSchema = z
   .object({
-    tipo_equipo: z.enum(TIPOS_BAJA, { errorMap: () => ({ message: "Elige el tipo de equipo" }) }),
+    tipo_equipo: z.enum(TIPOS_BAJA, { error: "Elige el tipo de equipo" }),
     fecha_ingreso_reporte: fechaOpc("Fecha de ingreso/reporte inválida"),
     numero_inventario: txt(50),
     sede: txt(100),
@@ -66,7 +66,7 @@ export const bajaSchema = z
     marca: req(100, "Marca requerida"),
     modelo: txt(100),
     serie: req(100, "Serie requerida"),
-    causa_baja: z.enum(causas, { errorMap: () => ({ message: "Elige la causa de la baja" }) }),
+    causa_baja: z.enum(causas, { error: "Elige la causa de la baja" }),
     causa_baja_detalle: txt(255),
     concepto_tecnico_radicado: txt(150),
     proveedor_garantia: txt(150),
@@ -85,7 +85,7 @@ export const bajaSchema = z
   .superRefine((d, ctx) => {
     if (d.causa_baja === "OTROS" && d.causa_baja_detalle === "") {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["causa_baja_detalle"],
         message: "El detalle de la causa es obligatorio si la causa es Otros",
       });

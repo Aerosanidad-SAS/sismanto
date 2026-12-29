@@ -1,8 +1,7 @@
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { getCatalogosCaptacion, getDatosInformeCaptacion } from "@/app/api/actions/captacion";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { InformesCaptacion } from "@/components/captacion/informes-captacion";
-import { ROLES_CAPTACION_LISTA } from "@/lib/captacion";
 import { esDia, hoyBogota, primerDiaDelMes } from "@/lib/fechas";
 import {
   calcularInformeAcm,
@@ -18,7 +17,7 @@ interface Props {
 export default async function InformesCaptacionPage(props: Props) {
   const searchParams = await props.searchParams;
   // Mismos roles que la lista de captaciones (puede_captacion() en la base, migración 080).
-  await requireRole(ROLES_CAPTACION_LISTA);
+  await requirePermiso("captacion.pantalla.captacion_informes");
 
   const hoy = hoyBogota();
   const desde = esDia(searchParams.desde) ? searchParams.desde : primerDiaDelMes(hoy);

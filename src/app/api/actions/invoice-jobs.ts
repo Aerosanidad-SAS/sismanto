@@ -2,11 +2,13 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso, getMisPermisos } from "@/app/api/actions/auth";
 import { revalidatePath } from "next/cache";
 import { moveAndRenameFile, getReviewFolderId } from "@/lib/graph/client";
 import { buildFileName } from "@/lib/invoice/extractor";
 import type { ExtractedInvoice } from "@/lib/invoice/extractor";
+import { revisarCargaSobreFdc } from "@/lib/vehiculos-circulacion";
+import { auditar } from "@/lib/auditoria";
 
 export interface InvoiceJob {
   id:               string;
@@ -23,7 +25,7 @@ export interface InvoiceJob {
 }
 
 export async function getJobsForReview(): Promise<{ data?: InvoiceJob[]; error?: string }> {
-  await requireRole(["ADMIN", "ANALISTA", "MANTENIMIENTO"]);
+  await requirePermiso("mantenimiento.ver.soporte_mantenimiento");
 
   const supabase = createClient();
   const { data, error } = await supabase
@@ -45,6 +47,8 @@ export interface ApproveJobData {
   tipo:                "PREVENTIVO" | "CORRECTIVO";
   descripcionTrabajo:  string;
   proveedor:           string;
+  /** Proveedor de la lista (migración 174); el nombre sigue en `proveedor`. */
+  supplierId?:         number | null;
   valor:               number;
   numeroFactura?:      string;
   categoriaId?:        number;
@@ -54,7 +58,7 @@ export interface ApproveJobData {
 export async function approveInvoiceJob(
   data: ApproveJobData
 ): Promise<{ success?: boolean; idManto?: number; error?: string }> {
-  const profile = await requireRole(["ADMIN", "ANALISTA", "MANTENIMIENTO"]);
+  const profile = await requirePermiso("mantenimiento.editar.factura_mantenimiento");
 
   const supabase    = createClient();
   const adminClient = createAdminClient();
@@ -68,6 +72,11 @@ export async function approveInvoiceJob(
     .single();
 
   if (jobErr || !job) return { error: "Job no encontrado o ya procesado." };
+
+  // FDC (159): sobre un vendido solo aprueba el ADMIN (override con el botón de la página), y queda en la auditoría.
+  const fdc = await revisarCargaSobreFdc(supabase, data.vehicleId, (await getMisPermisos()).includes("vehiculos.gestionar.circulacion"));
+  if ("error" in fdc) return { error: fdc.error };
+  if (fdc.override) await auditar("MODIFICAR", "vehiculos", data.vehicleId, `Override de Administrador: factura sobre ${fdc.placa ?? "un vehículo"} fuera de circulación`);
 
   // Fetch vehicle for onedrive_folder_id
   const { data: vehicle } = await supabase
@@ -87,6 +96,7 @@ export async function approveInvoiceJob(
       categoria_id:        data.categoriaId ?? null,
       descripcion_trabajo: data.descripcionTrabajo,
       proveedor:           data.proveedor,
+      supplier_id:         data.supplierId ?? null,
       valor:               data.valor,
       numero_factura:      data.numeroFactura || null,
       invoice_job_id:      data.jobId,
@@ -133,7 +143,7 @@ export async function dismissInvoiceJob(
   jobId: string,
   note?: string
 ): Promise<{ success?: boolean; error?: string }> {
-  const profile = await requireRole(["ADMIN", "ANALISTA", "MANTENIMIENTO"]);
+  const profile = await requirePermiso("mantenimiento.editar.factura_mantenimiento");
 
   const adminClient = createAdminClient();
   const { error } = await adminClient

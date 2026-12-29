@@ -1,14 +1,14 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import { auditar } from "@/lib/auditoria";
 import { leerIntegracionesGuardadas, valorIntegracion } from "@/lib/integraciones-servidor";
 import { enviarPlantilla, whatsappConfigurado } from "@/lib/notifications/whatsapp";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enviarWhatsappDeRegistro, MINUTOS_ENTRE_ENVIOS, type ModuloWhatsapp, type ResultadoEnvio } from "@/lib/whatsapp-aeroportuaria";
 
-// WhatsApp manual desde Valoraciones y Captación. Las reglas (rol, plantilla, mensajes) están en
+// WhatsApp manual desde Valoraciones y Captación. Las reglas (permiso, plantilla, mensajes) están en
 // `lib/whatsapp-aeroportuaria.ts`; aquí solo se conectan las lecturas con RLS, el envío y los registros.
 
 const ORIGEN: Record<ModuloWhatsapp, { tabla: string; documento: string; paciente: string; tipo: string | null; entidad: string }> = {
@@ -31,7 +31,7 @@ export async function enviarWhatsappAlPaciente(modulo: ModuloWhatsapp, id: numbe
 
   return enviarWhatsappDeRegistro(
     {
-      rol: profile?.role_codigo,
+      permisos: profile ? await getMisPermisos() : [],
       plantilla: async (clave) => {
         const guardados = await leerIntegracionesGuardadas();
         const [nombre, idioma] = await Promise.all([

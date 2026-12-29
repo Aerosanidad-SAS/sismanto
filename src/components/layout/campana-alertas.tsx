@@ -11,7 +11,7 @@ import { getProximosMantenimientos } from "@/app/api/actions/proximos-mantenimie
 import { contar, type VehiculoConProximos } from "@/lib/proximos-mantenimientos";
 import { type AlertaVehiculo, type NivelAlerta } from "@/lib/alertas-vehiculos";
 
-const REFRESCO_MS = 10 * 60_000;
+const REFRESCO_MS = 30 * 60_000;
 
 const VARIANTE: Record<NivelAlerta, "destructive" | "warning" | "success"> = {
   ROJO: "destructive",
@@ -59,11 +59,24 @@ export function CampanaAlertas({ colapsado, onNavegar }: { colapsado: boolean; o
           /* sin red o sesión vencida: se deja lo último que se vio */
         });
     };
-    cargar();
-    const t = setInterval(cargar, REFRESCO_MS);
+    let ultimaCarga = Date.now();
+    const cargarYMarcar = () => {
+      ultimaCarga = Date.now();
+      return cargar();
+    };
+    void cargarYMarcar();
+    // Con la pestaña oculta se salta la vuelta; al volver se recarga solo si ya pasó el intervalo.
+    const t = setInterval(() => {
+      if (!document.hidden) void cargarYMarcar();
+    }, REFRESCO_MS);
+    const alVolver = () => {
+      if (!document.hidden && Date.now() - ultimaCarga > REFRESCO_MS) void cargarYMarcar();
+    };
+    document.addEventListener("visibilitychange", alVolver);
     return () => {
       vivo = false;
       clearInterval(t);
+      document.removeEventListener("visibilitychange", alVolver);
     };
   }, []);
 

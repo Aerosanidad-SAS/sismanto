@@ -1,11 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
-import { getProfile, requireRole } from "@/app/api/actions/auth";
-import { rolesDeRuta } from "@/lib/navegacion";
+import { getMisPermisos, getProfile, requirePermiso } from "@/app/api/actions/auth";
 import { listVehicleServiceRevenue } from "@/app/api/actions/service-revenue";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatDateShort, formatCurrency } from "@/lib/utils";
+import { formatDateShort, formatCurrency, formatNumber } from "@/lib/utils";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { VehicleServiceRevenuePanel } from "@/components/vehiculos/vehicle-service-revenue-panel";
@@ -14,14 +13,17 @@ import { VehicleLecturasKm } from "@/components/vehiculos/vehicle-lecturas-km";
 import { ElectricVehicleInsight } from "@/components/vehiculos/electric-vehicle-insight";
 import { ELECTRIC_VEHICLE_PLACAS } from "@/lib/electric-reference";
 import { VehicleEstadoBadge } from "@/components/vehiculos/vehicle-estado-badge";
-import { centroVisible, puedeCambiarEstadoOperativoVehiculo } from "@/lib/auth-utils";
+import { centroVisible } from "@/lib/auth-utils";
 import { VehicleMaintenanceAlertsPanel } from "@/components/vehiculos/vehicle-maintenance-alerts-panel";
 import { getAlertsForVehicle, getPlanItems } from "@/app/api/actions/plan-mantenimiento";
 import { VehicleSpecsEditor } from "@/components/vehiculos/vehicle-specs-editor";
 import { VehicleGeneralEditor } from "@/components/vehiculos/vehicle-general-editor";
+import { ETIQUETA_TIPO_VEHICULO, type TipoVehiculo } from "@/lib/hoja-de-vida";
 import { VehicleCostosAnuales } from "@/components/vehiculos/vehicle-costos-anuales";
 import { listarCostosAnuales } from "@/app/api/actions/costos-anuales";
-import { ROLES_EDITAN_COSTOS_ANUALES } from "@/lib/costos-anuales";
+import { getProveedoresPorCategoria } from "@/app/api/actions/proveedores";
+import { VehicleCirculacionPanel } from "@/components/vehiculos/vehicle-circulacion-panel";
+import { getHistorialCirculacion } from "@/app/api/actions/circulacion";
 
 async function getVehicle(id: string) {
   try {
@@ -108,7 +110,7 @@ export default async function VehicleDetailPage(
     params: Promise<{ id: string }>;
   }
 ) {
-  await requireRole(rolesDeRuta("/vehiculos"));
+  await requirePermiso("menu.vehiculos");
   const params = await props.params;
   const vehicle = await getVehicle(params.id);
 
@@ -138,23 +140,23 @@ export default async function VehicleDetailPage(
   const centroPropio = centroVisible(profile);
   if (centroPropio && (vehicle as { centro_operativo?: string }).centro_operativo !== centroPropio.codigo) notFound();
 
-  const showRevenue =
-    profile?.role_codigo === "ADMIN" || profile?.role_codigo === "GERENCIAL";
+  const permisos = await getMisPermisos();
+  const showRevenue = permisos.includes("vehiculos.ver.ingresos_ficha");
 
-  const canRegistrarKm =
-    profile?.role_codigo === "ADMIN" ||
-    profile?.role_codigo === "REGULACION" ||
-    profile?.role_codigo === "MANTENIMIENTO";
+  const canRegistrarKm = permisos.includes("vehiculos.crear.km_ficha");
 
-  const canLogMaintenance =
-    profile?.role_codigo === "ADMIN" || profile?.role_codigo === "MANTENIMIENTO";
+  const canLogMaintenance = permisos.includes("mantenimiento.crear.cumplimiento_plan");
 
-  const costosAnuales = await listarCostosAnuales(params.id);
-  const puedeEditarCostosAnuales = (ROLES_EDITAN_COSTOS_ANUALES as readonly string[]).includes(profile?.role_codigo ?? "");
+  const [costosAnuales, historialCirculacion] = await Promise.all([
+    listarCostosAnuales(params.id),
+    permisos.includes("vehiculos.ver.circulacion") ? getHistorialCirculacion(params.id) : Promise.resolve([]),
+  ]);
+  const puedeEditarCostosAnuales = permisos.includes("mantenimiento.crear.mantenimiento");
+  const proveedoresCostos = puedeEditarCostosAnuales ? await getProveedoresPorCategoria(["SEGUROS", "RTM"]) : [];
 
   const esElectricoFlota = ELECTRIC_VEHICLE_PLACAS.has(String(vehicle.placa || "").toUpperCase());
 
-  const puedeToggleEstadoVehiculo = puedeCambiarEstadoOperativoVehiculo(profile?.role_codigo);
+  const puedeToggleEstadoVehiculo = permisos.includes("vehiculos.editar.estado_operativo");
 
   let revenueRows: any[] = [];
   let serviceTypeOptions: any[] = [];
@@ -181,6 +183,15 @@ export default async function VehicleDetailPage(
         </h1>
       </div>
 
+      <VehicleCirculacionPanel
+        vehicleId={params.id}
+        placa={String((vehicle as { placa?: string }).placa ?? "")}
+        fueraDesde={(vehicle as { fuera_circulacion_desde?: string | null }).fuera_circulacion_desde ?? null}
+        motivo={(vehicle as { fuera_circulacion_motivo?: string | null }).fuera_circulacion_motivo ?? null}
+        esAdmin={permisos.includes("vehiculos.gestionar.circulacion")}
+        historial={historialCirculacion}
+      />
+
       {/* Información General */}
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
@@ -191,14 +202,11 @@ export default async function VehicleDetailPage(
                 vehicle={vehicle}
                 centros={centrosOperativos}
                 soloOperacion={Boolean(centroPropio)}
-                canEdit={
-                  profile?.role_codigo === "ADMIN" ||
-                  profile?.role_codigo === "REGULACION" ||
-                  profile?.role_codigo === "MANTENIMIENTO"
-                }
+                canEdit={permisos.includes("vehiculos.editar.datos_ficha")}
+                puedeCambiarTipo={permisos.includes("vehiculos.crear.vehiculo")}
               />
               {canRegistrarKm ? <VehicleKilometrajeForm vehicleId={vehicle.id} placa={vehicle.placa} /> : null}
-              {profile?.role_codigo === "ADMIN" ? <VehicleLecturasKm vehicleId={vehicle.id} placa={vehicle.placa} /> : null}
+              {permisos.includes("vehiculos.ver.lecturas_km") ? <VehicleLecturasKm vehicleId={vehicle.id} placa={vehicle.placa} /> : null}
             </div>
           </CardHeader>
           <CardContent className="space-y-2">
@@ -216,6 +224,10 @@ export default async function VehicleDetailPage(
             <div>
               <span className="font-medium">Centro Operativo:</span>{" "}
               {vehicle.centro_operativo}
+            </div>
+            <div>
+              <span className="font-medium">Tipo:</span>{" "}
+              {ETIQUETA_TIPO_VEHICULO[(vehicle as { tipo_vehiculo?: TipoVehiculo | null }).tipo_vehiculo as TipoVehiculo] ?? "Sin tipo"}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-medium">Estado:</span>{" "}
@@ -268,11 +280,7 @@ export default async function VehicleDetailPage(
             <CardTitle>Especificaciones</CardTitle>
             <VehicleSpecsEditor
               vehicle={vehicle}
-              canEdit={
-                profile?.role_codigo === "ADMIN" ||
-                profile?.role_codigo === "REGULACION" ||
-                profile?.role_codigo === "MANTENIMIENTO"
-              }
+              canEdit={permisos.includes("vehiculos.editar.datos_ficha")}
             />
           </CardHeader>
           <CardContent className="space-y-2">
@@ -329,7 +337,8 @@ export default async function VehicleDetailPage(
             vehicleId={params.id}
             filas={costosAnuales}
             puedeEditar={puedeEditarCostosAnuales}
-            puedeEliminar={profile?.role_codigo === "ADMIN"}
+            puedeEliminar={permisos.includes("mantenimiento.eliminar.costo_anual")}
+            proveedores={proveedoresCostos}
           />
         </CardContent>
       </Card>
@@ -347,7 +356,7 @@ export default async function VehicleDetailPage(
               vehicleId={params.id}
               serviceTypes={serviceTypeOptions}
               initialRows={revenueRows}
-              canEdit={profile?.role_codigo === "ADMIN"}
+              canEdit={permisos.includes("vehiculos.editar.ingresos_ficha")}
             />
           </CardContent>
         </Card>
@@ -361,7 +370,7 @@ export default async function VehicleDetailPage(
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {kilometrajes[0].lectura_kilometraje.toLocaleString()} km
+              {formatNumber(kilometrajes[0].lectura_kilometraje)} km
             </div>
             <p className="text-sm text-muted-foreground">
               Fecha: {formatDateShort(kilometrajes[0].fecha)}
@@ -413,7 +422,7 @@ export default async function VehicleDetailPage(
                       {m.tipo}
                     </Badge>
                   </TableCell>
-                  <TableCell>{m.kilometraje_actual.toLocaleString()} km</TableCell>
+                  <TableCell>{formatNumber(m.kilometraje_actual)} km</TableCell>
                   <TableCell>
                     {m.valor ? formatCurrency(m.valor) : "N/A"}
                   </TableCell>

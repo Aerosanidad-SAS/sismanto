@@ -1,6 +1,5 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { requireAuth } from "@/app/api/actions/auth";
-import { puedeGestionarTickets } from "@/lib/auth-utils";
+import { getMisPermisos, requireAuth } from "@/app/api/actions/auth";
 import { getCatalogosTickets, getMisTickets } from "@/app/api/actions/tickets";
 import { getConfigTickets } from "@/app/api/actions/tickets-config";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -35,7 +34,7 @@ export default async function SoportePage() {
           <CardDescription>Solo ves los tickets que tú registraste (o que registraron a tu nombre).</CardDescription>
         </CardHeader>
         <CardContent>
-          <MisTickets tickets={tickets} catalogos={catalogos} puedeRegistrarParaOtro={puedeGestionarTickets(profile.role_codigo)} />
+          <MisTickets tickets={tickets} catalogos={catalogos} puedeRegistrarParaOtro={(await getMisPermisos()).includes("soporte.gestionar_tickets")} />
         </CardContent>
       </Card>
     </div>

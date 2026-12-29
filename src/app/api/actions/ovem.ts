@@ -3,7 +3,7 @@
 import { hoyBogota } from "@/lib/fechas";
 import { createClient } from "@/lib/supabase/server";
 import { auditar } from "@/lib/auditoria";
-import { requireRole } from "./auth";
+import { requirePermiso, getMisPermisos } from "./auth";
 import { revalidatePath } from "next/cache";
 import {
   dailyCheckSchema,
@@ -22,6 +22,7 @@ import { registrarHallazgosPreoperacional } from "@/lib/preoperacional-hallazgos
 import { abogadoDeclarado, MIN_FOTOS_DOCUMENTOS, normalizarCedula, normalizarPlaca } from "@/lib/siniestro-datos";
 import { siniestroPideNoApto } from "@/lib/solicitud-no-apto";
 import { crearSolicitudNoApto, tieneNoAptoPendiente } from "./solicitudes-no-apto";
+import { errorSiFueraDeCirculacion, revisarCargaSobreFdc } from "@/lib/vehiculos-circulacion";
 
 /** Día de Colombia, igual que daily_checks y supply_checks. Las políticas RLS lo comparan con `hoy_bogota()` (migración 088), no con CURRENT_DATE (UTC). */
 function hoyOvem() {
@@ -124,7 +125,7 @@ export async function submitDailyCheck(data: {
   const row = parsed.data;
 
   // Solo el OVEM registra su propio preoperacional (la política insert_daily_checks tampoco deja a otro rol).
-  const profile = await requireRole(["OVEM"]);
+  const profile = await requirePermiso("ovem.crear.daily_check");
   if (profile.user_id !== row.userId) return { error: "No autorizado" };
 
   // Bloqueo provisional (migración 113): mientras una solicitud de NO APTO espera aval, el OVEM no opera ese
@@ -133,6 +134,9 @@ export async function submitDailyCheck(data: {
   if (await tieneNoAptoPendiente(row.vehicleId)) {
     return { error: "Este vehículo tiene una solicitud de NO APTO pendiente de aval — no se puede operar hasta que se resuelva." };
   }
+  // FDC (159): un vehículo vendido no tiene preoperacional (la base de datos también lo rechaza).
+  const fdc = await errorSiFueraDeCirculacion(createClient(), row.vehicleId);
+  if (fdc) return { error: fdc };
 
   // El día lo pone el servidor: un preoperacional es de hoy, no de la fecha que mande el navegador (migración 090).
   const fecha = hoyOvem();
@@ -271,11 +275,13 @@ export async function updateKilometrajeOdometer(
 
   const { userId: uid, vehicleId: vid, fecha: fechaVal, kilometraje: kmVal } = parsed.data;
 
-  const profile = await requireRole(["OVEM", "ADMIN", "ANALISTA"]);
+  const profile = await requirePermiso("ovem.editar.kilometraje_odometer");
   const supabase = createClient();
   if (profile.role_codigo === "OVEM") {
     const { data: v } = await supabase.from("vehicles").select("id").eq("id", vid).maybeSingle();
     if (!v) return { error: "Vehículo no encontrado" };
+    const fdc = await errorSiFueraDeCirculacion(supabase, vid);
+    if (fdc) return { error: fdc };
   }
   const { data: ultimo } = await supabase
     .from("mileage_logs")
@@ -343,7 +349,7 @@ export async function getDailyCheckItemsForToday(vehicleId: string, userId?: str
 const ROLES_DOTACION = ["AUXILIAR_ENFERMERIA", "ADMIN", "ANALISTA"] as const;
 
 export async function getSupplyCheckForToday(vehicleId: string) {
-  const profile = await requireRole([...ROLES_DOTACION]);
+  const profile = await requirePermiso("ovem.ver.supply_check_for_today");
   const supabase = createClient();
   const { data: check } = await supabase
     .from("supply_checks")
@@ -375,7 +381,7 @@ export async function submitSupplyCheck(data: {
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
   const row = parsed.data;
 
-  const profile = await requireRole([...ROLES_DOTACION]);
+  const profile = await requirePermiso("ovem.crear.supply_check");
   const supabase = createClient();
   const faltantes = row.items.filter((it) => it.estado === "FALLA").length;
 
@@ -427,13 +433,17 @@ export async function submitOvemFuelLog(data: {
   const row = parsed.data;
   if (row.fecha > hoyOvem()) return { error: "La fecha del tanqueo no puede ser futura" };
 
-  const profile = await requireRole(["OVEM", "ADMIN", "ANALISTA"]);
+  const profile = await requirePermiso("ovem.crear.ovem_fuel_log");
   // Un tanqueo de hoy se compara con todo lo de hoy; uno atrasado, solo con los otros días (sin hora no se ordenan).
   const errorKm = await validarKmContraHistorial(row.vehicleId, row.fecha, row.kilometraje, {
     mismoDiaCuenta: row.fecha === hoyOvem(),
   });
   if (errorKm) return { error: `Kilometraje: ${errorKm}` };
   const supabase = createClient();
+  // FDC (159): el portal no ofrece vendidos; si llega uno, solo pasa el ADMIN (y queda en la auditoría).
+  const fdc = await revisarCargaSobreFdc(supabase, row.vehicleId, (await getMisPermisos()).includes("vehiculos.gestionar.circulacion"));
+  if ("error" in fdc) return { error: fdc.error };
+  if (fdc.override) await auditar("MODIFICAR", "vehiculos", row.vehicleId, `Override de Administrador: tanqueo sobre ${fdc.placa ?? "un vehículo"} fuera de circulación`);
   const { error } = await supabase.from("fuel_logs").insert({
     vehicle_id: row.vehicleId,
     fecha: row.fecha,
@@ -465,7 +475,7 @@ export async function reportRoadAccident(data: RoadAccidentFormData) {
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
   const row = parsed.data;
 
-  const profile = await requireRole(["OVEM", "ADMIN", "ANALISTA", "REGULACION"]);
+  const profile = await requirePermiso("ovem.crear.road_accident");
   const supabase = createClient();
 
   const resumen = [

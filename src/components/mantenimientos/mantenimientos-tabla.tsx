@@ -9,9 +9,11 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import {
   Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
 } from "@/components/ui/command";
-import { formatDateShort, formatCurrency, cn } from "@/lib/utils";
+import { formatDateShort, formatCurrency, cn, formatNumber } from "@/lib/utils";
 import { actualizarMantenimientoCampo, urlSoporteMantenimiento } from "@/app/api/actions/mantenimientos";
 import { estadoSoporte } from "@/lib/soporte-mantenimiento";
+import { EstadoRegistro } from "@/components/mantenimientos/estado-registro";
+import type { EstadoAprobacion } from "@/lib/registro-plan";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -30,6 +32,9 @@ export interface MantenimientoRow {
   maintenance_categories: { nombre: string } | null;
   requiere_soporte?: boolean | null;
   soporte_path?: string | null;
+  invoice_job_id?: string | null;
+  estado_aprobacion?: EstadoAprobacion | null;
+  motivo_rechazo?: string | null;
 }
 
 interface Category {
@@ -336,9 +341,12 @@ function SoporteCell({ m }: { m: MantenimientoRow }) {
 export function MantenimientosTabla({
   mantenimientos: initial,
   categories,
+  esAdmin = false,
 }: {
   mantenimientos: MantenimientoRow[];
   categories: Category[];
+  /** Solo ADMIN aprueba o rechaza (migración 175). */
+  esAdmin?: boolean;
 }) {
   const [rows, setRows] = useState<MantenimientoRow[]>(initial);
 
@@ -404,7 +412,7 @@ export function MantenimientosTabla({
               </div>
               <div>
                 <dt className="text-muted-foreground">Kilometraje</dt>
-                <dd className="font-mono">{m.kilometraje_actual.toLocaleString()} km</dd>
+                <dd className="font-mono">{formatNumber(m.kilometraje_actual)} km</dd>
               </div>
               <div className="col-span-2">
                 <dt className="text-muted-foreground">Categoría</dt>
@@ -428,6 +436,12 @@ export function MantenimientosTabla({
                   <SoporteCell m={m} />
                 </dd>
               </div>
+              <div className="col-span-2">
+                <dt className="text-muted-foreground">Estado</dt>
+                <dd>
+                  <EstadoRegistro m={m} esAdmin={esAdmin} />
+                </dd>
+              </div>
             </dl>
           </li>
         ))}
@@ -447,6 +461,7 @@ export function MantenimientosTabla({
               <TableHead className="text-right">Valor</TableHead>
               <TableHead>Factura</TableHead>
               <TableHead>Soporte</TableHead>
+              <TableHead>Estado</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -460,7 +475,7 @@ export function MantenimientosTabla({
                 <TableCell>{tipoCell(m)}</TableCell>
 
                 <TableCell className="text-right font-mono">
-                  {m.kilometraje_actual.toLocaleString()} km
+                  {formatNumber(m.kilometraje_actual)} km
                 </TableCell>
                 <TableCell>{m.proveedor || "N/A"}</TableCell>
                 <TableCell className="text-right font-mono">
@@ -471,6 +486,9 @@ export function MantenimientosTabla({
                 </TableCell>
                 <TableCell>
                   <SoporteCell m={m} />
+                </TableCell>
+                <TableCell className="min-w-[11rem]">
+                  <EstadoRegistro m={m} esAdmin={esAdmin} />
                 </TableCell>
               </TableRow>
             ))}

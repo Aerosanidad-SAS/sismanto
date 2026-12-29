@@ -4,10 +4,10 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { formatNumber } from "@/lib/utils";
-import { Plus, Upload } from "lucide-react";
+import { ClipboardList, Plus, Upload } from "lucide-react";
 import { MantenimientoFiltrosForm } from "@/components/mantenimientos/mantenimiento-filtros";
 import { MantenimientosTabla } from "@/components/mantenimientos/mantenimientos-tabla";
-import { requireRole } from "@/app/api/actions/auth";
+import { getMisPermisos, requirePermiso } from "@/app/api/actions/auth";
 import { esPaginaFueraDeRango, mensajeErrorLista } from "@/lib/errores-lista";
 
 export const metadata = { title: "Mantenimientos" };
@@ -38,6 +38,8 @@ async function fetchMantenimientos(searchParams: {
   mProv?: string;
   mFac?: string;
   mSoporte?: string;
+  mEstado?: string;
+  mSinFac?: string;
 }, pagina: number) {
   const vacio = { filas: [], total: 0, error: null, fueraDeRango: false };
   try {
@@ -86,6 +88,10 @@ async function fetchMantenimientos(searchParams: {
     if (categoriaIds) q = q.in("categoria_id", categoriaIds);
     // «Sin soporte»: correctivos registrados con la regla de Airplan (migración 139) que no tienen archivo.
     if (searchParams.mSoporte === "sin") q = q.eq("requiere_soporte", true).is("soporte_path", null);
+    // Aprobación (migración 175) y «sin factura»: ni número, ni factura procesada, ni soporte.
+    const estado = searchParams.mEstado?.trim();
+    if (estado === "PENDIENTE" || estado === "APROBADO" || estado === "RECHAZADO") q = (q as any).eq("estado_aprobacion", estado);
+    if (searchParams.mSinFac === "1") q = q.is("numero_factura", null).is("invoice_job_id", null).is("soporte_path", null);
 
     const { data, count, error } = await q;
     const filas = data || [];
@@ -107,12 +113,14 @@ export default async function MantenimientosPage(
       mProv?: string;
       mFac?: string;
       mSoporte?: string;
+      mEstado?: string;
+      mSinFac?: string;
       mPagina?: string;
     }>;
   }
 ) {
   const searchParams = await props.searchParams;
-  await requireRole(["ADMIN", "MANTENIMIENTO", "ANALISTA"]);
+  await requirePermiso("mantenimiento.pantalla.mantenimientos");
   const p = Number(searchParams.mPagina);
   const pagina = Number.isInteger(p) && p > 0 ? p : 1;
   const [{ filas: mantenimientos, total, error: errorLista, fueraDeRango }, categories] = await Promise.all([
@@ -139,7 +147,15 @@ export default async function MantenimientosPage(
             Historial completo — filtre por placa, fechas, categoría, tipo, proveedor y factura.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {(await getMisPermisos()).includes("mantenimiento.pantalla.mantenimientos_pendientes") && (
+            <Link href="/mantenimientos/pendientes">
+              <Button variant="outline">
+                <ClipboardList className="mr-2 h-4 w-4" />
+                Anotar trabajo
+              </Button>
+            </Link>
+          )}
           <Link href="/mantenimientos/cargar-facturas">
             <Button variant="outline">
               <Upload className="mr-2 h-4 w-4" />
@@ -171,6 +187,8 @@ export default async function MantenimientosPage(
               proveedor: searchParams.mProv,
               factura: searchParams.mFac,
               soporte: searchParams.mSoporte,
+              estado: searchParams.mEstado,
+              sinFactura: searchParams.mSinFac,
             }}
           />
         </CardContent>
@@ -194,6 +212,7 @@ export default async function MantenimientosPage(
             key={enlacePagina(pagina)}
             mantenimientos={mantenimientos as any}
             categories={categories}
+            esAdmin={(await getMisPermisos()).includes("mantenimiento.gestionar.aprobacion")}
           />
           {paginas > 1 && (
             <nav aria-label="Páginas de mantenimientos" className="mt-4 flex items-center gap-3 text-sm">

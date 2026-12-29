@@ -1,0 +1,730 @@
+[
+  {
+    "codigo": "mantenimiento.crear.cumplimiento_plan",
+    "modulo": "mantenimiento",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Registrar cumplimientos e intervenciones del plan preventivo y ligar preventivos",
+    "roles": [
+      "ADMIN",
+      "MANTENIMIENTO"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/plan-mantenimiento.ts",
+        "funcion": "registrarCumplimiento",
+        "roles": [
+          "ADMIN",
+          "MANTENIMIENTO"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/proximos-mantenimientos.ts",
+        "funcion": "getProximosMantenimientos",
+        "roles": [
+          "ADMIN",
+          "MANTENIMIENTO"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/proximos-mantenimientos/page.tsx",
+        "funcion": "ProximosMantenimientosPage",
+        "roles": [
+          "ADMIN",
+          "MANTENIMIENTO"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/vehiculos/[id]/page.tsx",
+        "funcion": "VehicleDetailPage",
+        "roles": [
+          "ADMIN",
+          "MANTENIMIENTO"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "novedades.crear.reporte_desde_novedades",
+    "modulo": "novedades",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Reportar una novedad desde la pantalla Novedades",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "MANTENIMIENTO",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/novedades/page.tsx",
+        "funcion": "NovedadesPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "MANTENIMIENTO",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.editar.desde_lista",
+    "modulo": "servicios",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Editar servicios desde la lista de Servicios",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "AUXILIAR_ENFERMERIA",
+      "MEDICO",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/servicios/page.tsx",
+        "funcion": "ServiciosPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "AUXILIAR_ENFERMERIA",
+          "MEDICO",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.ver.resumen_operativo",
+    "modulo": "servicios",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Ver el resumen operativo del día en Servicios",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "COORDINACION",
+      "GERENCIAL",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/servicios/page.tsx",
+        "funcion": "ServiciosPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "COORDINACION",
+          "GERENCIAL",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.gestionar.configuracion",
+    "modulo": "servicios",
+    "accion": "gestionar",
+    "tipo": "accion",
+    "descripcion": "Configurar las opciones de los campos de servicio y el aviso de servicios estancados",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/servicios-opciones.ts",
+        "funcion": "guardarOpcionesServicio",
+        "roles": [
+          "ADMIN"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/servicios-estancados.ts",
+        "funcion": "getConfigEstancadoEditable",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.ver.aviso_fin_de_dia",
+    "modulo": "servicios",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Recibir el aviso de servicios abiertos al final del día",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "COORDINACION",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/servicios-fin-de-dia.ts",
+        "funcion": "getResumenAbiertosFinDeDia",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "COORDINACION",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.crear.aviso_paciente",
+    "modulo": "servicios",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Avisarle al paciente por dónde va la ambulancia",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/seguimiento-gps.ts",
+        "funcion": "enviarUbicacionAlPaciente",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "REGULACION"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/servicios/[id]/seguimiento/page.tsx",
+        "funcion": "SeguimientoPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "pacientes.crear.envio_certificado",
+    "modulo": "pacientes",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Enviar por correo el certificado de una valoración",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "MEDICO"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/valoraciones.ts",
+        "funcion": "enviarCertificadoValoracion",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "MEDICO"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "clientes.especial.exportar_clientes",
+    "modulo": "clientes",
+    "accion": "especial",
+    "tipo": "accion",
+    "descripcion": "Exportar a Excel el listado de clientes",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/lib/exportar-listado.ts",
+        "funcion": "PERMISO_EXPORTAR.clientes",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "pacientes.especial.exportar_prestadores",
+    "modulo": "pacientes",
+    "accion": "especial",
+    "tipo": "accion",
+    "descripcion": "Exportar a Excel el directorio de prestadores",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/lib/exportar-listado.ts",
+        "funcion": "PERMISO_EXPORTAR.proveedores",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "captacion.especial.exportar_aerolineas",
+    "modulo": "captacion",
+    "accion": "especial",
+    "tipo": "accion",
+    "descripcion": "Exportar a Excel el listado de aerolíneas",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/lib/exportar-listado.ts",
+        "funcion": "PERMISO_EXPORTAR.aerolineas",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "captacion.especial.exportar_aeropuertos",
+    "modulo": "captacion",
+    "accion": "especial",
+    "tipo": "accion",
+    "descripcion": "Exportar a Excel el listado de aeropuertos",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/lib/exportar-listado.ts",
+        "funcion": "PERMISO_EXPORTAR.aeropuertos",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.especial.exportar_vehiculos",
+    "modulo": "vehiculos",
+    "accion": "especial",
+    "tipo": "accion",
+    "descripcion": "Exportar a Excel el listado de vehículos",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/lib/exportar-listado.ts",
+        "funcion": "PERMISO_EXPORTAR.vehiculos",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "comunicaciones.gestionar.campanas",
+    "modulo": "comunicaciones",
+    "accion": "gestionar",
+    "tipo": "accion",
+    "descripcion": "Crear, enviar y consultar campañas de mensajes",
+    "roles": [
+      "ADMIN",
+      "COORDINACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/campanas.ts",
+        "funcion": "getCampanas",
+        "roles": [
+          "ADMIN",
+          "COORDINACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.ver.campana_alertas",
+    "modulo": "vehiculos",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Ver la campana de documentos de vehículos por vencer",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "COORDINACION",
+      "MANTENIMIENTO",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/alertas-vehiculos.ts",
+        "funcion": "getAlertasDocumentosVehiculos",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "COORDINACION",
+          "MANTENIMIENTO",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "pacientes.ver.hc_goujana",
+    "modulo": "pacientes",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Abrir la historia clínica del paciente en Goujana",
+    "roles": [
+      "ADMIN",
+      "AUXILIAR_ENFERMERIA",
+      "COORDINACION",
+      "MEDICO"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/goujana.ts",
+        "funcion": "urlHcGoujana",
+        "roles": [
+          "ADMIN",
+          "AUXILIAR_ENFERMERIA",
+          "COORDINACION",
+          "MEDICO"
+        ]
+      },
+      {
+        "archivo": "src/components/servicios/servicios-tabla.tsx",
+        "funcion": "ServiciosTabla",
+        "roles": [
+          "ADMIN",
+          "AUXILIAR_ENFERMERIA",
+          "COORDINACION",
+          "MEDICO"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.ver.flota_del_dia",
+    "modulo": "servicios",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Ver la flota del día con su tripulación (tablero de Coordinación)",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "COORDINACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/coordinacion.ts",
+        "funcion": "getFlotaDelDia",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "COORDINACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.ver.ai_insights",
+    "modulo": "servicios",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Pedir análisis con IA de la operación (AI Insights)",
+    "roles": [
+      "ADMIN",
+      "COORDINACION",
+      "GERENCIAL"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/ai-insights/page.tsx",
+        "funcion": "AiInsightsPage",
+        "roles": [
+          "ADMIN",
+          "COORDINACION",
+          "GERENCIAL"
+        ]
+      },
+      {
+        "archivo": "src/app/api/ai/insights/route.ts",
+        "funcion": "POST",
+        "roles": [
+          "ADMIN",
+          "COORDINACION",
+          "GERENCIAL"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.editar.placa",
+    "modulo": "vehiculos",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Corregir la placa de un vehículo (con motivo)",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/vehiculos.ts",
+        "funcion": "actualizarVehiculo",
+        "roles": [
+          "ADMIN"
+        ]
+      },
+      {
+        "archivo": "src/components/configuracion/configuracion-tabs.tsx",
+        "funcion": "ConfiguracionTabs",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.ver.ingresos_ficha",
+    "modulo": "vehiculos",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Ver los ingresos por servicio en la ficha del vehículo",
+    "roles": [
+      "ADMIN",
+      "GERENCIAL"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/vehiculos/[id]/page.tsx",
+        "funcion": "VehicleDetailPage",
+        "roles": [
+          "ADMIN",
+          "GERENCIAL"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.editar.ingresos_ficha",
+    "modulo": "vehiculos",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Editar los ingresos por servicio desde la ficha del vehículo",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/vehiculos/[id]/page.tsx",
+        "funcion": "VehicleDetailPage",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.crear.km_ficha",
+    "modulo": "vehiculos",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Registrar kilometraje desde la ficha del vehículo",
+    "roles": [
+      "ADMIN",
+      "MANTENIMIENTO",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/vehiculos/[id]/page.tsx",
+        "funcion": "VehicleDetailPage",
+        "roles": [
+          "ADMIN",
+          "MANTENIMIENTO",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.editar.datos_ficha",
+    "modulo": "vehiculos",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Editar datos generales y especificaciones desde la ficha del vehículo",
+    "roles": [
+      "ADMIN",
+      "MANTENIMIENTO",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/vehiculos/[id]/page.tsx",
+        "funcion": "VehicleDetailPage",
+        "roles": [
+          "ADMIN",
+          "MANTENIMIENTO",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.editar.estado_operativo",
+    "modulo": "vehiculos",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Alternar operativo / fuera de servicio en la ficha, la lista de vehículos y el inicio",
+    "roles": [
+      "ADMIN",
+      "MANTENIMIENTO",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/vehiculos/[id]/page.tsx",
+        "funcion": "VehicleDetailPage",
+        "roles": [
+          "ADMIN",
+          "MANTENIMIENTO",
+          "REGULACION"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/vehiculos/page.tsx",
+        "funcion": "VehiculosPage",
+        "roles": [
+          "ADMIN",
+          "MANTENIMIENTO",
+          "REGULACION"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/page.tsx",
+        "funcion": "DashboardPage",
+        "roles": [
+          "ADMIN",
+          "MANTENIMIENTO",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "mantenimiento.pantalla.facturas",
+    "modulo": "mantenimiento",
+    "accion": "ver",
+    "tipo": "pantalla",
+    "descripcion": "Abrir Cargar facturas y Revisión de facturas",
+    "roles": [
+      "ADMIN",
+      "MANTENIMIENTO"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/invoices/review/page.tsx",
+        "funcion": "InvoicesReviewPage",
+        "roles": [
+          "ADMIN",
+          "MANTENIMIENTO"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/mantenimientos/cargar-facturas/page.tsx",
+        "funcion": "CargarFacturasPage",
+        "roles": [
+          "ADMIN",
+          "MANTENIMIENTO"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.gestionar.circulacion",
+    "modulo": "vehiculos",
+    "accion": "gestionar",
+    "tipo": "accion",
+    "descripcion": "Marcar o reintegrar un vehículo fuera de circulación y cargarle costos (override)",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/circulacion.ts",
+        "funcion": "marcarFueraDeCirculacion",
+        "roles": [
+          "ADMIN"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/vehiculos/[id]/page.tsx",
+        "funcion": "VehicleCirculacionPanel.esAdmin",
+        "roles": [
+          "ADMIN"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/mantenimientos/nuevo/page.tsx",
+        "funcion": "IncluirFdcToggle",
+        "roles": [
+          "ADMIN"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/mantenimientos/cargar-facturas/page.tsx",
+        "funcion": "IncluirFdcToggle",
+        "roles": [
+          "ADMIN"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/invoices/review/page.tsx",
+        "funcion": "IncluirFdcToggle",
+        "roles": [
+          "ADMIN"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/mantenimientos.ts",
+        "funcion": "revisarCargaSobreFdc",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.ver.circulacion",
+    "modulo": "vehiculos",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Ver la bitácora de retiros y reintegros de circulación de un vehículo",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "COORDINACION",
+      "GERENCIAL",
+      "MANTENIMIENTO",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/vehiculos/[id]/page.tsx",
+        "funcion": "getHistorialCirculacion",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "COORDINACION",
+          "GERENCIAL",
+          "MANTENIMIENTO",
+          "REGULACION"
+        ]
+      }
+    ]
+  }
+]

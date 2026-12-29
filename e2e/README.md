@@ -15,7 +15,7 @@ npx playwright install chromium
 Las credenciales van en variables de entorno, nunca en archivos.
 
 ```powershell
-$env:E2E_BASE_URL = "https://sismanto-staging.vercel.app"   # omítela para usar la app local (localhost:3000)
+$env:E2E_BASE_URL = "https://staging-sismanto.aerosanidadeinterassist.com"   # omítela para usar la app local (localhost:3000)
 $env:E2E_ADMIN_USER = "..."; $env:E2E_ADMIN_PASS = "..."
 $env:E2E_REGULACION_MDE_USER = "..."; $env:E2E_REGULACION_MDE_PASS = "..."
 $env:E2E_REGULACION_BOG_USER = "..."; $env:E2E_REGULACION_BOG_PASS = "..."

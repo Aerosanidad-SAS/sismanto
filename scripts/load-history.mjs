@@ -15,9 +15,12 @@
  */
 
 import { readFileSync } from "fs";
+import { createRequire } from "module";
 import { createClient } from "@supabase/supabase-js";
-import XLSX from "xlsx";
 import { fechaTexto } from "./lib/mapeo-plan.mjs";
+
+// Con import, xlsx 0.20 carga su versión sin acceso a disco y readFile falla.
+const XLSX = createRequire(import.meta.url)("xlsx");
 
 // ─── Config ──────────────────────────────────────────────────────────────────
 

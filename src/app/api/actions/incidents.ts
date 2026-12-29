@@ -5,7 +5,7 @@ import { auditar } from "@/lib/auditoria";
 import { revalidatePath } from "next/cache";
 import type { IncidentFormData } from "@/lib/validations";
 import { incidentSchema, updateIncidentPrioridadSchema } from "@/lib/validations";
-import { getProfile, requireRole } from "@/app/api/actions/auth";
+import { getProfile, requirePermiso } from "@/app/api/actions/auth";
 import { descripcionCritica } from "@/lib/hallazgos-criticos";
 import { avisarVehiculoNoApto } from "@/lib/notifications/alerta-no-apto";
 import { z } from "zod";
@@ -68,7 +68,7 @@ export async function createIncident(data: IncidentFormData) {
 
 /** Prioridad operativa BAJA/MEDIA/ALTA: solo administradores. */
 export async function updateIncidentPrioridad(incidentId: number, prioridad: "BAJA" | "MEDIA" | "ALTA" | null) {
-  await requireRole(["ADMIN", "ANALISTA"]);
+  await requirePermiso("novedades.editar.incident_prioridad");
   const parsed = updateIncidentPrioridadSchema.safeParse({ incidentId, prioridad });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
 
@@ -99,7 +99,7 @@ export async function closeIncident(
   incidentId: number,
   payload: { mantenimientoId: number } | { notaCierre: string }
 ) {
-  const profile = await requireRole([...ROLES_CIERRE]);
+  const profile = await requirePermiso("novedades.editar.incident");
 
   const idParsed = z.number().int().positive().safeParse(incidentId);
   if (!idParsed.success) return { error: "ID inválido" };
@@ -151,7 +151,7 @@ export async function closeIncident(
 
 /** Mantenimientos existentes de un vehículo — para ligar el cierre de una novedad a uno ya registrado. */
 export async function getMantenimientosPorVehiculo(vehicleId: string) {
-  const idParsed = z.string().uuid().safeParse(vehicleId);
+  const idParsed = z.string().guid().safeParse(vehicleId);
   if (!idParsed.success) return [];
 
   const supabase = createClient();

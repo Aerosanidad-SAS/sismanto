@@ -2,7 +2,7 @@ import { esDia, hoyBogota, sumarMeses } from "@/lib/fechas";
 import { createClient } from "@/lib/supabase/server";
 import { getMetricasConsumo, getRendimientoCombustibleSerieMensual } from "@/app/api/actions/consumo";
 import { ConsumoCliente } from "@/components/consumo/consumo-cliente";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 
 export const metadata = { title: "Combustible" };
 
@@ -25,7 +25,7 @@ export default async function CombustiblePage(
   }
 ) {
   const searchParams = await props.searchParams;
-  await requireRole(["ADMIN", "GERENCIAL", "ANALISTA"]);
+  await requirePermiso("combustible.pantalla.combustible");
   const hoy = hoyBogota();
   const fechaInicio = esDia(searchParams.inicio) ? searchParams.inicio : sumarMeses(hoy, -3);
   const fechaFin = esDia(searchParams.fin) ? searchParams.fin : hoy;

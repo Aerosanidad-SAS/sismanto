@@ -8,7 +8,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { auditar } from "@/lib/auditoria";
 import { centroVisible } from "@/lib/auth-utils";
 import { tipoImagenPorContenido } from "@/lib/imagen-contenido";
-import { getProfile, requireRole } from "./auth";
+import { getProfile, requirePermiso } from "./auth";
 import { resumirFotos, type ResumenFotosSiniestro } from "@/lib/siniestro-datos";
 import {
   BUCKET_SINIESTROS,
@@ -31,7 +31,7 @@ export type ResultadoFoto = { error: string; success?: undefined } | { error?: u
 
 /** Sube y registra UNA foto. El cliente la llama una vez por foto, así un fallo se reintenta sin duplicar el reporte. */
 export async function registrarFotoSiniestro(accidentId: number, tipo: string, file: File): Promise<ResultadoFoto> {
-  const profile = await requireRole([...ROLES_SUBEN]);
+  const profile = await requirePermiso("ovem.crear.road_accident");
   const id = z.number().int().positive().safeParse(accidentId);
   if (!id.success) return { error: "Siniestro inválido" };
   if (!esTipoFoto(tipo)) return { error: "Tipo de foto inválido" };
@@ -140,7 +140,7 @@ export async function getSiniestro(accidentId: number): Promise<
   | { error: string }
   | { siniestro: DetalleSiniestro; fotos: FotoSiniestro[]; resumen: ResumenFotosSiniestro; puedeSubir: boolean }
 > {
-  const profile = await requireRole([...ROLES_LEEN]);
+  const profile = await requirePermiso("ovem.ver.siniestro");
   const id = z.number().int().positive().safeParse(accidentId);
   if (!id.success) return { error: "Siniestro inválido" };
 
@@ -217,7 +217,7 @@ export async function getSiniestro(accidentId: number): Promise<
 
 /** Id del siniestro asociado a una novedad (para enlazar desde la tabla de novedades). */
 export async function getSiniestroIdPorNovedad(incidentId: number): Promise<number | null> {
-  await requireRole([...ROLES_LEEN]);
+  await requirePermiso("ovem.ver.siniestro");
   const id = z.number().int().positive().safeParse(incidentId);
   if (!id.success) return null;
   const supabase = createClient() as any;

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { auditar } from "@/lib/auditoria";
 import {
   claveTexto,
@@ -72,7 +72,7 @@ const igual = (a: unknown, b: unknown) => String(a ?? "") === String(b ?? "");
  * mantenimiento por placa + tarea + fecha. Una celda vacía nunca borra un dato ya cargado.
  */
 export async function cargarHojaDeVida(payload: HojaDeVidaPayload, confirmar: boolean): Promise<ReporteHojaDeVida | { error: string }> {
-  const profile = await requireRole([...ROLES]);
+  const profile = await requirePermiso("vehiculos.crear.vehiculo");
   const supabase = createClient() as any;
 
   const reporte: ReporteHojaDeVida = {

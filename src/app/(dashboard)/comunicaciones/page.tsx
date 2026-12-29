@@ -1,20 +1,18 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCampanas } from "@/app/api/actions/campanas";
-import { getProfile, requireRole } from "@/app/api/actions/auth";
+import { getMisPermisos, requirePermiso } from "@/app/api/actions/auth";
 import { CampanasPanel } from "@/components/comunicaciones/campanas-panel";
 
 export const metadata = { title: "Comunicaciones" };
-
-const ROLES_EDICION = ["ADMIN", "COORDINACION", "ANALISTA"];
 
 // procesarLoteCampana pausa 2 s entre envíos reales: un lote tarda ~10 s,
 // más que el tiempo por defecto de una función en Vercel.
 export const maxDuration = 60;
 
 export default async function ComunicacionesPage() {
-  await requireRole(["ADMIN", "COORDINACION", "ANALISTA"]);
-  const [profile, campanas] = await Promise.all([getProfile(), getCampanas()]);
-  const puedeEditar = ROLES_EDICION.includes(profile?.role_codigo ?? "");
+  await requirePermiso("comunicaciones.pantalla.comunicaciones");
+  const campanas = await getCampanas();
+  const puedeEditar = (await getMisPermisos()).includes("comunicaciones.editar");
   const whatsappConfigurado = Boolean(
     process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID
   );

@@ -110,3 +110,19 @@ test("las filas de guía de la plantilla se reconocen por su contenido, no por s
   assert.ok(!esFilaDeGuia(["1020458300", "Ana Pérez"]));
   assert.ok(!esFilaDeGuia(["", ""]));
 });
+
+test("ciudad: se guarda con el nombre oficial del DANE; una que no existe se rechaza en su columna", () => {
+  const base = { cedula: "1020458300", nombre_completo: "Ana Pérez", rol: "ovem", centro_operativo: "cra medellin" };
+  const r = validarUsuario({ ...base, ciudad: "MEDELLIN" }, CENTROS);
+  assert.ok(r.ok);
+  if (r.ok) assert.equal(r.valor.ciudad, "Medellín");
+  const b = validarUsuario({ ...base, ciudad: "bogota" }, CENTROS);
+  assert.ok(b.ok);
+  if (b.ok) assert.equal(b.valor.ciudad, "Bogotá D.C.");
+  const sin = validarUsuario(base, CENTROS);
+  assert.ok(sin.ok);
+  if (sin.ok) assert.equal(sin.valor.ciudad, null);
+  const mal = validarUsuario({ ...base, ciudad: "Medallo" }, CENTROS);
+  assert.equal(mal.ok, false);
+  if (!mal.ok) assert.ok(mal.errores.some((e) => e.columna === "ciudad"));
+});

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import { auditar } from "@/lib/auditoria";
 import { MODULOS_CAMPOS, camposDelModulo, esModuloCampos, filtrarConocidos } from "@/lib/campos-obligatorios";
 import { TIPOS_SERVICIO, camposDeTipo, esTipoConfigurable, moduloDeTipo } from "@/lib/servicio-campos-requeridos";
@@ -30,7 +30,7 @@ export async function getCamposObligatoriosModulo(modulo: string): Promise<strin
 /** Guarda la lista COMPLETA de campos obligatorios de un módulo (los no incluidos quedan opcionales). Solo ADMIN. */
 export async function guardarCamposObligatoriosModulo(modulo: string, campos: string[]) {
   const profile = await getProfile();
-  if (!profile || profile.role_codigo !== "ADMIN") return { error: "Solo un Administrador puede configurar los campos" };
+  if (!profile || !(await getMisPermisos()).includes("configuracion.pantalla.admin_campos_obligatorios")) return { error: "Solo un Administrador puede configurar los campos" };
   if (!esModuloCampos(modulo)) return { error: "Módulo no configurable" };
   const lista = z.array(z.string().max(60)).max(200).safeParse(campos);
   if (!lista.success) return { error: "Datos inválidos" };
@@ -71,7 +71,7 @@ export async function getCamposRequeridosServicio(tipo: string): Promise<string[
 /** Guarda la lista COMPLETA de campos requeridos para finalizar un tipo de servicio. Solo ADMIN. */
 export async function guardarCamposRequeridosServicio(tipo: string, campos: string[]) {
   const profile = await getProfile();
-  if (!profile || profile.role_codigo !== "ADMIN") return { error: "Solo un Administrador puede configurar los campos" };
+  if (!profile || !(await getMisPermisos()).includes("configuracion.pantalla.admin_campos_obligatorios")) return { error: "Solo un Administrador puede configurar los campos" };
   if (!esTipoConfigurable(tipo)) return { error: "Tipo de servicio no configurable" };
   const lista = z.array(z.string().max(60)).max(100).safeParse(campos);
   if (!lista.success) return { error: "Datos inválidos" };

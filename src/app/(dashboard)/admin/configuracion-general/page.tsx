@@ -1,4 +1,4 @@
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { getEstadoIntegraciones } from "@/app/api/actions/integraciones";
 import { getEstadoCorreo } from "@/app/api/actions/config-general";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -9,7 +9,7 @@ export const metadata = { title: "Configuración general" };
 export const dynamic = "force-dynamic";
 
 export default async function ConfiguracionGeneralPage() {
-  await requireRole(["ADMIN"]);
+  await requirePermiso("configuracion.pantalla.admin_campos_obligatorios");
   const [estado, correo] = await Promise.all([getEstadoIntegraciones(), getEstadoCorreo()]);
 
   return (

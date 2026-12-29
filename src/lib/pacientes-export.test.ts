@@ -4,7 +4,6 @@ import { test } from "node:test";
 import {
   TITULOS_PACIENTE_EN_SERVICIO,
   celdasPacienteEnServicio,
-  exportaDatosPaciente,
   type PacienteExport,
 } from "./pacientes-export";
 
@@ -56,12 +55,3 @@ test("Excel de servicios: sin paciente registrado, NO y celdas vacías", () => {
   assert.equal(celdasPacienteEnServicio(7, null, "2026-10-01")[0], "SI");
 });
 
-test("solo los roles que exportan pacientes reciben sus datos en el Excel de servicios", () => {
-  assert.ok(exportaDatosPaciente("ADMIN"));
-  assert.ok(exportaDatosPaciente("COORDINACION"));
-  // Daniel, 2026-12-09: Regulación y Analista ya no exportan pacientes (tampoco en el Excel de servicios).
-  assert.ok(!exportaDatosPaciente("REGULACION"));
-  assert.ok(!exportaDatosPaciente("ANALISTA"));
-  assert.ok(!exportaDatosPaciente("MEDICO"));
-  assert.ok(!exportaDatosPaciente("VISTA"));
-});

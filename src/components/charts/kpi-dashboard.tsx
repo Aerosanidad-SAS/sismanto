@@ -26,7 +26,7 @@ import {
   ReferenceLine,
   ResponsiveContainer,
 } from "recharts";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, formatNumber } from "@/lib/utils";
 import { describeSeries, splitPercent } from "@/lib/chart-summary";
 import { ChartFigure } from "@/components/charts/chart-figure";
 import type {
@@ -476,7 +476,7 @@ export function KPIDashboard({
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="rounded-md border bg-muted/20 p-3">
                 <p className="text-xs text-muted-foreground">Km totales</p>
-                <p className="text-2xl font-bold tabular-nums">{fuelResumen.kmTotales.toLocaleString()}</p>
+                <p className="text-2xl font-bold tabular-nums">{formatNumber(fuelResumen.kmTotales)}</p>
                 <p className="text-xs text-muted-foreground">km recorridos</p>
               </div>
               <div className="rounded-md border bg-muted/20 p-3">

@@ -1,6 +1,6 @@
 {
   "name": "aeromanto",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "engines": {
     "node": ">=20.0.0"
@@ -13,6 +13,8 @@
     "lint": "next lint",
     "check:nombres": "node scripts/check-nombres-sin-definir.mjs",
     "check:scripts": "node scripts/check-scripts-sintaxis.mjs",
+    "check:aislamiento": "node scripts/check-aislamiento.mjs",
+    "probar": "node scripts/probar.mjs",
     "test": "node scripts/run-tests.mjs",
     "db:apply": "tsx scripts/apply-database.ts",
     "db:seed-role-users": "tsx scripts/seed-role-test-users.ts",
@@ -30,7 +32,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.96.0",
-    "@hookform/resolvers": "^3.3.4",
+    "@hookform/resolvers": "^5.9.2",
     "@radix-ui/react-alert-dialog": "^1.1.15",
     "@radix-ui/react-dialog": "^1.1.23",
     "@radix-ui/react-dropdown-menu": "^2.0.6",
@@ -57,8 +59,8 @@
     "react-hook-form": "^7.49.3",
     "recharts": "^2.10.3",
     "tailwind-merge": "^2.2.0",
-    "xlsx": "^0.18.5",
-    "zod": "^3.22.4"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",
@@ -82,6 +84,9 @@
     "@radix-ui/react-dismissable-layer": "1.1.19",
     "next": {
       "postcss": "^8.5.28"
+    },
+    "@supabase/ssr": {
+      "cookie": "^0.7.2"
     }
   }
 }

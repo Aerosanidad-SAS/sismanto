@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { auditar } from "@/lib/auditoria";
 import { revalidatePath } from "next/cache";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { tipoImagenPorContenido } from "@/lib/imagen-contenido";
 
 const TAMANO_MAXIMO = 2 * 1024 * 1024; // 2MB — es un logo, no una foto
@@ -19,7 +19,7 @@ export async function getCompanyBranding() {
  * navegador — y a propósito ya no se acepta SVG (puede llevar <script>; auditoría 2026-10-01, hallazgo #5).
  */
 export async function updateCompanyLogo(file: File) {
-  const profile = await requireRole(["ADMIN"]);
+  const profile = await requirePermiso("configuracion.editar.grupo");
 
   if (file.size > TAMANO_MAXIMO) {
     return { error: "La imagen no puede pesar más de 2MB" };

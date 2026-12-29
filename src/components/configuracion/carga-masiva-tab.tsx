@@ -74,7 +74,7 @@ const COLUMNAS_VEHICULOS = [
   "vencimiento_tecnicomecanica",
 ];
 
-const COLUMNAS_PROVEEDORES = ["nombre", "nit", "telefono", "ciudad", "servicio", "direccion"];
+const COLUMNAS_PROVEEDORES = ["categoria", "nombre", "nit", "telefono", "ciudad", "servicio", "direccion"];
 
 const MODOS: { id: TipoCarga; label: string }[] = [
   { id: "mantenimientos", label: "Mantenimientos" },
@@ -280,7 +280,8 @@ export function CargaMasivaTab() {
             )}
             {tipoCarga === "proveedores" && (
               <p className="text-xs text-gray-500">
-                Requeridos: <strong>nombre, telefono, ciudad, servicio, direccion</strong>. Opcional: <strong>nit</strong>.
+                Requeridos: <strong>categoria, nombre, telefono, ciudad, servicio, direccion</strong>. Opcional: <strong>nit</strong>.
+                <strong> categoria:</strong> nombre de una categoría activa de la pestaña Proveedores (p. ej. «Biomédica»); si no existe, la fila da error.
                 Si el NIT o el nombre ya existe, la fila se omite.
               </p>
             )}

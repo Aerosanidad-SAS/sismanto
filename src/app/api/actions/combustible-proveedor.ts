@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { auditar } from "@/lib/auditoria";
 import {
   analizarCarga,
@@ -15,6 +15,7 @@ import {
   type VentaAnalizada,
 } from "@/lib/combustible-proveedor";
 import { createClient } from "@/lib/supabase/server";
+import { enCirculacion } from "@/lib/vehiculos-circulacion";
 
 const MAX_FILAS = 20_000;
 const LOTE = 500;
@@ -56,7 +57,7 @@ async function leerUltimaCarga(supabase: any): Promise<UltimaCargaCombustible | 
 
 /** «Última carga de combustible»: para ver de un vistazo si la semana ya se subió. */
 export async function getUltimaCargaCombustible(): Promise<UltimaCargaCombustible | null> {
-  await requireRole(["ADMIN", "ANALISTA"]);
+  await requirePermiso("combustible.ver.ultima_carga_combustible");
   return leerUltimaCarga(createClient() as any);
 }
 
@@ -70,10 +71,13 @@ const trozos = <T,>(xs: T[], n: number): T[][] => Array.from({ length: Math.ceil
 export async function cargarCombustibleProveedor(
   hoja: unknown[][],
   archivo: string,
-  confirmar: boolean
+  confirmar: boolean,
+  /** Proveedor de combustible de la lista (migración 174); se guarda en el lote. */
+  supplierId: number | null = null
 ): Promise<ReporteCombustible | { error: string }> {
-  const profile = await requireRole(["ADMIN", "ANALISTA"]);
+  const profile = await requirePermiso("combustible.crear.combustible_proveedor");
   if (!Array.isArray(hoja) || hoja.length === 0) return { error: "El archivo está vacío." };
+  if (supplierId !== null && !(Number.isInteger(supplierId) && supplierId > 0)) return { error: "Proveedor inválido." };
   if (hoja.length > MAX_FILAS) return { error: `El archivo tiene más de ${MAX_FILAS} filas; súbelo por partes.` };
 
   const enc = localizarEncabezados(hoja);
@@ -84,10 +88,16 @@ export async function cargarCombustibleProveedor(
 
   const placas = Array.from(new Set(ventas.map((v) => v.placa)));
   const vehiculos = new Map<string, VehiculoCombustible>();
+  // FDC (159): los tanqueos de un vendido no se importan; salen como placa no cargada, marcada «fuera de circulación».
+  const placasFdc = new Set<string>();
   for (const lote of trozos(placas, LOTE)) {
-    const { data, error } = await supabase.from("vehicles").select("id, placa, combustible, tipo_combustible, km_actual").in("placa", lote);
+    const { data, error } = await supabase.from("vehicles").select("id, placa, combustible, tipo_combustible, km_actual, fuera_circulacion_desde").in("placa", lote);
     if (error) return { error: error.message };
     for (const v of (data ?? []) as Fila[]) {
+      if (!enCirculacion(v)) {
+        placasFdc.add(v.placa);
+        continue;
+      }
       vehiculos.set(v.placa, { id: v.id, combustible: v.combustible ?? v.tipo_combustible ?? null, kmActual: v.km_actual ?? null });
     }
   }
@@ -106,7 +116,7 @@ export async function cargarCombustibleProveedor(
     nuevas: analisis.nuevas.length,
     duplicadas: analisis.duplicadas,
     errores: analisis.errores,
-    placasDesconocidas: analisis.placasDesconocidas,
+    placasDesconocidas: analisis.placasDesconocidas.map((p) => (placasFdc.has(p.placa) ? { ...p, placa: `${p.placa} (fuera de circulación)` } : p)),
     advertencias: analisis.advertencias,
     kmSospechosos: analisis.nuevas.filter((v) => v.kmSospechoso).length,
     lecturasKm: analisis.lecturasValidas.length,
@@ -166,7 +176,8 @@ export async function cargarCombustibleProveedor(
     filas_con_error: reporte.errores.length + analisis.placasDesconocidas.reduce((s, p) => s + p.filas, 0),
     fecha_desde: analisis.rango?.desde ?? null,
     fecha_hasta: analisis.rango?.hasta ?? null,
-  });
+    supplier_id: supplierId,
+  } as any);
 
   await auditar(
     "INSERTAR",

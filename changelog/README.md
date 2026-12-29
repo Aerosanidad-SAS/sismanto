@@ -46,7 +46,7 @@ La lista «Migraciones incluidas» de cada versión es lo que hay que aplicar en
 
 ## 5. En la app
 Al pie del menú lateral: **`v0.8.0 · a1b2c3d`** (versión + commit que se sirve). Al pulsarlo se abre el historial de versiones con el changelog completo. En `dev` y `staging` aparece además **«Pendiente de publicar»**: los cambios que ya están en ese entorno pero aún no tienen versión. En producción no se muestran los pendientes.
-El commit y el entorno los inyectan los workflows de despliegue (`NEXT_PUBLIC_COMMIT_SHA`, `NEXT_PUBLIC_APP_ENV`); la versión sale de `package.json`.
+El commit y el entorno los inyecta el servidor al publicar (`NEXT_PUBLIC_COMMIT_SHA`, `NEXT_PUBLIC_APP_ENV`); la versión sale de `package.json`.
 
 ## 6. Todo lo anterior sigue vigente
-Título del PR en Conventional Commits, un PR = una preocupación, nadie pushea directo a `dev`/`staging`/`main`, y las migraciones no las aplica nadie a mano: las aplica el workflow al mergear.
+Título del PR en Conventional Commits, un PR = una preocupación, nadie pushea directo a `dev`/`staging`/`main`, y las migraciones no las aplica nadie a mano: las aplica el servidor al publicar, después del merge.

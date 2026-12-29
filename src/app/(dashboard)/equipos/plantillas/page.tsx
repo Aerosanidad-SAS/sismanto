@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { getPlantillasBiomedicas } from "@/app/api/actions/biomedico-plantillas";
 import { PlantillasBiomedicas } from "@/components/equipos/plantillas-biomedicas";
 
 export default async function PlantillasBiomedicasPage() {
   // Mismos roles que ven Equipos biomédicos; editar, solo ADMIN y MANTENIMIENTO (la RLS de la 098 lo exige igual).
-  await requireRole(["ADMIN", "MANTENIMIENTO", "COORDINACION", "ANALISTA", "VISTA"]);
+  await requirePermiso("biomedica.pantalla.equipos_checklists");
   const { plantillas, puedeEditar } = await getPlantillasBiomedicas();
 
   return (

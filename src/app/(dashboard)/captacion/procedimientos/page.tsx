@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { requireRole } from "@/app/api/actions/auth";
+import { getMisPermisos, requirePermiso } from "@/app/api/actions/auth";
 import { getCatalogosCaptacion } from "@/app/api/actions/captacion";
 import { getProcedimientosExternos } from "@/app/api/actions/captacion-procedimientos";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ListaProcedimientos } from "@/components/captacion/lista-procedimientos";
-import { ROLES_CAPTACION_LISTA, puedeAdministrarCaptacion } from "@/lib/captacion";
 import { agruparPorLote } from "@/lib/captacion-procedimientos";
 
 export const metadata = { title: "Procedimientos y ambulancias externas" };
@@ -16,7 +15,7 @@ interface Props {
 export default async function ProcedimientosExternosPage(props: Props) {
   const searchParams = await props.searchParams;
   // Mismos roles que la captación completa: puede_captacion() en la base (migración 080).
-  const profile = await requireRole(ROLES_CAPTACION_LISTA);
+  const profile = await requirePermiso("captacion.pantalla.captacion_informes");
 
   const [filas, catalogos] = await Promise.all([getProcedimientosExternos(searchParams), getCatalogosCaptacion()]);
 
@@ -42,7 +41,7 @@ export default async function ProcedimientosExternosPage(props: Props) {
             lotes={agruparPorLote(filas)}
             aeropuertos={catalogos.aeropuertosAtencion}
             filtros={searchParams}
-            esAdmin={puedeAdministrarCaptacion(profile.role_codigo)}
+            esAdmin={(await getMisPermisos()).includes("captacion.gestionar")}
           />
         </CardContent>
       </Card>

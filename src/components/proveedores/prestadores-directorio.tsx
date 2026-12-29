@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -44,7 +44,7 @@ export function PrestadoresDirectorio({ filas, puedeEditar, puedeExportar = fals
   const [editando, setEditando] = useState<Fila | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
-  const { register, handleSubmit, reset, formState } = useForm<PrestadorFormData>({ resolver: zodResolver(prestadorSchema) });
+  const { register, handleSubmit, reset, formState } = useForm<PrestadorFormData>({ resolver: zodResolver(prestadorSchema) as Resolver<PrestadorFormData> });
 
   function abrir(fila: Fila | null) {
     setEditando(fila);

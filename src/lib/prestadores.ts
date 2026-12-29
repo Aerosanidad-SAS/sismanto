@@ -6,9 +6,6 @@ import { z } from "zod";
 /** Áreas del select de registroProveedores.php (no tienen tabla propia en SISRES). */
 export const AREAS_PRESTADOR = ["BIOMEDICA", "SISTEMAS", "TALENTO HUMANO", "CRA MEDELLIN", "CRA BOGOTA", "MANTENIMIENTO"] as const;
 
-/** Quiénes crean y editan (RLS: 058 para ADMIN y ANALISTA; la 123 suma a REGULACION, como en SISRES). Borrar sigue siendo solo de ADMIN. */
-export const ROLES_EDITAR_PRESTADORES = ["ADMIN", "ANALISTA", "REGULACION"] as const;
-
 /** Columnas del directorio de proveedores; son también las que mira su buscador (y la exportación a Excel). */
 export const COLUMNAS_DIRECTORIO_PRESTADORES = [
   { campo: "nombre", titulo: "Nombre" },
@@ -20,16 +17,13 @@ export const COLUMNAS_DIRECTORIO_PRESTADORES = [
   { campo: "estado", titulo: "Estado" },
 ];
 
-export function puedeEditarPrestadores(rol: string | null | undefined): boolean {
-  return (ROLES_EDITAR_PRESTADORES as readonly string[]).includes(rol ?? "");
-}
-
+// Aceptan null: el formulario ya convierte los vacíos en null y el servidor vuelve a validar ese mismo resultado.
 const opcional = (max: number) =>
   z
     .string()
     .trim()
     .max(max, `Máximo ${max} caracteres`)
-    .optional()
+    .nullish()
     .transform((v) => (v ? v : null));
 
 // Límites = tamaño de las columnas de medical_providers.
@@ -45,10 +39,10 @@ export const prestadorSchema = z.object({
   telefono1: opcional(20),
   telefono2: opcional(20),
   telefono3: opcional(20),
-  correo: z.string().trim().max(150).email("Correo inválido").optional().or(z.literal("")).transform((v) => (v ? v : null)),
+  correo: z.string().trim().max(150).email("Correo inválido").nullish().or(z.literal("")).transform((v) => (v ? v : null)),
   area: z
     .string()
-    .optional()
+    .nullish()
     .transform((v) => (v ? v : null))
     .refine((v) => v === null || (AREAS_PRESTADOR as readonly string[]).includes(v), "Área inválida"),
   activo: z.boolean().default(true),

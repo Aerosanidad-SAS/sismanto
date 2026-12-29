@@ -6,7 +6,6 @@ import { auditar } from "@/lib/auditoria";
 import {
   bloqueoCierre,
   cruzarCierres,
-  debeAbrirNovedad,
   descripcionNovedadDeCierre,
   estadoEntregaDe,
   validarCierre,
@@ -15,11 +14,12 @@ import {
   type NivelCombustible,
   type VehiculoProgramadoCierre,
 } from "@/lib/cierre-turno";
+import { inventarioDeCierres } from "@/lib/cierres-inventario";
 import { hoyBogota, sumarDias } from "@/lib/fechas";
 import { ultimoKmHastaFecha } from "@/lib/kilometraje-servidor";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { requireRole } from "./auth";
+import { requirePermiso } from "./auth";
 import { createIncident } from "./incidents";
 import { getFleetWithAssignments } from "./regulacion";
 
@@ -46,13 +46,32 @@ export interface ContextoCierre {
   siguientes: ConductorSiguiente[];
   /** Instante actual del servidor (ISO): el portal muestra la hora a partir de él, no del reloj del teléfono. */
   ahora: string;
+  /** Novedades abiertas o en proceso del vehículo: si la del turno es una de ellas, se reporta sobre esa (PRD §6.8). */
+  novedadesAbiertas: NovedadAbierta[];
 }
 
-const idSchema = z.string().uuid("Vehículo inválido");
+export interface NovedadAbierta {
+  id: number;
+  descripcion: string;
+  fechaReporte: string;
+}
+
+async function novedadesAbiertasDe(supabase: any, vehicleId: string): Promise<NovedadAbierta[]> {
+  const { data } = await supabase
+    .from("incidents")
+    .select("id, descripcion, fecha_reporte")
+    .eq("vehicle_id", vehicleId)
+    .in("estado", ["ABIERTO", "EN_PROCESO"])
+    .order("fecha_reporte", { ascending: false })
+    .limit(20);
+  return ((data ?? []) as Fila[]).map((i) => ({ id: Number(i.id), descripcion: String(i.descripcion), fechaReporte: String(i.fecha_reporte) }));
+}
+
+const idSchema = z.string().guid("Vehículo inválido");
 
 /** Estado del cierre de hoy del OVEM en un vehículo: km inicial, bloqueos, cierre ya hecho y siguiente conductor. */
 export async function getContextoCierre(vehicleId: string): Promise<ContextoCierre | { error: string }> {
-  const profile = await requireRole(["OVEM"]);
+  const profile = await requirePermiso("ovem.ver.contexto_cierre");
   const id = idSchema.safeParse(vehicleId);
   if (!id.success) return { error: id.error.issues[0]?.message ?? "Vehículo inválido" };
 
@@ -66,6 +85,7 @@ export async function getContextoCierre(vehicleId: string): Promise<ContextoCier
     bloqueo: estado.cerradoAt ? null : bloqueoCierre(estado.bloqueoEstado),
     siguientes: await siguientesConductores(id.data, profile.user_id, hoy),
     ahora: new Date().toISOString(),
+    novedadesAbiertas: await novedadesAbiertasDe(supabase, id.data),
   };
 }
 
@@ -131,6 +151,8 @@ export interface DatosCierreTurno {
   nivelCombustible: NivelCombustible;
   limpiezaOk: boolean;
   entregadoA?: string | null;
+  /** Novedad abierta del vehículo sobre la que se reporta; sin ella, la novedad del turno se abre como nueva. */
+  novedadId?: number | null;
 }
 
 /**
@@ -140,11 +162,11 @@ export interface DatosCierreTurno {
  * deja el registro inmutable del cierre.
  */
 export async function cerrarTurno(data: DatosCierreTurno) {
-  const profile = await requireRole(["OVEM"]);
+  const profile = await requirePermiso("ovem.editar.turno");
   const id = idSchema.safeParse(data?.vehicleId);
   if (!id.success) return { error: id.error.issues[0]?.message ?? "Vehículo inválido" };
   const vehicleId = id.data;
-  const entregadoA = data.entregadoA ? z.string().uuid().safeParse(data.entregadoA) : null;
+  const entregadoA = data.entregadoA ? z.string().guid().safeParse(data.entregadoA) : null;
   if (entregadoA && !entregadoA.success) return { error: "El conductor al que entregas no es válido." };
 
   const supabase = createClient() as any;
@@ -178,6 +200,14 @@ export async function cerrarTurno(data: DatosCierreTurno) {
   }
 
   const nota = data.huboNovedades ? (data.novedadesNota ?? "").trim() : null;
+  const novedadId = nota && data.novedadId != null ? z.number().int().positive().safeParse(data.novedadId) : null;
+  if (novedadId && !novedadId.success) return { error: "La novedad elegida no es válida." };
+  if (novedadId?.success) {
+    const abiertas = await novedadesAbiertasDe(supabase, vehicleId);
+    if (!abiertas.some((n) => n.id === novedadId.data)) {
+      return { error: "Esa novedad ya no está abierta en este vehículo. Recarga y elige de nuevo, o repórtala como nueva." };
+    }
+  }
 
   // 1) Km final: lectura de odómetro (la función solo avanza) y preoperacional de hoy. Ambas escrituras se pueden repetir
   //    sin efecto, así que si algo falla más abajo el OVEM puede reintentar el cierre.
@@ -191,21 +221,19 @@ export async function cerrarTurno(data: DatosCierreTurno) {
     .eq("fecha", hoy);
   if (checkError) return { error: checkError.message };
 
-  // 2) Novedad: si dijo que sí y el vehículo no tiene ninguna abierta, se abre con lo que contó. El OVEM no saca el
-  //    vehículo de servicio a criterio (createIncident lo fuerza), así que queda como novedad para Regulación/Mantenimiento.
+  // 2) Novedad nueva: si dijo que sí y no eligió una abierta, se abre con lo que contó. El OVEM no saca el vehículo de
+  //    servicio a criterio (createIncident lo fuerza), así que queda como novedad para Regulación/Mantenimiento.
+  //    Si eligió una abierta, el reporte se liga a ella después de guardar el cierre (paso 4).
   let novedadCreada = false;
-  if (nota) {
-    const { count: abiertas } = await supabase.from("incidents").select("id", { count: "exact", head: true }).eq("vehicle_id", vehicleId).eq("estado", "ABIERTO");
-    if (debeAbrirNovedad(true, abiertas ?? 0)) {
-      const res = await createIncident({
-        vehicleId,
-        descripcion: descripcionNovedadDeCierre(nota),
-        reportadoPor: profile.nombre_completo || profile.email || "OVEM",
-        afectaOperatividad: false,
-      });
-      if ("error" in res && res.error) return { error: `No se pudo abrir la novedad: ${res.error}. El turno sigue abierto; inténtalo de nuevo.` };
-      novedadCreada = true;
-    }
+  if (nota && !novedadId?.success) {
+    const res = await createIncident({
+      vehicleId,
+      descripcion: descripcionNovedadDeCierre(nota),
+      reportadoPor: profile.nombre_completo || profile.email || "OVEM",
+      afectaOperatividad: false,
+    });
+    if ("error" in res && res.error) return { error: `No se pudo abrir la novedad: ${res.error}. El turno sigue abierto; inténtalo de nuevo.` };
+    novedadCreada = true;
   }
 
   // 3) Registro del cierre. `fecha` y `cerrado_at` no se envían: los pone la base (y la política RLS lo exige).
@@ -229,11 +257,23 @@ export async function cerrarTurno(data: DatosCierreTurno) {
     return { error: error.message };
   }
 
+  // 4) Reporte sobre la novedad abierta que eligió. Si falla, el cierre ya quedó: se avisa sin deshacerlo.
+  let avisoReporte: string | null = null;
+  if (nota && novedadId?.success) {
+    const { error: repError } = await supabase
+      .from("incident_reportes")
+      .insert({ incident_id: novedadId.data, cierre_id: fila.id, nota } as never);
+    if (repError) {
+      console.error("[cierre-turno] no se pudo ligar el reporte a la novedad:", repError.message);
+      avisoReporte = "El turno quedó cerrado, pero tu reporte no se ligó a la novedad. Avisa a Regulación.";
+    }
+  }
+
   await auditar("INSERTAR", "vehiculos", vehicleId, `Cierre de turno del OVEM (km final ${data.kmFinal}, ${data.huboNovedades ? "con" : "sin"} novedades)`);
   revalidatePath("/ovem");
   revalidatePath("/regulacion");
   revalidatePath("/");
-  return { success: true as const, cerradoAt: fila.cerrado_at as string, novedadCreada };
+  return { success: true as const, cerradoAt: fila.cerrado_at as string, novedadCreada, novedadReportada: Boolean(nota && novedadId?.success && !avisoReporte), avisoReporte };
 }
 
 /**
@@ -242,7 +282,7 @@ export async function cerrarTurno(data: DatosCierreTurno) {
  * (vehicle_operacion_diaria); un centro sin programación hoy usa su tripulación asignada.
  */
 export async function getCierresDeTurnoHoy(): Promise<CierresDeHoy> {
-  await requireRole([...ROLES_LECTURA_CIERRES]);
+  await requirePermiso("ovem.ver.cierres_de_turno_hoy");
   const supabase = createClient() as any;
   const hoy = hoyBogota();
 
@@ -273,6 +313,7 @@ export async function getCierresDeTurnoHoy(): Promise<CierresDeHoy> {
     return { vehicleId: String(v.id), placa: String(v.placa), operadores: (delDia.length > 0 ? delDia : tripulacion).filter(Boolean) };
   });
 
+  const inventario = await inventarioDeCierres(cierres);
   const registrados: CierreRegistrado[] = cierres.map((c) => ({
     vehicleId: String(c.vehicle_id),
     placa: placaDe.get(String(c.vehicle_id)) ?? "",
@@ -280,7 +321,9 @@ export async function getCierresDeTurnoHoy(): Promise<CierresDeHoy> {
     cerradoAt: String(c.cerrado_at),
     estadoEntrega: c.estado_entrega,
     kmFinal: Number(c.km_final),
+    inventarioCerrado: inventario(String(c.vehicle_id), String(c.cerrado_at)),
   }));
 
   return cruzarCierres(programados, registrados);
 }
+

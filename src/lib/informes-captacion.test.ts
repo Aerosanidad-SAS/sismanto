@@ -144,5 +144,22 @@ describe("calcularInformePae", () => {
     assert.deepEqual(r.conteo.AVIANCA, { EMPLEADOS: 0, PASAJEROS: 1, TOTAL: 2 });
     assert.deepEqual(r.conteo.WINGO, { EMPLEADOS: 0, PASAJEROS: 0, TOTAL: 0 });
     assert.deepEqual(r.totalGeneral, { EMPLEADOS: 1, PASAJEROS: 1, TOTAL: 3 });
+    assert.equal(r.fueraCatalogo.total, 1);
+    assert.deepEqual({ ...r.fueraCatalogo.detalle }, { INEXISTENTE: 1 });
+  });
+
+  it("avisa las captaciones sin aerolínea o fuera del catálogo, y entre tabla y aviso cuadran con el total de captaciones", () => {
+    const filas = [
+      fila({ aerolinea: "AVIANCA", condicion: "PASAJERO" }),
+      fila({ aerolinea: null }),
+      fila({ aerolinea: "  " }),
+      fila({ aerolinea: "VIVA AIR" }),
+      fila({ aerolinea: "VIVA AIR" }),
+      fila({ aerolinea: "constructor" }),
+    ];
+    const r = calcularInformePae(filas, ["AVIANCA"]);
+    assert.equal(r.fueraCatalogo.total, 5);
+    assert.deepEqual({ ...r.fueraCatalogo.detalle }, { "(sin aerolínea)": 2, "VIVA AIR": 2, constructor: 1 });
+    assert.equal(r.totalGeneral.TOTAL + r.fueraCatalogo.total, filas.length);
   });
 });

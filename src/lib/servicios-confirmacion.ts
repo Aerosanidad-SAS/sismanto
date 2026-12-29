@@ -27,6 +27,7 @@ export function serviciosPorConfirmarDelDia<T extends ServicioConfirmable>(servi
   return servicios.filter((s) => porConfirmar(s, hoy));
 }
 
+// Por rol a propósito: se mira el rol de quien CREÓ el servicio (otra persona), y mis_permisos() solo responde por la sesión.
 /** Quienes pueden confirmar (a mano, o al crear el servicio ya completo). */
 export const ROLES_CONFIRMAN = ["ADMIN", "ANALISTA", "REGULACION"] as const;
 

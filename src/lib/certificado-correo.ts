@@ -6,9 +6,6 @@
 /** Correo razonable: algo@dominio.tld sin espacios. La validación real la hace el servidor de correo. */
 export const CORREO_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Quién puede enviar certificados: los mismos roles que pueden registrar y editar valoraciones. */
-export const ROLES_ENVIAR_CERTIFICADO: readonly string[] = ["ADMIN", "MEDICO", "ANALISTA"];
-
 /** Los adjuntos de Graph `sendMail` van en el cuerpo JSON: el total no debe pasar de 3 MB. */
 export const ADJUNTO_MAX_BYTES = 3 * 1024 * 1024;
 

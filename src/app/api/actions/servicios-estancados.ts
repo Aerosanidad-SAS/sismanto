@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import { auditar } from "@/lib/auditoria";
 import { UMBRAL_ESTANCADO_HORAS, type UmbralesEstancado } from "@/lib/servicios-lista";
 
@@ -38,7 +38,7 @@ export async function getConfigEstancado(): Promise<ConfigEstancado> {
 /** Configuración y si quien la ve puede cambiarla (para la tarjeta de Configuración → Servicios). */
 export async function getConfigEstancadoEditable(): Promise<ConfigEstancado & { puedeEditar: boolean }> {
   const [config, profile] = await Promise.all([getConfigEstancado(), getProfile()]);
-  return { ...config, puedeEditar: profile?.role_codigo === "ADMIN" };
+  return { ...config, puedeEditar: !!profile && (await getMisPermisos()).includes("servicios.gestionar.configuracion") };
 }
 
 /** Los umbrales como los usa horasEstancado(): null si el aviso está desactivado. */
@@ -56,7 +56,7 @@ const schema = z.object({
 /** Guarda la configuración. Solo ADMIN (la RLS de company_settings lo exige igual). */
 export async function guardarConfigEstancado(datos: ConfigEstancado) {
   const profile = await getProfile();
-  if (!profile || profile.role_codigo !== "ADMIN") return { error: "Solo un Administrador puede cambiar esta configuración" };
+  if (!profile || !(await getMisPermisos()).includes("servicios.gestionar.configuracion")) return { error: "Solo un Administrador puede cambiar esta configuración" };
   const parsed = schema.safeParse(datos);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
   const { data, error } = await createClient()

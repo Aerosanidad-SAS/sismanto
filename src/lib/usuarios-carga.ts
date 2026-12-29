@@ -1,3 +1,4 @@
+import { resolverCiudad } from "@/lib/colombia-geo";
 import { texto } from "@/lib/hoja-de-vida";
 
 /**
@@ -7,7 +8,7 @@ import { texto } from "@/lib/hoja-de-vida";
 
 export const ROLES_CARGA = [
   "ADMIN", "ANALISTA", "COORDINACION", "REGULACION", "OVEM", "MEDICO", "AUXILIAR_ENFERMERIA", "MANTENIMIENTO",
-  "GERENCIAL", "VISTA", "TECNICO", "AEROPUERTO",
+  "GERENCIAL", "VISTA", "TECNICO", "AEROPUERTO", "FARMACIA",
 ] as const;
 export type RolCarga = (typeof ROLES_CARGA)[number];
 
@@ -102,6 +103,11 @@ export function validarUsuario(d: Record<string, unknown>, centrosValidos: Reado
     falla("centro_operativo", `El rol ${rol} necesita centro operativo: define qué vehículos y servicios ve.`);
   }
 
+  // Ciudad solo del catálogo DIVIPOLA, guardada con su nombre oficial (así no hay «medellin», «Medellín» y «MEDELLIN»).
+  const ciudadEscrita = texto(d.ciudad);
+  const ciudad = ciudadEscrita ? resolverCiudad(ciudadEscrita)?.ciudad ?? null : null;
+  if (ciudadEscrita && !ciudad) falla("ciudad", `«${ciudadEscrita}» no es un municipio de Colombia: escríbelo como en la lista del DANE (por ejemplo «Medellín» o «Bogotá D.C.»).`);
+
   const email = texto(d.email)?.toLowerCase() ?? null;
   if (email && !EMAIL.test(email)) falla("email", `«${email}» no es un correo válido.`);
 
@@ -125,7 +131,7 @@ export function validarUsuario(d: Record<string, unknown>, centrosValidos: Reado
       nombre: nombre!,
       rol: rol!,
       centro: centroCrudo,
-      ciudad: texto(d.ciudad),
+      ciudad,
       email,
       codigo,
       password,

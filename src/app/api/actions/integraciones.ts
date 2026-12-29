@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import { auditar } from "@/lib/auditoria";
 import { CAMPOS_INTEGRACION, campoIntegracion, enmascarar, type EstadoCampoIntegracion } from "@/lib/integraciones";
 import { leerIntegracionesGuardadas, valorIntegracion } from "@/lib/integraciones-servidor";
@@ -13,7 +13,7 @@ import { tokenProtrack } from "@/lib/gps/protrack";
 
 async function admin() {
   const profile = await getProfile();
-  return profile && profile.role_codigo === "ADMIN" ? profile : null;
+  return profile && (await getMisPermisos()).includes("menu.admin_integraciones") ? profile : null;
 }
 
 /** Estado de cada parámetro para la pantalla: valor visible (los secretos enmascarados) y de dónde sale. */

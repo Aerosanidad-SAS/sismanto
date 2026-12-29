@@ -1,14 +1,14 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { requireRole } from "./auth";
+import { requirePermiso } from "./auth";
 
 // Directorios de consulta para Regulación (en SISRES: Clientes y Proveedores
 // del menú del regulador). Editar sigue en Configuración, para Admin/Analista.
 const ROLES_DIRECTORIOS = ["ADMIN", "REGULACION", "ANALISTA"] as const;
 
 export async function getDirectorioClientes() {
-  await requireRole([...ROLES_DIRECTORIOS]);
+  await requirePermiso("clientes.ver.directorio_clientes");
   const supabase = createClient();
   const { data } = await supabase
     .from("clients")
@@ -25,7 +25,7 @@ export async function getDirectorioClientes() {
  * devuelve por consulta.
  */
 export async function getDirectorioProveedores() {
-  await requireRole([...ROLES_DIRECTORIOS]);
+  await requirePermiso("clientes.ver.directorio_clientes");
   const supabase = createClient();
   const filas: Record<string, string | number | boolean | null>[] = [];
   for (let desde = 0; ; desde += 1000) {

@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { requireRole } from "@/app/api/actions/auth";
+import { getMisPermisos, requirePermiso } from "@/app/api/actions/auth";
 import { Button } from "@/components/ui/button";
 import { getCaptaciones, getCatalogosCaptacion } from "@/app/api/actions/captacion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ListaCaptaciones } from "@/components/captacion/lista-captaciones";
-import { ROLES_CAPTACION_LISTA, puedeAdministrarCaptacion } from "@/lib/captacion";
 
 export const metadata = { title: "Captación" };
 
@@ -15,7 +14,7 @@ interface Props {
 export default async function CaptacionPage(props: Props) {
   const searchParams = await props.searchParams;
   // Mismos roles que puede_captacion() en la base (migración 080).
-  const profile = await requireRole(ROLES_CAPTACION_LISTA);
+  const profile = await requirePermiso("captacion.pantalla.captacion_informes");
 
   const [captaciones, catalogos] = await Promise.all([getCaptaciones(searchParams), getCatalogosCaptacion()]);
 
@@ -43,7 +42,7 @@ export default async function CaptacionPage(props: Props) {
             captaciones={captaciones}
             aeropuertos={catalogos.aeropuertosAtencion}
             filtros={searchParams}
-            esAdmin={puedeAdministrarCaptacion(profile.role_codigo)}
+            esAdmin={(await getMisPermisos()).includes("captacion.gestionar")}
           />
         </CardContent>
       </Card>

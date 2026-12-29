@@ -1,29 +1,53 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ExternalLink, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { EstadoSeguimiento } from "@/app/api/actions/seguimiento-gps";
 import { urlGoogleMaps, urlMapaOsm } from "@/lib/gps/mapas";
 import { formatoInstante } from "@/lib/fechas";
 
-const REFRESCO_MS = 30_000;
+const REFRESCO_MS = 60_000;
 
-/** Mapa con la última posición de la ambulancia; se actualiza solo cada 30 s (SISRES refrescaba la página). */
+/** Un error es definitivo (enlace inválido o vencido, etapa sin seguimiento, sin permisos…) salvo el límite de consultas, que pasa solo. */
+function errorDefinitivo(r: EstadoSeguimiento | { error: string }): boolean {
+  return "error" in r && !r.error.startsWith("Demasiadas consultas");
+}
+
+/**
+ * Mapa con la última posición de la ambulancia; se actualiza solo cada 60 s (SISRES refrescaba la página).
+ * No consulta con la pestaña oculta (al volver refresca una vez) ni sigue consultando tras un error definitivo.
+ */
 export function MapaSeguimiento({ cargar }: { cargar: () => Promise<EstadoSeguimiento | { error: string }> }) {
   const [estado, setEstado] = useState<EstadoSeguimiento | { error: string } | null>(null);
   const [actualizando, setActualizando] = useState(false);
 
+  /** true cuando la última respuesta fue un error definitivo: ya no se programan más consultas. */
+  const detenido = useRef(false);
+
   const refrescar = useCallback(async () => {
     setActualizando(true);
-    setEstado(await cargar());
+    const r = await cargar();
+    detenido.current = errorDefinitivo(r);
+    setEstado(r);
     setActualizando(false);
   }, [cargar]);
 
   useEffect(() => {
+    detenido.current = false;
     void refrescar();
-    const t = setInterval(() => void refrescar(), REFRESCO_MS);
-    return () => clearInterval(t);
+    const t = setInterval(() => {
+      if (document.hidden || detenido.current) return;
+      void refrescar();
+    }, REFRESCO_MS);
+    const alVolver = () => {
+      if (!document.hidden && !detenido.current) void refrescar();
+    };
+    document.addEventListener("visibilitychange", alVolver);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", alVolver);
+    };
   }, [refrescar]);
 
   if (!estado) return <p className="text-sm text-muted-foreground">Buscando la ambulancia…</p>;

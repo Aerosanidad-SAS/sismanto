@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { auditar } from "@/lib/auditoria";
 import { revalidatePath } from "next/cache";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { z } from "zod";
 
 const createServiceTypeSchema = z.object({
@@ -16,7 +16,7 @@ const createServiceTypeSchema = z.object({
 });
 
 const upsertRevenueSchema = z.object({
-  vehicleId: z.string().uuid(),
+  vehicleId: z.string().guid(),
   serviceTypeId: z.number().int().positive(),
   /** Primer día del mes (YYYY-MM-01) */
   periodo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -25,7 +25,7 @@ const upsertRevenueSchema = z.object({
 });
 
 export async function listServiceTypesAdmin() {
-  await requireRole(["ADMIN", "ANALISTA"]);
+  await requirePermiso("servicios.ver.service_types_admin");
   const supabase = createClient();
   const { data, error } = await supabase
     .from("service_types")
@@ -38,7 +38,7 @@ export async function listServiceTypesAdmin() {
 }
 
 export async function createServiceType(raw: z.infer<typeof createServiceTypeSchema>) {
-  await requireRole(["ADMIN", "ANALISTA"]);
+  await requirePermiso("servicios.crear.service_type");
   const parsed = createServiceTypeSchema.safeParse(raw);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
 
@@ -58,8 +58,8 @@ export async function createServiceType(raw: z.infer<typeof createServiceTypeSch
 }
 
 export async function listVehicleServiceRevenue(vehicleId: string) {
-  await requireRole(["ADMIN", "ANALISTA", "GERENCIAL"]);
-  const idParsed = z.string().uuid().safeParse(vehicleId);
+  await requirePermiso("servicios.ver.vehicle_service_revenue");
+  const idParsed = z.string().guid().safeParse(vehicleId);
   if (!idParsed.success) return { error: "Vehículo inválido", data: [] };
 
   const supabase = createClient();
@@ -74,7 +74,7 @@ export async function listVehicleServiceRevenue(vehicleId: string) {
 }
 
 export async function upsertVehicleServiceRevenue(raw: z.infer<typeof upsertRevenueSchema>) {
-  await requireRole(["ADMIN", "ANALISTA"]);
+  await requirePermiso("servicios.editar.vehicle_service_revenue");
   const parsed = upsertRevenueSchema.safeParse(raw);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
 
@@ -102,10 +102,10 @@ export async function upsertVehicleServiceRevenue(raw: z.infer<typeof upsertReve
 }
 
 export async function deleteVehicleServiceRevenue(id: number, vehicleId: string) {
-  await requireRole(["ADMIN", "ANALISTA"]);
+  await requirePermiso("servicios.eliminar.vehicle_service_revenue");
   const idParsed = z.number().int().positive().safeParse(id);
   if (!idParsed.success) return { error: "ID inválido" };
-  const vidParsed = z.string().uuid().safeParse(vehicleId);
+  const vidParsed = z.string().guid().safeParse(vehicleId);
   if (!vidParsed.success) return { error: "Vehículo inválido" };
   const supabase = createClient();
   const { error } = await supabase.from("vehicle_service_revenue").delete().eq("id", idParsed.data);

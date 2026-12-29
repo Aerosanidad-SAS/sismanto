@@ -5,7 +5,8 @@ import { quitarConfirmacion } from "@/lib/servicios-confirmacion";
 import { camposTripulacionDestino, serviciosMovibles, tripulacionVigente } from "@/lib/cambio-vehiculo";
 import { createClient } from "@/lib/supabase/server";
 import { auditar } from "@/lib/auditoria";
-import { getProfile, requireRole } from "./auth";
+import { programarPushTripulacion } from "@/lib/avisos-push";
+import { getProfile, requirePermiso } from "./auth";
 import { centroVisible } from "@/lib/auth-utils";
 import { condicionServiciosVisibles } from "@/lib/servicios-centro-servidor";
 import { errorSiVehiculoDeOtroCentro } from "@/lib/vehiculo-centro";
@@ -15,9 +16,10 @@ import { perfilFormularioServicio, toggleVehicleStatusSchema, vehicleAssignmentS
 import { tieneNoAptoPendiente } from "./solicitudes-no-apto";
 import { z } from "zod";
 import { inicioVentanaAbiertos } from "@/lib/servicios-abiertos";
+import { enCirculacion, errorSiFueraDeCirculacion, idsFueraDeCirculacion, quitarFueraDeCirculacion, soloEnCirculacion } from "@/lib/vehiculos-circulacion";
 
 export async function toggleVehicleStatus(vehicleId: string, nuevoEstado: "OPERATIVO" | "FUERA_DE_SERVICIO") {
-  const profile = await requireRole(["ADMIN", "ANALISTA", "REGULACION", "MANTENIMIENTO"]);
+  const profile = await requirePermiso("vehiculos.editar.especificaciones_vehiculo");
 
   const parsed = toggleVehicleStatusSchema.safeParse({ vehicleId, nuevoEstado });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
@@ -26,6 +28,9 @@ export async function toggleVehicleStatus(vehicleId: string, nuevoEstado: "OPERA
 
   const otroCentro = await errorSiVehiculoDeOtroCentro(supabase, profile, parsed.data.vehicleId);
   if (otroCentro) return { error: otroCentro };
+  // FDC (159): un vendido no se alterna entre operativo y FDS.
+  const fdc = await errorSiFueraDeCirculacion(supabase, parsed.data.vehicleId);
+  if (fdc) return { error: fdc };
 
   // Leer estado anterior para el historial
   const { data: vehicleActual } = await supabase
@@ -79,7 +84,7 @@ export async function asignarTripulacion(
   fechaInicio: string,
   fechaFin?: string
 ) {
-  const profile = await requireRole(["ADMIN", "ANALISTA", "REGULACION", "OVEM"]);
+  const profile = await requirePermiso("vehiculos.editar.tripulacion");
 
   // OVEM solo puede asignarse a sí mismo, y solo con rol OVEM
   if (profile.role_codigo === "OVEM" && (userId !== profile.user_id || rol !== "OVEM")) {
@@ -170,7 +175,7 @@ async function liberarOtrosVehiculos(supabase: ReturnType<typeof createClient>, 
 }
 
 export async function unassignVehicle(assignmentId: number) {
-  await requireRole(["ADMIN", "ANALISTA", "REGULACION"]);
+  await requirePermiso("vehiculos.editar.vehiculo");
   const idParsed = z.number().int().positive().safeParse(assignmentId);
   if (!idParsed.success) return { error: idParsed.error.issues[0]?.message ?? "Datos inválidos" };
 
@@ -191,7 +196,7 @@ export async function unassignVehicle(assignmentId: number) {
   return { success: true };
 }
 
-const UUID_VEHICULO = z.string().uuid("Vehículo inválido");
+const UUID_VEHICULO = z.string().guid("Vehículo inválido");
 
 export interface ServicioMovibleResumen {
   id: number;
@@ -204,7 +209,7 @@ export interface ServicioMovibleResumen {
  * solo los programados ese día (y los que no tienen hora de programación). Alimenta el «¿mover los N servicios?».
  */
 export async function getServiciosMovibles(vehicleId: string, fecha?: string): Promise<ServicioMovibleResumen[]> {
-  await requireRole(["ADMIN", "REGULACION"]);
+  await requirePermiso("vehiculos.ver.servicios_movibles");
   if (!UUID_VEHICULO.safeParse(vehicleId).success) return [];
   const supabase = createClient() as any;
   let q = supabase
@@ -234,7 +239,7 @@ export async function getServiciosMovibles(vehicleId: string, fecha?: string): P
  * mueven esos (los que no cumplan se ignoran).
  */
 export async function reasignarServiciosAVehiculo(vehicleOrigenId: string, vehicleDestinoId: string, servicioIds?: number[]) {
-  await requireRole(["ADMIN", "REGULACION"]);
+  await requirePermiso("vehiculos.editar.servicios_a_vehiculo");
   const o = UUID_VEHICULO.safeParse(vehicleOrigenId);
   const d = UUID_VEHICULO.safeParse(vehicleDestinoId);
   if (!o.success || !d.success) return { error: "Vehículo inválido" };
@@ -244,11 +249,11 @@ export async function reasignarServiciosAVehiculo(vehicleOrigenId: string, vehic
 
   const supabase = createClient() as any;
   const centro = centroVisible(await getProfile());
-  const { data: vehiculos } = await supabase.from("vehicles").select("id, placa, estado_actual, centro_operativo").in("id", [vehicleOrigenId, vehicleDestinoId]);
+  const { data: vehiculos } = await supabase.from("vehicles").select("id, placa, estado_actual, centro_operativo, fuera_circulacion_desde").in("id", [vehicleOrigenId, vehicleDestinoId]);
   const origen = (vehiculos ?? []).find((v: any) => v.id === vehicleOrigenId);
   const destino = (vehiculos ?? []).find((v: any) => v.id === vehicleDestinoId);
   if (!origen || !destino) return { error: "No se encontró alguno de los vehículos." };
-  if (destino.estado_actual !== "OPERATIVO") return { error: `La ${destino.placa} no está operativa: elige otro vehículo de destino.` };
+  if (destino.estado_actual !== "OPERATIVO" || !enCirculacion(destino)) return { error: `La ${destino.placa} no está operativa: elige otro vehículo de destino.` };
   if (centro && (origen.centro_operativo !== centro.codigo || destino.centro_operativo !== centro.codigo)) {
     return { error: "Solo puedes mover servicios entre vehículos de tu centro." };
   }
@@ -304,6 +309,7 @@ export async function reasignarServiciosAVehiculo(vehicleOrigenId: string, vehic
   }
 
   await auditar("MODIFICAR", "servicios", vehicleOrigenId, `Reasignados ${movidos} servicios sin iniciar de ${origen.placa} a ${destino.placa}`);
+  programarPushTripulacion();
   revalidatePath("/regulacion");
   revalidatePath("/servicios");
   return { success: true as const, movidos };
@@ -314,10 +320,9 @@ export async function getFleetWithAssignments() {
   const hoy = hoyBogota();
   const centro = centroVisible(await getProfile());
 
-  let vehiclesQuery = supabase
-    .from("vehicles")
-    .select("id, placa, marca, modelo, estado_actual, centro_operativo")
-    .order("placa");
+  let vehiclesQuery = soloEnCirculacion(
+    supabase.from("vehicles").select("id, placa, marca, modelo, estado_actual, centro_operativo")
+  ).order("placa");
   if (centro) vehiclesQuery = vehiclesQuery.eq("centro_operativo", centro.codigo);
   const { data: vehicles } = await vehiclesQuery;
 
@@ -390,7 +395,7 @@ export interface MantenimientoPendiente {
  * vencido o próximo según el plan.
  */
 export async function getTableroRegulacion() {
-  await requireRole(["ADMIN", "ANALISTA", "REGULACION"]);
+  await requirePermiso("vehiculos.ver.tablero_vehiculos");
   const supabase = createClient();
   const centro = centroVisible(await getProfile());
   const condicionCentro = centro ? await condicionServiciosVisibles(centro.id, centro.codigo) : null;
@@ -434,10 +439,9 @@ export async function getTableroRegulacion() {
   }));
 
   // Vencimientos de documentos del vehículo (vencidos o dentro de la ventana).
-  let vehiculosQuery = supabase
-    .from("vehicles")
-    .select("placa, vencimiento_soat, vencimiento_rtm, vencimiento_tecnicomecanica, fecha_pase_aeroportuario")
-    .order("placa");
+  let vehiculosQuery = soloEnCirculacion(
+    supabase.from("vehicles").select("placa, vencimiento_soat, vencimiento_rtm, vencimiento_tecnicomecanica, fecha_pase_aeroportuario")
+  ).order("placa");
   if (centro) vehiculosQuery = vehiculosQuery.eq("centro_operativo", centro.codigo);
   const { data: vehiculos } = await vehiculosQuery;
 
@@ -454,14 +458,16 @@ export async function getTableroRegulacion() {
   // Mantenimiento del plan: vencido (ROJA) o próximo (NARANJA).
   let alertasQuery = supabase
     .from("vehicle_maintenance_alerts")
-    .select("placa, descripcion, nivel_alerta, km_restantes, dias_restantes")
+    .select("vehicle_id, placa, descripcion, nivel_alerta, km_restantes, dias_restantes")
     .in("nivel_alerta", ["ROJA", "NARANJA"])
     .order("nivel_alerta", { ascending: false })
     .order("placa");
   if (centro) alertasQuery = alertasQuery.eq("centro_operativo", centro.codigo);
-  const { data: alertas } = await alertasQuery;
+  const [{ data: alertasTodas }, fdc] = await Promise.all([alertasQuery, idsFueraDeCirculacion(supabase)]);
+  // La vista no sabe de FDC (159): sin plan preventivo para un vendido.
+  const alertas = quitarFueraDeCirculacion((alertasTodas ?? []) as any[], fdc.ids);
 
-  const mantenimiento: MantenimientoPendiente[] = ((alertas ?? []) as any[]).map((a) => ({
+  const mantenimiento: MantenimientoPendiente[] = alertas.map((a) => ({
     placa: a.placa,
     descripcion: a.descripcion,
     nivel: a.nivel_alerta,

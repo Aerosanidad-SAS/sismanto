@@ -5,7 +5,7 @@ import { z } from "zod";
 import { auditar } from "@/lib/auditoria";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { datosPersonalesSchema, filaExtra, nombreCompletoDe, type DatosPersonalesUsuario } from "@/lib/usuarios-sisres";
-import { requireRole } from "./auth";
+import { requirePermiso } from "./auth";
 
 /**
  * Datos personales de un usuario (los campos de SISRES sin columna en `user_profiles`: tipo de documento, nombres y
@@ -16,8 +16,8 @@ import { requireRole } from "./auth";
  * Nunca se escriben datos personales en la bitácora: solo que se actualizaron.
  */
 export async function guardarDatosPersonales(userId: string, datos: DatosPersonalesUsuario): Promise<{ success: true } | { error: string }> {
-  await requireRole(["ADMIN"]);
-  const id = z.string().uuid("ID de usuario inválido").safeParse(userId);
+  await requirePermiso("usuarios.editar.correo_usuario");
+  const id = z.string().guid("ID de usuario inválido").safeParse(userId);
   if (!id.success) return { error: id.error.issues[0]?.message ?? "ID de usuario inválido" };
   const parsed = datosPersonalesSchema.safeParse(datos);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };

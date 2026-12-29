@@ -1,15 +1,17 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { resolverCategoria, type CategoriaProveedor } from "@/lib/categorias-proveedor";
 import { auditar } from "@/lib/auditoria";
 import { revalidatePath } from "next/cache";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import {
   filaCombustibleImportSchema,
   filaMantenimientoImportSchema,
   filaVehiculoImportSchema,
   filaProveedorImportSchema,
 } from "@/lib/validations";
+import { enCirculacion, mensajeCargaSobreFdc } from "@/lib/vehiculos-circulacion";
 
 export interface FilaMantenimiento {
   placa: string;
@@ -82,11 +84,15 @@ function buildMantenimientoDedupeKey(input: {
 export async function importarMantenimientos(
   filas: FilaMantenimiento[]
 ): Promise<ResultadoCarga> {
-  await requireRole(["ADMIN", "ANALISTA"]);
+  await requirePermiso("configuracion.crear.mantenimientos");
   const supabase = createClient();
   const resultado: ResultadoCarga = { exitosos: 0, errores: [], omitidos: [] };
 
-  const { data: vehicles } = await supabase.from("vehicles").select("id, placa");
+  // FDC (159): la carga masiva no escribe sobre vendidos; el ADMIN los carga uno a uno con el override del formulario.
+  const { data: vehiclesData } = await supabase.from("vehicles").select("id, placa, fuera_circulacion_desde");
+  const vehiclesTodos = (vehiclesData || []) as { id: string; placa: string; fuera_circulacion_desde: string | null }[];
+  const vehicles = vehiclesTodos.filter((v) => enCirculacion(v));
+  const placasFdc = new Set(vehiclesTodos.filter((v) => !enCirculacion(v)).map((v) => v.placa.trim().toUpperCase().replace(/\s+/g, "")));
   const { data: categorias } = await supabase
     .from("maintenance_categories")
     .select("id, nombre");
@@ -155,7 +161,7 @@ export async function importarMantenimientos(
         if (!vehicleId) {
           erroresLote.push({
             fila: filaNum,
-            error: `Vehículo con placa "${placa}" no encontrado`,
+            error: placasFdc.has(placa) ? mensajeCargaSobreFdc(placa) : `Vehículo con placa "${placa}" no encontrado`,
             datos: fila,
           });
           continue;
@@ -236,11 +242,15 @@ export async function importarMantenimientos(
 }
 
 export async function importarCombustible(filas: FilaCombustible[]): Promise<ResultadoCarga> {
-  await requireRole(["ADMIN", "ANALISTA"]);
+  await requirePermiso("configuracion.crear.mantenimientos");
   const supabase = createClient();
   const resultado: ResultadoCarga = { exitosos: 0, errores: [], omitidos: [] };
 
-  const { data: vehicles } = await supabase.from("vehicles").select("id, placa");
+  // FDC (159): la carga masiva no escribe sobre vendidos; el ADMIN los carga uno a uno con el override del formulario.
+  const { data: vehiclesData } = await supabase.from("vehicles").select("id, placa, fuera_circulacion_desde");
+  const vehiclesTodos = (vehiclesData || []) as { id: string; placa: string; fuera_circulacion_desde: string | null }[];
+  const vehicles = vehiclesTodos.filter((v) => enCirculacion(v));
+  const placasFdc = new Set(vehiclesTodos.filter((v) => !enCirculacion(v)).map((v) => v.placa.trim().toUpperCase().replace(/\s+/g, "")));
   const vehicleMap = new Map(
     (vehicles || []).map((v) => [v.placa.trim().toUpperCase().replace(/\s+/g, ""), v.id])
   );
@@ -272,7 +282,7 @@ export async function importarCombustible(filas: FilaCombustible[]): Promise<Res
         if (!vehicleId) {
           erroresLote.push({
             fila: filaNum,
-            error: `Vehículo con placa "${placa}" no encontrado`,
+            error: placasFdc.has(placa) ? mensajeCargaSobreFdc(placa) : `Vehículo con placa "${placa}" no encontrado`,
             datos: fila,
           });
           continue;
@@ -313,7 +323,7 @@ export async function importarCombustible(filas: FilaCombustible[]): Promise<Res
 }
 
 export async function importarVehiculos(filas: FilaVehiculo[]): Promise<ResultadoCarga> {
-  await requireRole(["ADMIN", "ANALISTA"]);
+  await requirePermiso("configuracion.crear.mantenimientos");
   const supabase = createClient();
   const resultado: ResultadoCarga = { exitosos: 0, errores: [], omitidos: [] };
 
@@ -458,11 +468,13 @@ export async function importarVehiculos(filas: FilaVehiculo[]): Promise<Resultad
 }
 
 export async function importarProveedores(filas: FilaProveedor[]): Promise<ResultadoCarga> {
-  await requireRole(["ADMIN", "ANALISTA"]);
+  await requirePermiso("configuracion.crear.mantenimientos");
   const supabase = createClient();
   const resultado: ResultadoCarga = { exitosos: 0, errores: [], omitidos: [] };
 
   const { data: suppliers } = await supabase.from("suppliers").select("id, nombre, nit");
+  // Categoría obligatoria (migración 174): por nombre o código, sin importar mayúsculas ni tildes.
+  const { data: categorias } = await (supabase as any).from("supplier_categories").select("id, codigo, nombre, activo, orden");
 
   const byNit = new Map<string, boolean>();
   const byNombre = new Map<string, boolean>();
@@ -494,6 +506,7 @@ export async function importarProveedores(filas: FilaProveedor[]): Promise<Resul
           servicio:  raw.servicio,
           direccion: raw.direccion,
           contacto:  raw.contacto,
+          categoria: raw.categoria,
         });
 
         if (!rowParsed.success) {
@@ -506,6 +519,11 @@ export async function importarProveedores(filas: FilaProveedor[]): Promise<Resul
         }
 
         const r = rowParsed.data;
+        const categoria = resolverCategoria(r.categoria, (categorias ?? []) as CategoriaProveedor[]);
+        if (!categoria) {
+          erroresLote.push({ fila: filaNum, error: `Categoría «${r.categoria}» no existe o está inactiva`, datos: raw });
+          continue;
+        }
         const nk = normNitKey(r.nit);
         const nkNombre = normNombreKey(r.nombre);
 
@@ -545,6 +563,7 @@ export async function importarProveedores(filas: FilaProveedor[]): Promise<Resul
           servicio:  r.servicio,
           direccion: r.direccion,
           contacto:  r.contacto  ?? null,
+          categoria_id: categoria.id,
           activo: true,
         });
       } catch {

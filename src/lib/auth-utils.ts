@@ -12,6 +12,8 @@ export type UserRole =
   | "MEDICO"
   | "AUXILIAR_ENFERMERIA"
   | "VISTA"
+  // Regente de farmacia (migración 166): inventario de insumos y medicamentos.
+  | "FARMACIA"
   // Roles de soporte (migración 076): solo ven el soporte técnico.
   | "TECNICO"
   | "AEROPUERTO";
@@ -68,21 +70,6 @@ export function centroVisible(
   return { id: profile.operational_center_id, codigo: profile.centro_codigo as CentroOperativo };
 }
 
-/**
- * Quién registra servicios nuevos. Médico y auxiliar no: atienden los que les asignan (decisión de Daniel, 2026-12-09).
- * Debe coincidir con la política medical_services_insert (migración 160).
- */
-export const ROLES_CREAN_SERVICIO: readonly UserRole[] = ["ADMIN", "REGULACION", "ANALISTA"];
-
-export function puedeCrearServicio(role: UserRole | string | undefined | null): boolean {
-  return ROLES_CREAN_SERVICIO.includes(role as UserRole);
-}
-
-/** Roles que pueden alternar OPERATIVO ↔ FUERA_DE_SERVICIO desde la UI (despacho). */
-export function puedeCambiarEstadoOperativoVehiculo(role: UserRole | string | undefined | null): boolean {
-  return role === "ADMIN" || role === "REGULACION" || role === "MANTENIMIENTO";
-}
-
 export function puedeGestionarCapacitaciones(role: UserRole | string | undefined | null): boolean {
   return role === "ADMIN";
 }
@@ -107,22 +94,11 @@ export function getDefaultRoute(role: UserRole): string {
     case "MEDICO":         return "/servicios";
     case "AUXILIAR_ENFERMERIA": return "/servicios";
     case "VISTA":          return "/servicios";
+    case "FARMACIA":       return "/farmacia";
     case "TECNICO":        return "/soporte";
     case "AEROPUERTO":     return "/soporte";
-    default:               return "/login";
+    // Rol creado en Usuarios y permisos: Soporte técnico se abre para cualquier sesión, así que no hay bucle de redirecciones.
+    default:               return "/soporte";
   }
 }
 
-/**
- * Gestores de soporte técnico (tickets): los cargos de SISRES con act_gestionar_ticket.
- * Debe coincidir con la función es_gestor_tickets() de la migración 065 — la base es
- * la que manda (RLS); esto solo decide qué se muestra y qué páginas se abren.
- */
-export function puedeGestionarTickets(role: UserRole | string | undefined | null): boolean {
-  return role === "ADMIN" || role === "ANALISTA" || role === "COORDINACION" || role === "TECNICO";
-}
-
-/** Catálogos, SLA, horario y disponibilidad del soporte: solo Administrador (act_configurar_catalogos_ticket). */
-export function puedeConfigurarTickets(role: UserRole | string | undefined | null): boolean {
-  return role === "ADMIN";
-}

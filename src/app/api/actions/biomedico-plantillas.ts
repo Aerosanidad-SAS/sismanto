@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import { auditar } from "@/lib/auditoria";
 import {
   MAX_NOMBRE_PLANTILLA,
@@ -13,14 +13,12 @@ import {
 } from "@/lib/biomedico-plantillas";
 
 // Plantillas de texto del mantenimiento biomédico. Esquema y RLS: migración 098.
-const ROLES_LEER = ["ADMIN", "MANTENIMIENTO", "COORDINACION", "GERENCIAL", "ANALISTA", "VISTA"];
-const ROLES_EDITAR = ["ADMIN", "MANTENIMIENTO"];
 
 /** Todas las plantillas. Vacío si el rol no puede leerlas o la tabla aún no existe (el formulario sigue igual). */
 export async function getPlantillasBiomedicas(): Promise<{ plantillas: PlantillaTexto[]; puedeEditar: boolean }> {
   const profile = await getProfile();
-  if (!profile || !ROLES_LEER.includes(profile.role_codigo)) return { plantillas: [], puedeEditar: false };
-  const puedeEditar = ROLES_EDITAR.includes(profile.role_codigo);
+  if (!profile || !(await getMisPermisos()).includes("biomedica.ver")) return { plantillas: [], puedeEditar: false };
+  const puedeEditar = (await getMisPermisos()).includes("biomedica.gestionar");
   const { data, error } = await createClient().from("biomedical_plantillas_texto").select("id, campo, nombre, texto").order("nombre");
   if (error) return { plantillas: [], puedeEditar };
   const plantillas = ((data ?? []) as unknown as PlantillaTexto[]).filter((p) => esCampoPlantilla(p.campo));
@@ -35,7 +33,7 @@ const plantillaSchema = z.object({
 
 async function editor() {
   const profile = await getProfile();
-  return profile && ROLES_EDITAR.includes(profile.role_codigo) ? profile : null;
+  return profile && (await getMisPermisos()).includes("biomedica.gestionar") ? profile : null;
 }
 
 function refrescar() {

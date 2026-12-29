@@ -2,8 +2,11 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@/lib/supabase/server";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso, getMisPermisos } from "@/app/api/actions/auth";
+import { cerrarPendientesFactura } from "@/app/api/actions/pendientes-factura";
 import { revalidatePath } from "next/cache";
+import { revisarCargaSobreFdc } from "@/lib/vehiculos-circulacion";
+import { auditar } from "@/lib/auditoria";
 
 export interface ExtractedItem {
   descripcion: string;
@@ -25,11 +28,14 @@ export interface ExtractedInvoiceData {
 }
 
 export interface AprobarFacturaData {
+  pendienteIds?: number[];
   vehicleId: string;
   fecha: string;
   tipo: "PREVENTIVO" | "CORRECTIVO";
   descripcionTrabajo: string;
   proveedor: string;
+  /** Proveedor de la lista (migración 174); el nombre sigue en `proveedor`. */
+  supplierId?: number | null;
   valor: number;
   numeroFactura?: string;
   categoriaId?: number;
@@ -79,7 +85,7 @@ Responde ÚNICAMENTE con JSON válido sin texto adicional:
 export async function extractInvoiceAction(
   formData: FormData
 ): Promise<{ data?: ExtractedInvoiceData; error?: string }> {
-  await requireRole(["ADMIN", "ANALISTA", "MANTENIMIENTO"]);
+  await requirePermiso("mantenimiento.editar.factura_mantenimiento");
 
   const file = formData.get("file") as File | null;
   if (!file) return { error: "No se recibió ningún archivo" };
@@ -150,8 +156,8 @@ export interface DuplicadoInfo {
 export async function aprobarFacturaMantenimiento(
   data: AprobarFacturaData,
   forzar = false
-): Promise<{ success?: boolean; idManto?: number; error?: string; duplicado?: DuplicadoInfo }> {
-  await requireRole(["ADMIN", "ANALISTA", "MANTENIMIENTO"]);
+): Promise<{ success?: boolean; idManto?: number; error?: string; aviso?: string; duplicado?: DuplicadoInfo }> {
+  await requirePermiso("mantenimiento.editar.factura_mantenimiento");
 
   if (!data.vehicleId) return { error: "Debe seleccionar un vehículo." };
   if (!data.fecha) return { error: "La fecha es requerida." };
@@ -160,6 +166,11 @@ export async function aprobarFacturaMantenimiento(
   if (!data.proveedor) return { error: "El proveedor es requerido." };
 
   const supabase = createClient();
+
+  // FDC (159): sobre un vendido solo carga el ADMIN (override con el botón del formulario), y queda en la auditoría.
+  const fdc = await revisarCargaSobreFdc(supabase, data.vehicleId, (await getMisPermisos()).includes("vehiculos.gestionar.circulacion"));
+  if ("error" in fdc) return { error: fdc.error };
+  if (fdc.override) await auditar("MODIFICAR", "vehiculos", data.vehicleId, `Override de Administrador: factura sobre ${fdc.placa ?? "un vehículo"} fuera de circulación`);
 
   // ── Detección de duplicados (omitible con forzar=true) ────────────────────
   if (!forzar) {
@@ -202,6 +213,7 @@ export async function aprobarFacturaMantenimiento(
       categoria_id: data.categoriaId ?? null,
       descripcion_trabajo: data.descripcionTrabajo,
       proveedor: data.proveedor,
+      supplier_id: data.supplierId ?? null,
       valor: data.valor,
       numero_factura: data.numeroFactura || null,
       tiempo_fuera_servicio_horas: data.tiempoFueraServicioHoras || 0,
@@ -223,8 +235,15 @@ export async function aprobarFacturaMantenimiento(
     );
   }
 
+  // El mantenimiento ya quedó guardado: si el cierre falla se avisa, no se devuelve error (reintentar lo duplicaría).
+  const cierre = data.pendienteIds?.length ? await cerrarPendientesFactura(data.pendienteIds, record.id_manto) : null;
+
   revalidatePath("/mantenimientos");
   revalidatePath("/");
 
-  return { success: true, idManto: record.id_manto };
+  return {
+    success: true,
+    idManto: record.id_manto,
+    aviso: cierre?.error ? `El pendiente sigue abierto: ${cierre.error}` : undefined,
+  };
 }

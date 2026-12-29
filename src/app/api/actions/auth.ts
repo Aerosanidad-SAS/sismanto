@@ -2,13 +2,18 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { esPrimerBloqueo, permitirLogin } from "@/lib/rate-limit-memoria";
 import { auditar } from "@/lib/auditoria";
 import { enmascararIdentificador } from "@/lib/auditoria-lista";
 import { validarClaveNueva } from "@/lib/usuarios-carga";
 import { generarClaveTemporal } from "@/lib/clave-temporal";
 import { datosPersonalesSchema, filaExtra, nombreCompletoDe, tieneDatos, type DatosPersonalesUsuario } from "@/lib/usuarios-sisres";
 import { revalidatePath } from "next/cache";
+import { cache } from "react";
+import { z } from "zod";
+import { MUNICIPIOS_POR_DEPARTAMENTO, resolverDepartamento } from "@/lib/colombia-geo";
 import { type UserRole, getDefaultRoute } from "@/lib/auth-utils";
 import {
   createUserAsAdminSchema,
@@ -137,6 +142,20 @@ export async function signIn(identificador: string, password: string) {
   const parsed = signInSchema.safeParse({ identificador, password });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
 
+  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "sin-ip";
+  if (!permitirLogin(ip, parsed.data.identificador)) {
+    if (esPrimerBloqueo(ip, parsed.data.identificador)) {
+      await auditar(
+        "ERROR",
+        "login",
+        "",
+        `Bloqueo por demasiados intentos: ${enmascararIdentificador(parsed.data.identificador)}`,
+        { userId: null, label: "anónimo" }
+      );
+    }
+    return { error: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo." };
+  }
+
   // Una cédula inexistente también pasa por Supabase Auth: si respondiera
   // antes, la diferencia de tiempo delataría qué cédulas tienen cuenta y el
   // intento quedaría fuera del límite de intentos de Auth.
@@ -195,6 +214,25 @@ export async function requireAuth(): Promise<{ user: { id: string }; profile: Us
   return { user: { id: user.id }, profile };
 }
 
+/**
+ * Permisos del rol de quien pregunta (migración 170: `mis_permisos()`), una sola vez por petición. Sin sesión, sin
+ * perfil activo o sin la migración: lista vacía (todo cerrado).
+ */
+export const getMisPermisos = cache(async (): Promise<string[]> => {
+  const { data, error } = await createClient().rpc("mis_permisos" as never);
+  if (error || !Array.isArray(data)) return [];
+  return data as string[];
+});
+
+/** Como requireRole, pero con un permiso del catálogo (`permisos.codigo`). Sin él, lleva al inicio del rol. */
+export async function requirePermiso(codigo: string): Promise<UserProfile> {
+  const { profile } = await requireAuth();
+  if (!(await getMisPermisos()).includes(codigo)) {
+    redirect(getDefaultRoute(profile.role_codigo));
+  }
+  return profile;
+}
+
 export async function requireRole(allowed: UserRole[]): Promise<UserProfile> {
   const { profile } = await requireAuth();
   if (!allowed.includes(profile.role_codigo)) {
@@ -245,7 +283,7 @@ export async function createUserAsAdmin(data: {
   /** Datos personales de SISRES (migración 133). Solo los guarda un ADMIN: son sensibles (RH, nacimiento, celular). */
   datosPersonales?: DatosPersonalesUsuario;
 }) {
-  const caller = await requireRole(["ADMIN", "ANALISTA"]);
+  const caller = await requirePermiso("usuarios.crear.usuarios");
   const { datosPersonales, ...resto } = data;
   const parsed = createUserAsAdminSchema.safeParse(resto);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
@@ -324,20 +362,32 @@ export async function updateUserAsAdmin(data: {
   nombreCompleto: string;
   cedula?: string;
   ciudad?: string;
+  /** Departamento elegido en el selector de la ciudad. Solo se guarda si la ciudad cambió. */
+  departamento?: string;
   operationalCenterId: number | null;
   roleCodigo: UserRole;
 }) {
-  const caller = await requireRole(["ADMIN", "ANALISTA"]);
+  const caller = await requirePermiso("usuarios.editar.restablecer_clave_usuario");
   const parsed = updateUserAsAdminSchema.safeParse(data);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
 
   const supabase = createClient();
   const { data: actual } = await supabase
     .from("user_profiles")
-    .select("roles!inner(codigo)")
+    .select("ciudad, roles!inner(codigo)")
     .eq("user_id", parsed.data.userId)
     .maybeSingle();
   if (!actual) return { error: "Usuario no encontrado" };
+  // El departamento no se deduce del nombre de la ciudad: hay 69 municipios con el mismo nombre en distintos
+  // departamentos (Armenia, Rionegro, Granada…). Solo se escribe si la ciudad cambió y la pareja existe en DIVIPOLA.
+  const ciudadCambio = (parsed.data.ciudad || null) !== (((actual as any).ciudad as string | null) || null);
+  let departamentoNuevo: string | null = null;
+  if (ciudadCambio && parsed.data.ciudad) {
+    departamentoNuevo = resolverDepartamento(data.departamento);
+    if (!departamentoNuevo || !(MUNICIPIOS_POR_DEPARTAMENTO[departamentoNuevo] ?? []).includes(parsed.data.ciudad)) {
+      return { error: "Elige el departamento de la ciudad" };
+    }
+  }
 
   // Misma regla que createUserAsAdmin: solo un ADMIN otorga el rol ADMIN, y
   // tampoco un no-ADMIN puede editar (ni degradar) a un ADMIN existente.
@@ -366,13 +416,20 @@ export async function updateUserAsAdmin(data: {
     if (error.code === "23505") return { error: "Esa cédula ya está registrada en otro usuario" };
     return { error: error.message };
   }
+  // El departamento de trabajo sigue a la ciudad: se escribe solo cuando la ciudad cambió y se eligió en el selector.
+  if (departamentoNuevo) {
+    const { error: extraError } = await (createAdminClient() as any)
+      .from("user_profile_extra")
+      .upsert({ user_id: parsed.data.userId, departamento: departamentoNuevo, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+    if (extraError) console.error("[usuarios] no se actualizó el departamento de trabajo:", extraError.code, extraError.message);
+  }
   await auditar("MODIFICAR", "usuarios", parsed.data.userId, `Usuario actualizado (rol ${parsed.data.roleCodigo})`);
   revalidatePath("/admin/usuarios");
   return { success: true };
 }
 
 export async function toggleUserActive(userId: string, activo: boolean) {
-  await requireRole(["ADMIN", "ANALISTA"]);
+  await requirePermiso("usuarios.editar.restablecer_clave_usuario");
   const parsed = toggleUserActiveSchema.safeParse({ userId, activo });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
 
@@ -388,6 +445,8 @@ export async function toggleUserActive(userId: string, activo: boolean) {
   return { success: true };
 }
 
+const opcionesClaveSchema = z.object({ claveNueva: z.string().min(8).max(72).optional(), obligarCambio: z.boolean().optional() });
+
 /**
  * Restablece la clave de otra persona: genera una clave temporal, la fija en Auth y marca que debe cambiarla al
  * entrar. Es la salida para quien olvidó la clave y no tiene un correo real al que llegue el código de «¿Olvidaste tu
@@ -395,7 +454,7 @@ export async function toggleUserActive(userId: string, activo: boolean) {
  * restablece se la entregue por un canal privado; nunca se guarda en claro.
  */
 export async function restablecerClaveUsuario(userId: string, opciones?: { claveNueva?: string; obligarCambio?: boolean }) {
-  const caller = await requireRole(["ADMIN", "ANALISTA"]);
+  const caller = await requirePermiso("usuarios.editar.restablecer_clave_usuario");
   const parsed = toggleUserActiveSchema.shape.userId.safeParse(userId);
   if (!parsed.success) return { error: "ID de usuario inválido" };
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return { error: "SUPABASE_SERVICE_ROLE_KEY no configurado." };
@@ -403,7 +462,7 @@ export async function restablecerClaveUsuario(userId: string, opciones?: { clave
   const admin = createAdminClient() as any;
   const { data: perfil } = await admin
     .from("user_profiles")
-    .select("user_id, nombre_completo, cedula, roles!inner(codigo)")
+    .select("user_id, nombre_completo, cedula, codigo_acceso, roles!inner(codigo)")
     .eq("user_id", parsed.data)
     .maybeSingle();
   if (!perfil) return { error: "Usuario no encontrado" };
@@ -413,23 +472,32 @@ export async function restablecerClaveUsuario(userId: string, opciones?: { clave
   }
 
   // Clave elegida por el administrador (la teclea y la confirma en el diálogo) o clave temporal generada.
-  const elegida = opciones?.claveNueva;
+  // Los argumentos de una server action los controla el cliente: se validan aquí, no se confía en los tipos.
+  const op = opcionesClaveSchema.safeParse(opciones ?? {});
+  if (!op.success) return { error: "La clave debe tener entre 8 y 72 caracteres." };
+  const elegida = op.data.claveNueva;
   if (elegida !== undefined) {
-    const falla = validarClaveNueva(elegida, elegida, perfil.cedula ?? null, null);
+    const falla = validarClaveNueva(elegida, elegida, perfil.cedula ?? null, perfil.codigo_acceso ?? null);
     if (falla) return { error: falla };
-    if (elegida.length > 72) return { error: "La clave es demasiado larga (máximo 72 caracteres)." };
   }
   const claveTemporal = elegida ?? generarClaveTemporal();
-  // Una clave generada siempre se cambia al entrar (quien la restablece la conoce); una elegida, solo si se pide.
-  const debeCambiar = elegida === undefined || opciones?.obligarCambio !== false;
-  // Primero la marca y después la clave: si la segunda falla, lo peor es que la persona deba cambiar su clave actual.
-  const { error: errMarca } = await admin
-    .from("user_profiles")
-    .update({ debe_cambiar_password: debeCambiar, updated_at: new Date().toISOString() })
-    .eq("user_id", parsed.data);
-  if (errMarca) return { error: errMarca.message };
+  // Una clave generada siempre se cambia al entrar (quien la restablece la conoce). Una elegida, solo si se pide, y solo un
+  // ADMIN puede dispensar el cambio: un ANALISTA que fija una clave que sabe no puede dejarla permanente en la cuenta de otro.
+  const debeCambiar = elegida === undefined || op.data.obligarCambio !== false || caller.role_codigo !== "ADMIN";
+  const marcar = () =>
+    admin.from("user_profiles").update({ debe_cambiar_password: debeCambiar, updated_at: new Date().toISOString() }).eq("user_id", parsed.data);
+  // Obligando a cambiar: primero la marca y después la clave (si la segunda falla, lo peor es que deba cambiar la actual).
+  // Sin obligar: primero la clave y después bajar la marca (si fallara al revés, quedaría la clave vieja sin la señal de cambio).
+  if (debeCambiar) {
+    const { error: errMarca } = await marcar();
+    if (errMarca) return { error: errMarca.message };
+  }
   const { error: errClave } = await admin.auth.admin.updateUserById(parsed.data, { password: claveTemporal });
   if (errClave) return { error: errClave.message };
+  if (!debeCambiar) {
+    const { error: errMarca } = await marcar();
+    if (errMarca) return { error: "La clave cambió, pero no se pudo quitar la marca de «debe cambiarla»: la persona tendrá que cambiarla al entrar." };
+  }
 
   await auditar(
     "MODIFICAR",

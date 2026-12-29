@@ -7,27 +7,27 @@ import { CentrosTab } from "./centros-tab";
 import { ProveedoresTab } from "./proveedores-tab";
 import { CargaMasivaTab } from "./carga-masiva-tab";
 import { ServiciosTab } from "./servicios-tab";
-import { ClientesTab, type ClienteRow } from "./clientes-tab";
 import { MarcaTab } from "./marca-tab";
 import { PreoperacionalTab } from "./preoperacional-tab";
 import { CamposRequeridosTab } from "./campos-requeridos-tab";
 import type { OperationalCenter, Supplier } from "@/types";
+import type { CategoriaProveedor } from "@/lib/categorias-proveedor";
 
 interface ConfiguracionTabsProps {
   vehicles: any[];
   centros: OperationalCenter[];
   proveedores: Supplier[];
-  clientes: ClienteRow[];
+  categoriasProveedor: CategoriaProveedor[];
   serviceTypes: Array<{ id: number; codigo: string; nombre: string; activo: boolean; orden: number }>;
   logoUrl: string | null;
-  esAdmin: boolean;
+  /** Permisos de quien ve la pantalla (`mis_permisos()`): cada pestaña y botón pide el de su acción. */
+  permisos: readonly string[];
 }
 
 const tabItems = [
   { id: "vehiculos", label: "Vehículos" },
   { id: "centros", label: "Centros de Operaciones" },
   { id: "proveedores", label: "Proveedores" },
-  { id: "clientes", label: "Clientes" },
   { id: "servicios", label: "Servicios prestados" },
   { id: "carga", label: "Carga Masiva" },
   { id: "marca", label: "Marca" },
@@ -41,12 +41,14 @@ export function ConfiguracionTabs({
   vehicles,
   centros,
   proveedores,
-  clientes,
+  categoriasProveedor,
   serviceTypes,
   logoUrl,
-  esAdmin,
+  permisos,
 }: ConfiguracionTabsProps) {
-  const tabs = esAdmin ? [...tabItems, TAB_PREOPERACIONAL, TAB_CAMPOS_REQUERIDOS] : tabItems;
+  const verPreoperacional = permisos.includes("configuracion.ver.config_preoperacional");
+  const verCamposRequeridos = permisos.includes("configuracion.pantalla.admin_campos_obligatorios");
+  const tabs = [...tabItems, ...(verPreoperacional ? [TAB_PREOPERACIONAL] : []), ...(verCamposRequeridos ? [TAB_CAMPOS_REQUERIDOS] : [])];
   const [tab, setTab] = useTabParam(
     tabs.map((t) => t.id),
     "vehiculos"
@@ -64,7 +66,7 @@ export function ConfiguracionTabs({
       </TabsList>
 
       <TabsContent value="vehiculos">
-        <VehiculosTab vehicles={vehicles} centros={centros} />
+        <VehiculosTab vehicles={vehicles} centros={centros} puedeCorregirPlaca={permisos.includes("vehiculos.editar.placa")} />
       </TabsContent>
 
       <TabsContent value="centros">
@@ -72,11 +74,7 @@ export function ConfiguracionTabs({
       </TabsContent>
 
       <TabsContent value="proveedores">
-        <ProveedoresTab proveedores={proveedores} />
-      </TabsContent>
-
-      <TabsContent value="clientes">
-        <ClientesTab clientes={clientes} puedeEliminar={esAdmin} />
+        <ProveedoresTab proveedores={proveedores} categorias={categoriasProveedor} esAdmin={permisos.includes("mantenimiento.gestionar.categorias_proveedor")} />
       </TabsContent>
 
       <TabsContent value="servicios">
@@ -88,15 +86,15 @@ export function ConfiguracionTabs({
       </TabsContent>
 
       <TabsContent value="marca">
-        <MarcaTab logoUrl={logoUrl} puedeEditar={esAdmin} />
+        <MarcaTab logoUrl={logoUrl} puedeEditar={permisos.includes("configuracion.editar.grupo")} />
       </TabsContent>
 
-      {esAdmin && (
+      {verPreoperacional && (
         <TabsContent value="preoperacional">
           <PreoperacionalTab />
         </TabsContent>
       )}
-      {esAdmin && (
+      {verCamposRequeridos && (
         <TabsContent value="campos-requeridos">
           <CamposRequeridosTab />
         </TabsContent>

@@ -22,6 +22,8 @@ export interface Supplier {
   ciudad?: string | null;
   servicio?: string | null;
   direccion?: string | null;
+  /** Migración 171: obligatoria en la base. */
+  categoria_id?: number | null;
   activo: boolean;
   created_at: string;
 }
@@ -47,6 +49,7 @@ export interface Vehicle {
   combustible?: string | null;
   tipo_combustible?: string | null;
   tipo_plan?: "KM" | "TIEMPO" | "SIN_SEGUIMIENTO";
+  tipo_vehiculo?: string | null;
   tipo_bombillos?: string | null;
   bombilleria_farolas?: string | null;
   bombilleria_stops?: string | null;

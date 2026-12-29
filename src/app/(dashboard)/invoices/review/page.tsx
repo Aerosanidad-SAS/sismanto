@@ -1,15 +1,16 @@
-import { redirect } from "next/navigation";
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, requirePermiso } from "@/app/api/actions/auth";
+import { getProveedoresPorCategoria } from "@/app/api/actions/proveedores";
 import { getJobsForReview } from "@/app/api/actions/invoice-jobs";
 import { createClient } from "@/lib/supabase/server";
 import { ReviewJobList } from "./review-job-list";
+import { incluirFdcEnSelector, soloEnCirculacion } from "@/lib/vehiculos-circulacion";
+import { IncluirFdcToggle } from "@/components/vehiculos/incluir-fdc-toggle";
 
-async function getVehicles() {
+async function getVehicles(incluirFdc: boolean) {
   const supabase = createClient();
-  const { data } = await supabase
-    .from("vehicles")
-    .select("id, placa")
-    .order("placa");
+  // FDC (159): sin facturas nuevas sobre un vendido, salvo que el ADMIN lo pida con el botón (override).
+  const base = supabase.from("vehicles").select("id, placa");
+  const { data } = await (incluirFdc ? base : soloEnCirculacion(base)).order("placa");
   return (data ?? []) as { id: string; placa: string }[];
 }
 
@@ -23,16 +24,16 @@ async function getCategories() {
   return (data ?? []) as { id: number; nombre: string; grupo_padre: string | null }[];
 }
 
-export default async function InvoicesReviewPage() {
-  const profile = await getProfile();
-  if (!profile || !["ADMIN", "MANTENIMIENTO"].includes(profile.role_codigo)) {
-    redirect("/");
-  }
+export default async function InvoicesReviewPage(props: { searchParams: Promise<{ fdc?: string }> }) {
+  await requirePermiso("mantenimiento.pantalla.facturas");
+  const puedeFdc = (await getMisPermisos()).includes("vehiculos.gestionar.circulacion");
 
-  const [{ data: jobs, error }, vehicles, categories] = await Promise.all([
+  const incluirFdc = incluirFdcEnSelector(puedeFdc, (await props.searchParams).fdc);
+  const [{ data: jobs, error }, vehicles, categories, proveedores] = await Promise.all([
     getJobsForReview(),
-    getVehicles(),
+    getVehicles(incluirFdc),
     getCategories(),
+    getProveedoresPorCategoria(["MANTENIMIENTO_VEHICULOS"]),
   ]);
 
   return (
@@ -50,10 +51,13 @@ export default async function InvoicesReviewPage() {
         </div>
       )}
 
+      {puedeFdc ? <IncluirFdcToggle ruta="/invoices/review" incluido={incluirFdc} /> : null}
+
       <ReviewJobList
         jobs={jobs ?? []}
         vehicles={vehicles}
         categories={categories}
+        proveedores={proveedores}
       />
     </div>
   );

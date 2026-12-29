@@ -6,7 +6,7 @@ import { auditar } from "@/lib/auditoria";
 import type { OrigenLectura } from "@/lib/kilometraje";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { requireRole } from "./auth";
+import { requirePermiso } from "./auth";
 
 /**
  * Corrección de lecturas de kilometraje por el ADMIN. El km solo avanza (trigger de `mileage_logs` y regla del portal OVEM),
@@ -61,10 +61,10 @@ function aLecturas(t: Awaited<ReturnType<typeof leerTodas>>): LecturaListada[] {
     .sort((a, b) => (a.fecha === b.fecha ? b.km - a.km : a.fecha < b.fecha ? 1 : -1));
 }
 
-const idSchema = z.string().uuid("Vehículo inválido");
+const idSchema = z.string().guid("Vehículo inválido");
 
 export async function listarLecturasKm(vehicleId: string): Promise<{ lecturas: LecturaListada[]; kmActual: number | null } | { error: string }> {
-  await requireRole(["ADMIN"]);
+  await requirePermiso("vehiculos.ver.lecturas_km");
   const id = idSchema.safeParse(vehicleId);
   if (!id.success) return { error: id.error.issues[0].message };
   try {
@@ -78,7 +78,7 @@ export async function listarLecturasKm(vehicleId: string): Promise<{ lecturas: L
 }
 
 const correccionSchema = z.object({
-  vehicleId: z.string().uuid("Vehículo inválido"),
+  vehicleId: z.string().guid("Vehículo inválido"),
   fecha: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida")
@@ -89,7 +89,7 @@ const correccionSchema = z.object({
 });
 
 export async function corregirLecturaKm(input: z.infer<typeof correccionSchema>): Promise<{ success: true } | { error: string }> {
-  await requireRole(["ADMIN"]);
+  await requirePermiso("vehiculos.editar.lectura_km");
   const parsed = correccionSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
   const { vehicleId, fecha, kmActual, kmNuevo, motivo } = parsed.data;

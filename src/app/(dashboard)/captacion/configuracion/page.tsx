@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { getCamposObligatorios } from "@/app/api/actions/captacion";
 import { ConfiguracionCaptacion } from "@/components/captacion/configuracion-captacion";
 
 export default async function ConfiguracionCaptacionPage() {
   // Solo Administrador (SISRES: «Configurar Captación» es del cargo 1).
-  await requireRole(["ADMIN"]);
+  await requirePermiso("configuracion.pantalla.admin_campos_obligatorios");
   const obligatorios = await getCamposObligatorios();
 
   return (

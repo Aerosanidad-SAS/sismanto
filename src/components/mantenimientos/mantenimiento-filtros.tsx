@@ -22,6 +22,8 @@ export type MantenimientoFiltrosIniciales = {
   proveedor?: string;
   factura?: string;
   soporte?: string;
+  estado?: string;
+  sinFactura?: string;
 };
 
 const TIPOS_ALL = "__all__";
@@ -38,6 +40,8 @@ export function MantenimientoFiltrosForm({ inicial }: { inicial: MantenimientoFi
   const [proveedor, setProveedor] = useState(inicial.proveedor ?? "");
   const [factura, setFactura] = useState(inicial.factura ?? "");
   const [soporte, setSoporte] = useState(inicial.soporte ?? "");
+  const [estado, setEstado] = useState(inicial.estado ?? "");
+  const [sinFactura, setSinFactura] = useState(inicial.sinFactura === "1");
 
   const aplicar = () => {
     const qs = new URLSearchParams();
@@ -49,6 +53,8 @@ export function MantenimientoFiltrosForm({ inicial }: { inicial: MantenimientoFi
     if (proveedor.trim()) qs.set("mProv", proveedor.trim());
     if (factura.trim()) qs.set("mFac", factura.trim());
     if (soporte === "sin") qs.set("mSoporte", "sin");
+    if (estado) qs.set("mEstado", estado);
+    if (sinFactura) qs.set("mSinFac", "1");
 
     startTransition(() => router.push(`/mantenimientos${qs.toString() ? `?${qs.toString()}` : ""}`));
   };
@@ -62,6 +68,8 @@ export function MantenimientoFiltrosForm({ inicial }: { inicial: MantenimientoFi
     setProveedor("");
     setFactura("");
     setSoporte("");
+    setEstado("");
+    setSinFactura(false);
     startTransition(() => router.push("/mantenimientos"));
   };
 
@@ -70,7 +78,7 @@ export function MantenimientoFiltrosForm({ inicial }: { inicial: MantenimientoFi
       <p className="text-xs font-medium text-muted-foreground">
         Filtros compuestos (se combinan todos los que llene).
       </p>
-      <div className="grid gap-2 grid-cols-2 md:grid-cols-4 lg:grid-cols-8 items-end">
+      <div className="grid gap-2 grid-cols-2 md:grid-cols-5 xl:grid-cols-10 items-end">
         <div className="flex flex-col gap-1">
           <Label className="text-xs text-muted-foreground">Placa</Label>
           <Input placeholder="Placa" value={placa} onChange={(e) => setPlaca(e.target.value)} className="h-9" />
@@ -127,6 +135,32 @@ export function MantenimientoFiltrosForm({ inicial }: { inicial: MantenimientoFi
             <SelectContent>
               <SelectItem value={TIPOS_ALL}>Todos</SelectItem>
               <SelectItem value="sin">Sin soporte</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex flex-col gap-1">
+          <Label className="text-xs text-muted-foreground">Aprobación</Label>
+          <Select value={estado || TIPOS_ALL} onValueChange={(v) => setEstado(v === TIPOS_ALL ? "" : v)}>
+            <SelectTrigger className="h-9">
+              <SelectValue placeholder="Aprobación" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={TIPOS_ALL}>Todos</SelectItem>
+              <SelectItem value="PENDIENTE">Pendientes de aprobación</SelectItem>
+              <SelectItem value="APROBADO">Aprobados</SelectItem>
+              <SelectItem value="RECHAZADO">Rechazados</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex flex-col gap-1">
+          <Label className="text-xs text-muted-foreground">Factura pendiente</Label>
+          <Select value={sinFactura ? "1" : TIPOS_ALL} onValueChange={(v) => setSinFactura(v === "1")}>
+            <SelectTrigger className="h-9">
+              <SelectValue placeholder="Todos" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={TIPOS_ALL}>Todos</SelectItem>
+              <SelectItem value="1">Sin factura</SelectItem>
             </SelectContent>
           </Select>
         </div>

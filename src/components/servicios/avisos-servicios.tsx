@@ -46,7 +46,7 @@ function contextoAudio(): AudioContext | null {
     return null;
   }
 }
-function beep(frecuencia: number, inicio: number, duracion: number, volumen: number, forma: OscillatorType = "sine") {
+export function beep(frecuencia: number, inicio: number, duracion: number, volumen: number, forma: OscillatorType = "sine") {
   const ctxAudio = contextoAudio();
   if (!ctxAudio) return;
   const osc = ctxAudio.createOscillator();
@@ -364,7 +364,7 @@ export function AvisosServicios({
 
       {avisos.length > 0 && (
         <div
-          className="fixed bottom-4 right-4 z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2"
+          className="fixed bottom-4 right-4 [[data-chat-ia]_&]:bottom-20 lg:[[data-chat-ia]_&]:bottom-[5.5rem] lg:[[data-chat-ia=abierto]_&]:right-[calc(400px+1rem)] z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2"
           role="status"
           aria-live="polite"
         >
