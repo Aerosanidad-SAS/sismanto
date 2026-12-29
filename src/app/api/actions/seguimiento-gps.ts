@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import { auditar } from "@/lib/auditoria";
 import { leerIntegracionesGuardadas, valorIntegracion } from "@/lib/integraciones-servidor";
 import { posicionProtrack, type PosicionGps } from "@/lib/gps/protrack";
@@ -17,9 +17,7 @@ import { permitirIntento } from "@/lib/rate-limit-memoria";
 // enviarNotificacion.php de SISRES. Credenciales: Administración → Integraciones (migración 104). Token: migración 105.
 
 /** Mismos roles que ven la lista de servicios. La RLS de medical_services decide qué servicio puede leer cada uno. */
-const ROLES_SEGUIMIENTO = ["ADMIN", "REGULACION", "MEDICO", "AUXILIAR_ENFERMERIA", "ANALISTA", "VISTA"];
 /** Quiénes despachan y pueden avisarle al paciente (en SISRES, quien tiene mod_servicios en seguimiento.php). */
-const ROLES_NOTIFICAR = ["ADMIN", "REGULACION", "ANALISTA"];
 
 export interface EstadoSeguimiento {
   placa: string | null;
@@ -45,7 +43,7 @@ async function posicionDelVehiculo(vehiculo: VehiculoServicio): Promise<{ posici
 /** Posición actual de la ambulancia de un servicio, para el personal. */
 export async function getSeguimientoServicio(id: number): Promise<EstadoSeguimiento | { error: string }> {
   const profile = await getProfile();
-  if (!profile || !ROLES_SEGUIMIENTO.includes(profile.role_codigo)) return { error: "Sin permisos" };
+  if (!profile || !(await getMisPermisos()).includes("servicios.pantalla.servicios_id_seguimiento")) return { error: "Sin permisos" };
   if (!z.number().int().positive().safeParse(id).success) return { error: "Servicio inválido" };
   const { data } = await createClient()
     .from("medical_services")
@@ -87,7 +85,7 @@ async function origenSitio(): Promise<string> {
  */
 export async function enviarUbicacionAlPaciente(id: number) {
   const profile = await getProfile();
-  if (!profile || !ROLES_NOTIFICAR.includes(profile.role_codigo)) return { error: "Sin permisos para avisar al paciente" };
+  if (!profile || !(await getMisPermisos()).includes("servicios.crear.aviso_paciente")) return { error: "Sin permisos para avisar al paciente" };
   if (!z.number().int().positive().safeParse(id).success) return { error: "Servicio inválido" };
 
   const supabase = createClient();

@@ -68,5 +68,142 @@
         ]
       }
     ]
+  },
+  {
+    "codigo": "servicios.editar.desde_lista",
+    "modulo": "servicios",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Editar servicios desde la lista de Servicios",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "AUXILIAR_ENFERMERIA",
+      "MEDICO",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/servicios/page.tsx",
+        "funcion": "ServiciosPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "AUXILIAR_ENFERMERIA",
+          "MEDICO",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.ver.resumen_operativo",
+    "modulo": "servicios",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Ver el resumen operativo del día en Servicios",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "COORDINACION",
+      "GERENCIAL",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/servicios/page.tsx",
+        "funcion": "ServiciosPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "COORDINACION",
+          "GERENCIAL",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.gestionar.configuracion",
+    "modulo": "servicios",
+    "accion": "gestionar",
+    "tipo": "accion",
+    "descripcion": "Configurar las opciones de los campos de servicio y el aviso de servicios estancados",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/servicios-opciones.ts",
+        "funcion": "guardarOpcionesServicio",
+        "roles": [
+          "ADMIN"
+        ]
+      },
+      {
+        "archivo": "src/app/api/actions/servicios-estancados.ts",
+        "funcion": "getConfigEstancadoEditable",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.ver.aviso_fin_de_dia",
+    "modulo": "servicios",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Recibir el aviso de servicios abiertos al final del día",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "COORDINACION",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/servicios-fin-de-dia.ts",
+        "funcion": "getResumenAbiertosFinDeDia",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "COORDINACION",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.crear.aviso_paciente",
+    "modulo": "servicios",
+    "accion": "crear",
+    "tipo": "accion",
+    "descripcion": "Avisarle al paciente por dónde va la ambulancia",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/seguimiento-gps.ts",
+        "funcion": "enviarUbicacionAlPaciente",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "REGULACION"
+        ]
+      },
+      {
+        "archivo": "src/app/(dashboard)/servicios/[id]/seguimiento/page.tsx",
+        "funcion": "SeguimientoPage",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "REGULACION"
+        ]
+      }
+    ]
   }
 ]

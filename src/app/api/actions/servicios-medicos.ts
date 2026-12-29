@@ -7,8 +7,8 @@ import type { MedicalServiceFormData } from "@/lib/validations";
 import { medicalServiceSchema, ETAPAS_SERVICIO } from "@/lib/validations";
 import { CAMPOS_PASO_SERVICIO, pasoADevolver } from "@/lib/estado-servicio";
 import { sanitizarTelefono, enviarPlantilla } from "@/lib/notifications/whatsapp";
-import { getProfile, requirePermiso } from "@/app/api/actions/auth";
-import { centroVisible, puedeCrearServicio, type UserRole } from "@/lib/auth-utils";
+import { getMisPermisos, getProfile, requirePermiso } from "@/app/api/actions/auth";
+import { centroVisible, type UserRole } from "@/lib/auth-utils";
 import { ciudadDeCentro } from "@/lib/servicios-centro";
 import { ciudadRegistroAlCrear, ERROR_CIUDAD_REGISTRO } from "@/lib/servicio-ciudad-registro";
 import { condicionServiciosVisibles } from "@/lib/servicios-centro-servidor";
@@ -596,7 +596,7 @@ export async function crearServicioMedico(
 ) {
   // Médico y auxiliar atienden los servicios que les asignan; no los registran (la RLS lo exige también, migración 160).
   const perfilCreador = await getProfile();
-  if (!perfilCreador || !puedeCrearServicio(perfilCreador.role_codigo)) {
+  if (!perfilCreador || !(await getMisPermisos()).includes("servicios.crear.medical_services_centro")) {
     return { error: "Tu rol no registra servicios nuevos. Pídeselo a Regulación." };
   }
   const parsed = medicalServiceSchema.safeParse(formData);

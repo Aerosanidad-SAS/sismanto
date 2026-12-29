@@ -23,4 +23,10 @@ su razón en el código.
 
 Sin cambio de roles: novedades (reportar, `novedades.crear.reporte_desde_novedades` nuevo; cerrar, prioridad, crear
 mantenimiento, resolver no aptos), registrar mantenimiento y crear proveedor, «Anotar trabajo», equipos biomédicos, plan preventivo (`mantenimiento.crear.cumplimiento_plan`, nuevo, ADMIN y MANTENIMIENTO), costos
-anuales, lecturas de km.
+anuales, lecturas de km. Servicios: editar desde la lista, resumen operativo, armar tripulación, crear servicio,
+configuración de opciones y de estancados, aviso de fin de día, seguimiento y aviso al paciente (todos con los mismos
+roles de antes; nuevos en `interfaz-172.json` donde no había equivalente).
+
+Por rol a propósito: la vista «Mis servicios» de la tripulación, el enlace del aviso de fin de día (Coordinación va a
+Servicios, el resto a Regulación) y las reglas de etapas de `servicios-medicos.ts`, que dependen de quién es la
+persona en el servicio.
