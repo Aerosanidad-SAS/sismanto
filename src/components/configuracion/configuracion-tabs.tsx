@@ -20,7 +20,8 @@ interface ConfiguracionTabsProps {
   clientes: ClienteRow[];
   serviceTypes: Array<{ id: number; codigo: string; nombre: string; activo: boolean; orden: number }>;
   logoUrl: string | null;
-  esAdmin: boolean;
+  /** Permisos de quien ve la pantalla (`mis_permisos()`): cada pestaña y botón pide el de su acción. */
+  permisos: readonly string[];
 }
 
 const tabItems = [
@@ -44,9 +45,11 @@ export function ConfiguracionTabs({
   clientes,
   serviceTypes,
   logoUrl,
-  esAdmin,
+  permisos,
 }: ConfiguracionTabsProps) {
-  const tabs = esAdmin ? [...tabItems, TAB_PREOPERACIONAL, TAB_CAMPOS_REQUERIDOS] : tabItems;
+  const verPreoperacional = permisos.includes("configuracion.ver.config_preoperacional");
+  const verCamposRequeridos = permisos.includes("configuracion.pantalla.admin_campos_obligatorios");
+  const tabs = [...tabItems, ...(verPreoperacional ? [TAB_PREOPERACIONAL] : []), ...(verCamposRequeridos ? [TAB_CAMPOS_REQUERIDOS] : [])];
   const [tab, setTab] = useTabParam(
     tabs.map((t) => t.id),
     "vehiculos"
@@ -64,7 +67,7 @@ export function ConfiguracionTabs({
       </TabsList>
 
       <TabsContent value="vehiculos">
-        <VehiculosTab vehicles={vehicles} centros={centros} esAdmin={esAdmin} />
+        <VehiculosTab vehicles={vehicles} centros={centros} puedeCorregirPlaca={permisos.includes("vehiculos.editar.placa")} />
       </TabsContent>
 
       <TabsContent value="centros">
@@ -76,7 +79,7 @@ export function ConfiguracionTabs({
       </TabsContent>
 
       <TabsContent value="clientes">
-        <ClientesTab clientes={clientes} puedeEliminar={esAdmin} />
+        <ClientesTab clientes={clientes} puedeEliminar={permisos.includes("clientes.eliminar")} />
       </TabsContent>
 
       <TabsContent value="servicios">
@@ -88,15 +91,15 @@ export function ConfiguracionTabs({
       </TabsContent>
 
       <TabsContent value="marca">
-        <MarcaTab logoUrl={logoUrl} puedeEditar={esAdmin} />
+        <MarcaTab logoUrl={logoUrl} puedeEditar={permisos.includes("configuracion.editar.grupo")} />
       </TabsContent>
 
-      {esAdmin && (
+      {verPreoperacional && (
         <TabsContent value="preoperacional">
           <PreoperacionalTab />
         </TabsContent>
       )}
-      {esAdmin && (
+      {verCamposRequeridos && (
         <TabsContent value="campos-requeridos">
           <CamposRequeridosTab />
         </TabsContent>

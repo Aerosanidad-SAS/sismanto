@@ -40,6 +40,10 @@ la tabla de Servicios (cierre en bloque, editar finalizados, asignar tripulació
 nuevos donde no había equivalente: `comunicaciones.gestionar.campanas`, `vehiculos.ver.campana_alertas`,
 `servicios.ver.flota_del_dia`, `servicios.ver.ai_insights`, `pacientes.ver.hc_goujana`.
 
+Configuración (pestañas de preoperacional y campos requeridos, marca, eliminar clientes, corregir placa), usuarios
+(datos personales, correo, borrar) y la entrada a Configuración, Usuarios y portal OVEM: mismos roles. Permiso nuevo
+`vehiculos.editar.placa` (ADMIN), que también exige `actualizarVehiculo`.
+
 **Inconsistencia previa, sin tocar:** el menú muestra AI Insights a ANALISTA (`menu.ai_insights`) pero la pantalla y su
 API no lo dejan entrar (`servicios.ver.ai_insights`: ADMIN, GERENCIAL, COORDINACION). Decide Daniel: dárselo o quitarle
 el ítem.
@@ -47,4 +51,6 @@ el ítem.
 Por rol a propósito: la vista «Mis servicios» de la tripulación, el enlace del aviso de fin de día (Coordinación va a
 Servicios, el resto a Regulación) y las reglas de etapas de `servicios-medicos.ts`, que dependen de quién es la
 persona en el servicio. También: el portal y la pantalla de capacitaciones del OVEM (quien las rinde), y las
-ubicaciones de farmacia que cuenta cada quien (repite `farmacia_puede_contar()` de la base, que decide por rol).
+ubicaciones de farmacia que cuenta cada quien (repite `farmacia_puede_contar()` de la base, que decide por rol), la forma del menú y los avisos de tripulación,
+la confirmación automática según el rol de quien creó el servicio y el freno «solo un ADMIN crea otro ADMIN» de la
+carga masiva.

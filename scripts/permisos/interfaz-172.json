@@ -461,5 +461,31 @@
         ]
       }
     ]
+  },
+  {
+    "codigo": "vehiculos.editar.placa",
+    "modulo": "vehiculos",
+    "accion": "editar",
+    "tipo": "accion",
+    "descripcion": "Corregir la placa de un vehículo (con motivo)",
+    "roles": [
+      "ADMIN"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/vehiculos.ts",
+        "funcion": "actualizarVehiculo",
+        "roles": [
+          "ADMIN"
+        ]
+      },
+      {
+        "archivo": "src/components/configuracion/configuracion-tabs.tsx",
+        "funcion": "ConfiguracionTabs",
+        "roles": [
+          "ADMIN"
+        ]
+      }
+    ]
   }
 ]

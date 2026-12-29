@@ -13,7 +13,7 @@ import {
 } from "@/lib/validations";
 import { z } from "zod";
 import { revisarCambioPlaca } from "@/lib/vehiculo-placa";
-import { requirePermiso } from "@/app/api/actions/auth";
+import { getMisPermisos, requirePermiso } from "@/app/api/actions/auth";
 import { centroVisible } from "@/lib/auth-utils";
 import { errorSiVehiculoDeOtroCentro } from "@/lib/vehiculo-centro";
 
@@ -161,7 +161,7 @@ export async function actualizarVehiculo(id: string, formData: VehicleFormData, 
   const { data: actual } = await supabase.from("vehicles").select("placa").eq("id", idParsed.data).single();
   if (!actual) return { error: "Vehículo no encontrado" };
   const placaActual = (actual as { placa: string }).placa;
-  const cambio = revisarCambioPlaca(placaActual, fd.placa, profile.role_codigo === "ADMIN", motivoPlaca);
+  const cambio = revisarCambioPlaca(placaActual, fd.placa, (await getMisPermisos()).includes("vehiculos.editar.placa"), motivoPlaca);
   if ("error" in cambio) return { error: cambio.error };
   if (cambio.cambia) {
     const { data: otro } = await supabase.from("vehicles").select("id").eq("placa", cambio.nueva).neq("id", idParsed.data).maybeSingle();

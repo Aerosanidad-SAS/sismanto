@@ -45,10 +45,10 @@ interface VehiculosTabProps {
   vehicles: any[];
   centros: OperationalCenter[];
   /** Solo el ADMIN corrige la placa de un vehículo existente. */
-  esAdmin?: boolean;
+  puedeCorregirPlaca?: boolean;
 }
 
-export function VehiculosTab({ vehicles, centros, esAdmin = false }: VehiculosTabProps) {
+export function VehiculosTab({ vehicles, centros, puedeCorregirPlaca = false }: VehiculosTabProps) {
   const router = useRouter();
   const [openDialog, setOpenDialog] = useState<"new" | string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -173,7 +173,7 @@ export function VehiculosTab({ vehicles, centros, esAdmin = false }: VehiculosTa
                           <VehicleForm
                             centros={centros}
                             vehicle={v}
-                            puedeCorregirPlaca={esAdmin}
+                            puedeCorregirPlaca={puedeCorregirPlaca}
                             onSuccess={handleSuccess}
                             onCancel={() => setOpenDialog(null)}
                           />

@@ -63,6 +63,7 @@ export async function cargarUsuarios(filas: FilaUsuarioCruda[], confirmar: boole
     const r = validarUsuario(datos, new Set(centroId.keys()));
     if (!r.ok) { r.errores.forEach((e) => error(fila, e.columna, e.mensaje)); continue; }
     const u = r.valor;
+    // Por rol a propósito: freno de escalada, nadie que no sea ADMIN fabrica un ADMIN (como gestionar permisos, solo ADMIN).
     if (u.rol === "ADMIN" && caller.role_codigo !== "ADMIN") { error(fila, "rol", "Solo un Administrador puede crear otro Administrador."); continue; }
     if (cedulas.has(u.cedula)) { error(fila, "cedula", `La cédula ${u.cedula} ya está en la fila ${cedulas.get(u.cedula)}: una persona va en una sola fila y con un solo centro. Esta fila se omite; si el centro correcto es este, borra la otra fila.`); continue; }
     if (u.email && correos.has(u.email)) { error(fila, "email", `El correo ${u.email} ya está en la fila ${correos.get(u.email)}.`); continue; }

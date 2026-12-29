@@ -55,6 +55,7 @@ const SIDEBAR_COLLAPSE_KEY = "aeromanto-sidebar-collapsed";
 /** Secciones del menú desplegadas por el usuario ({ [label]: boolean }); se recuerdan entre visitas. */
 const NAV_OPEN_GROUPS_KEY = "sismanto-nav-open-groups";
 
+// Por rol a propósito (no son permisos): la forma del menú y los avisos de tripulación dependen del trabajo de la persona.
 /** Roles whose daily work fits in a handful of links: the menu is a flat list, with no collapsible sections. */
 const FLAT_MENU_ROLES: readonly UserRole[] = ["OVEM", "REGULACION"];
 // Reciben avisos de servicio asignado (migración 165).
