@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   diferenciasDeConteo,
   faltantesDeConteo,
+  filtrarRetiradas,
   inicioDeTurno,
   inventarioCerradoEnTurno,
   textoAvisoFaltantes,
@@ -46,4 +47,10 @@ test("turno = ventana entre preoperacionales, aunque cruce medianoche", () => {
   // Conteo del turno siguiente no cierra este.
   assert.equal(inventarioCerradoEnTurno(t!.inicio, t!.siguiente, ["2026-12-21T12:00:00Z"]), false);
   assert.equal(inicioDeTurno("2026-12-20T10:00:00Z", preops), null);
+});
+
+test("una ambulancia fuera de circulación solo sigue en Farmacia si le quedan insumos", () => {
+  const u = [{ id: 1, vehicle_id: "v1" }, { id: 2, vehicle_id: "v2" }, { id: 3, vehicle_id: "v3" }, { id: 4, vehicle_id: null }];
+  const r = filtrarRetiradas(u, new Set(["v2", "v3"]), new Set([3]));
+  assert.deepEqual(r.map((x) => [x.id, x.retirada]), [[1, false], [3, true], [4, false]]);
 });

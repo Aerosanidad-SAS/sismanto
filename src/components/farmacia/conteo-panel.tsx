@@ -44,6 +44,7 @@ export function ConteoPanel({ ubicaciones }: { ubicaciones: UbicacionConteo[] })
             {ubicaciones.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.nombre}
+                {u.retirada ? " (fuera de circulación)" : ""}
                 {u.contadaHoyAt ? ` (contada a las ${hora(u.contadaHoyAt)})` : ""}
               </option>
             ))}
@@ -141,6 +142,7 @@ function ConteoForm({ ubicacion }: { ubicacion: UbicacionConteo }) {
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2">
           {ubicacion.nombre}
+          {ubicacion.retirada && <StatusBadge tone="warning">Fuera de circulación: traslada los insumos y registra cero</StatusBadge>}
           {ubicacion.contadaHoyAt && <StatusBadge tone="success">Ya se contó hoy a las {hora(ubicacion.contadaHoyAt)}</StatusBadge>}
         </CardTitle>
         <CardDescription>
