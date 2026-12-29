@@ -17,7 +17,7 @@ const lineaSchema = z.object({
     .trim()
     .refine((p) => PROCEDIMIENTOS_EXTERNOS.includes(p), "Selecciona un procedimiento de la lista"),
   cantidad: z.coerce
-    .number({ invalid_type_error: `La cantidad va de ${CANTIDAD_MIN} a ${CANTIDAD_MAX}` })
+    .number({ error: `La cantidad va de ${CANTIDAD_MIN} a ${CANTIDAD_MAX}` })
     .int(`La cantidad va de ${CANTIDAD_MIN} a ${CANTIDAD_MAX}`)
     .min(CANTIDAD_MIN, `La cantidad va de ${CANTIDAD_MIN} a ${CANTIDAD_MAX}`)
     .max(CANTIDAD_MAX, `La cantidad va de ${CANTIDAD_MIN} a ${CANTIDAD_MAX}`),
@@ -30,7 +30,7 @@ const lineaSchema = z.object({
  */
 export const captacionProcedimientosSchema = z
   .object({
-    lote: z.string().uuid("Lote inválido").optional(),
+    lote: z.string().guid("Lote inválido").optional(),
     // "yyyy-MM-ddTHH:mm" en hora de Colombia (el servidor lo convierte con aTimestamptzColombia)
     fecha_atencion: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Fecha y hora inválidas"),
     aeropuerto_atencion: z.string().trim().min(1, "Selecciona el aeropuerto").max(150, "Máximo 150 caracteres"),
@@ -53,7 +53,7 @@ export const captacionProcedimientosSchema = z
     d.lineas.forEach((l, i) => {
       if (vistos.has(l.procedimiento)) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: "custom",
           path: ["lineas", i, "procedimiento"],
           message: "Procedimiento repetido: suma las cantidades en una sola línea",
         });
@@ -63,7 +63,7 @@ export const captacionProcedimientosSchema = z
   });
 
 /** Errores de cantidad por posición de línea, para mostrarlos junto a su campo. */
-export function erroresDeCantidad(issues: readonly { path: (string | number)[]; message: string }[]): Record<number, string> {
+export function erroresDeCantidad(issues: readonly { path: readonly PropertyKey[]; message: string }[]): Record<number, string> {
   const errores: Record<number, string> = {};
   for (const { path, message } of issues) {
     if (path[0] === "lineas" && typeof path[1] === "number" && path[2] === "cantidad") errores[path[1]] ??= message;

@@ -17,7 +17,7 @@ import { requireRole } from "./auth";
  */
 export async function guardarDatosPersonales(userId: string, datos: DatosPersonalesUsuario): Promise<{ success: true } | { error: string }> {
   await requireRole(["ADMIN"]);
-  const id = z.string().uuid("ID de usuario inválido").safeParse(userId);
+  const id = z.string().guid("ID de usuario inválido").safeParse(userId);
   if (!id.success) return { error: id.error.issues[0]?.message ?? "ID de usuario inválido" };
   const parsed = datosPersonalesSchema.safeParse(datos);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };

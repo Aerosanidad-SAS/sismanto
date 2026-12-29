@@ -10,6 +10,7 @@ import {
   maintenanceSchema,
   supplierSchema,
   type MaintenanceFormData,
+  type MaintenanceFormInput,
   type SupplierFormData,
 } from "@/lib/validations";
 import { Button } from "@/components/ui/button";
@@ -47,12 +48,14 @@ interface MaintenanceFormProps {
   vehicles: Pick<Vehicle, "id" | "placa">[];
   categories: Record<string, MaintenanceCategory[]>;
   proveedores?: Supplier[];
+  puedeCrearProveedor?: boolean;
 }
 
 export function MaintenanceForm({
   vehicles,
   categories,
   proveedores: initialProveedores = [],
+  puedeCrearProveedor = false,
 }: MaintenanceFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -86,7 +89,7 @@ export function MaintenanceForm({
     setValue,
     watch,
     formState: { errors },
-  } = useForm<MaintenanceFormData>({
+  } = useForm<MaintenanceFormInput, unknown, MaintenanceFormData>({
     resolver: zodResolver(maintenanceSchema),
     defaultValues: {
       fecha: new Date(),
@@ -100,6 +103,12 @@ export function MaintenanceForm({
   const tipo = watch("tipo");
   const supplierId = watch("supplierId");
 
+  const cerrarNuevoProveedor = () => {
+    setShowNuevoProveedor(false);
+    setNuevoProveedorError(null);
+    resetProv();
+  };
+
   const onCrearProveedor = async (data: SupplierFormData) => {
     setCreandoProveedor(true);
     setNuevoProveedorError(null);
@@ -112,9 +121,10 @@ export function MaintenanceForm({
         setProveedores((prev) => [...prev, nuevo].sort((a, b) => a.nombre.localeCompare(b.nombre)));
         setValue("supplierId", nuevo.id);
         setValue("proveedor", nuevo.nombre);
-        setShowNuevoProveedor(false);
-        resetProv();
+        cerrarNuevoProveedor();
       }
+    } catch {
+      setNuevoProveedorError("No se pudo crear el proveedor. Intente nuevamente.");
     } finally {
       setCreandoProveedor(false);
     }
@@ -327,13 +337,15 @@ export function MaintenanceForm({
                   ))}
                 </SelectContent>
               </Select>
-              <button
-                type="button"
-                onClick={() => setShowNuevoProveedor(true)}
-                className="text-xs text-blue-600 hover:underline flex items-center gap-1"
-              >
-                <Plus className="h-3 w-3" /> Crear nuevo proveedor
-              </button>
+              {puedeCrearProveedor && (
+                <button
+                  type="button"
+                  onClick={() => setShowNuevoProveedor(true)}
+                  className="text-xs text-blue-600 hover:underline flex items-center gap-1"
+                >
+                  <Plus className="h-3 w-3" /> Crear nuevo proveedor
+                </button>
+              )}
             </div>
           ) : (
             <div className="mt-1 space-y-2">
@@ -343,13 +355,15 @@ export function MaintenanceForm({
                 className="mt-1"
                 placeholder="Nombre del proveedor"
               />
-              <button
-                type="button"
-                onClick={() => setShowNuevoProveedor(true)}
-                className="text-xs text-blue-600 hover:underline flex items-center gap-1"
-              >
-                <Plus className="h-3 w-3" /> Crear y agregar proveedor
-              </button>
+              {puedeCrearProveedor && (
+                <button
+                  type="button"
+                  onClick={() => setShowNuevoProveedor(true)}
+                  className="text-xs text-blue-600 hover:underline flex items-center gap-1"
+                >
+                  <Plus className="h-3 w-3" /> Crear y agregar proveedor
+                </button>
+              )}
             </div>
           )}
           {errors.proveedor && (
@@ -359,12 +373,19 @@ export function MaintenanceForm({
           )}
 
           {/* Dialog crear proveedor */}
-          <Dialog open={showNuevoProveedor} onOpenChange={setShowNuevoProveedor}>
+          <Dialog open={showNuevoProveedor} onOpenChange={(abierto) => !abierto && cerrarNuevoProveedor()}>
             <DialogContent className="max-w-md">
               <DialogHeader>
                 <DialogTitle>Nuevo Proveedor</DialogTitle>
               </DialogHeader>
-              <form onSubmit={handleSubmitProv(onCrearProveedor)} className="space-y-4">
+              <form
+                onSubmit={(e) => {
+                  // El diálogo está dentro del formulario de mantenimiento: sin esto, crear el proveedor también lo enviaría.
+                  e.stopPropagation();
+                  void handleSubmitProv(onCrearProveedor)(e);
+                }}
+                className="space-y-4"
+              >
                 {nuevoProveedorError && (
                   <p className="text-sm text-red-600">{nuevoProveedorError}</p>
                 )}
@@ -385,11 +406,31 @@ export function MaintenanceForm({
                   <Input id="np-nit" {...registerProv("nit")} className="mt-1" placeholder="900.000.000-0" />
                 </div>
                 <div>
-                  <Label htmlFor="np-contacto">Contacto</Label>
-                  <Input id="np-contacto" {...registerProv("contacto")} className="mt-1" placeholder="Teléfono o email" />
+                  <Label htmlFor="np-telefono">Teléfono *</Label>
+                  <Input id="np-telefono" {...registerProv("telefono")} className="mt-1" placeholder="3001234567" />
+                  {errorsProv.telefono && <p className="text-xs text-red-600 mt-1">{errorsProv.telefono.message}</p>}
+                </div>
+                <div>
+                  <Label htmlFor="np-ciudad">Ciudad *</Label>
+                  <Input id="np-ciudad" {...registerProv("ciudad")} className="mt-1" placeholder="Bogotá" />
+                  {errorsProv.ciudad && <p className="text-xs text-red-600 mt-1">{errorsProv.ciudad.message}</p>}
+                </div>
+                <div>
+                  <Label htmlFor="np-servicio">Servicio *</Label>
+                  <Input id="np-servicio" {...registerProv("servicio")} className="mt-1" placeholder="Mecánica, Llantas, Carrocería…" />
+                  {errorsProv.servicio && <p className="text-xs text-red-600 mt-1">{errorsProv.servicio.message}</p>}
+                </div>
+                <div>
+                  <Label htmlFor="np-direccion">Dirección *</Label>
+                  <Input id="np-direccion" {...registerProv("direccion")} className="mt-1" placeholder="Calle 80 # 12-34" />
+                  {errorsProv.direccion && <p className="text-xs text-red-600 mt-1">{errorsProv.direccion.message}</p>}
+                </div>
+                <div>
+                  <Label htmlFor="np-contacto">Contacto adicional</Label>
+                  <Input id="np-contacto" {...registerProv("contacto")} className="mt-1" placeholder="Email u otro teléfono" />
                 </div>
                 <div className="flex justify-end gap-2">
-                  <Button type="button" variant="outline" onClick={() => { setShowNuevoProveedor(false); resetProv(); }}>
+                  <Button type="button" variant="outline" onClick={cerrarNuevoProveedor}>
                     Cancelar
                   </Button>
                   <Button type="submit" disabled={creandoProveedor}>

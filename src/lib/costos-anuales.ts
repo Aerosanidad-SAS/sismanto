@@ -41,7 +41,7 @@ export const costoAnualSchema = z
     tipo: z.enum(TIPOS_COSTO_ANUAL),
     vigenciaDesde: dia,
     vigenciaHasta: dia,
-    valor: z.number({ invalid_type_error: "El valor debe ser un número" }).min(0, "El valor no puede ser negativo").max(1e10, "Valor demasiado alto"),
+    valor: z.number({ error: "El valor debe ser un número" }).min(0, "El valor no puede ser negativo").max(1e10, "Valor demasiado alto"),
     fechaPago: dia.optional().or(z.literal("").transform(() => undefined)),
     proveedor: textoOpcional(150),
     numeroDocumento: textoOpcional(80),

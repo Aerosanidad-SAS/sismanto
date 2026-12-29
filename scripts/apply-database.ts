@@ -181,6 +181,7 @@ const MIGRATIONS: { name: string; file: string }[] = [
   { name: "155_mantenimientos_pendientes_factura.sql", file: "scripts/migrations/155_mantenimientos_pendientes_factura.sql" },
   { name: "156_tipo_de_plan_por_vehiculo.sql", file: "scripts/migrations/156_tipo_de_plan_por_vehiculo.sql" },
   { name: "157_bitacora_conductores.sql", file: "scripts/migrations/157_bitacora_conductores.sql" },
+  { name: "158_regulacion_entregas_turno.sql", file: "scripts/migrations/158_regulacion_entregas_turno.sql" },
   { name: "160_medico_auxiliar_servicios.sql", file: "scripts/migrations/160_medico_auxiliar_servicios.sql" },
   { name: "161_servicios_asignacion_y_marcas_gps.sql", file: "scripts/migrations/161_servicios_asignacion_y_marcas_gps.sql" },
   { name: "162_vehicle_gps_estado.sql", file: "scripts/migrations/162_vehicle_gps_estado.sql" },
@@ -188,6 +189,9 @@ const MIGRATIONS: { name: string; file: string }[] = [
   { name: "164_servicios_registro_tardio.sql", file: "scripts/migrations/164_servicios_registro_tardio.sql" },
   { name: "165_avisos_tripulacion.sql", file: "scripts/migrations/165_avisos_tripulacion.sql" },
   { name: "166_farmacia_inventario.sql", file: "scripts/migrations/166_farmacia_inventario.sql" },
+  { name: "167_goujana_paciente.sql", file: "scripts/migrations/167_goujana_paciente.sql" },
+  { name: "168_audit_log_consultar.sql", file: "scripts/migrations/168_audit_log_consultar.sql" },
+  { name: "169_user_expedicion_cedula.sql", file: "scripts/migrations/169_user_expedicion_cedula.sql" },
 ];
 
 // ─── Env loading ──────────────────────────────────────────────────────────────

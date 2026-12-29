@@ -46,6 +46,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { ELECTRIC_VEHICLE_PLACAS } from "@/lib/electric-reference";
 import { isReferenceSparkCombustionPlaca } from "@/lib/fleet-reference-plates";
+import { formatNumber } from "@/lib/utils";
 
 /** Radix Select no permite SelectItem value=""; usar centinela para “Todos”. */
 const SELECT_ALL = "__all__";
@@ -184,7 +185,7 @@ export function ConsumoCliente({
             <MapPin className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{totalKm.toLocaleString()} km</div>
+            <div className="text-2xl font-bold">{formatNumber(totalKm)} km</div>
             <p className="text-xs text-muted-foreground">{metricas.length} vehículos</p>
           </CardContent>
         </Card>
@@ -356,7 +357,7 @@ export function ConsumoCliente({
                     </TableCell>
                     <TableCell className="text-muted-foreground">{m.marca || "—"}</TableCell>
                     <TableCell className="text-right">
-                      {m.kmRecorridos > 0 ? m.kmRecorridos.toLocaleString() : "—"}
+                      {m.kmRecorridos > 0 ? formatNumber(m.kmRecorridos) : "—"}
                     </TableCell>
                     <TableCell className="text-right">
                       {m.consumoPromedioKmGal !== null
@@ -413,8 +414,8 @@ export function ConsumoCliente({
                     height={62}
                     interval={0}
                   />
-                  <YAxis tickFormatter={(v) => v.toLocaleString()} tick={{ fontSize: 12 }} />
-                  <Tooltip formatter={(v: number) => [`${v.toLocaleString()} km`, ""]} />
+                  <YAxis tickFormatter={(v) => formatNumber(v)} tick={{ fontSize: 12 }} />
+                  <Tooltip formatter={(v: number) => [`${formatNumber(v)} km`, ""]} />
                   <Bar dataKey="km" fill="hsl(var(--chart-1))" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -453,7 +454,7 @@ export function ConsumoCliente({
                     <TableCell className="font-bold">{m.placa}</TableCell>
                     <TableCell className="text-muted-foreground">{m.marca || "Chevrolet Spark 2021"}</TableCell>
                     <TableCell className="text-right">
-                      {m.kmRecorridos > 0 ? m.kmRecorridos.toLocaleString() : "—"}
+                      {m.kmRecorridos > 0 ? formatNumber(m.kmRecorridos) : "—"}
                     </TableCell>
                     <TableCell className="text-right">
                       {m.consumoPromedioKmGal !== null ? m.consumoPromedioKmGal.toFixed(2) : "Sin datos"}

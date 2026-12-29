@@ -8,8 +8,8 @@ export const ROLES = {
   REGULACION_BOG: { ruta: "/servicios", centro: "CRA_BOGOTA" },
   OVEM_MDE: { ruta: "/ovem", centro: "CRA_MEDELLIN" },
   OVEM_BOG: { ruta: "/ovem", centro: "CRA_BOGOTA" },
-  MEDICO: { ruta: "/pacientes" },
-  AUXILIAR: { ruta: "/pacientes" },
+  MEDICO: { ruta: "/servicios" },
+  AUXILIAR: { ruta: "/servicios" },
   MANTENIMIENTO: { ruta: "/vehiculos" },
 } as const;
 

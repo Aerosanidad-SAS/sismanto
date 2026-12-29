@@ -102,3 +102,25 @@ export function resolverCiudad(ciudad: string | null | undefined): { departament
   }
   return null;
 }
+
+/** Nombre oficial del departamento escrito de cualquier forma («ANTIOQUIA», «antioquia»); null si no existe. */
+export function resolverDepartamento(departamento: string | null | undefined): string | null {
+  if (!departamento?.trim()) return null;
+  const objetivo = sinAcentos(departamento);
+  if (objetivo === "bogota" || objetivo.startsWith("bogota ")) return "Bogotá D.C.";
+  return DEPARTAMENTOS_COLOMBIA.find((d) => sinAcentos(d) === objetivo) ?? null;
+}
+
+/** Para un esquema zod: vacío pasa; si no, nombre oficial del municipio o error. */
+export const ciudadDelCatalogo = (v: string) => (v === "" ? "" : resolverCiudad(v)?.ciudad ?? null);
+
+/**
+ * Departamento de una ciudad solo si su nombre es único en el catálogo; si hay homónimos (Armenia, Rionegro…) devuelve
+ * «» para que la persona lo elija. Sirve para mostrar un valor inicial sin adivinar.
+ */
+export function departamentoUnicoDeCiudad(ciudad: string | null | undefined): string {
+  const r = resolverCiudad(ciudad);
+  if (!r) return "";
+  const coincidencias = Object.values(MUNICIPIOS_POR_DEPARTAMENTO).filter((lista) => lista.includes(r.ciudad)).length;
+  return coincidencias === 1 ? r.departamento : "";
+}

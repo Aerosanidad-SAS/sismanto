@@ -3,9 +3,9 @@
 # un botón con revisor obligatorio, con el mismo mecanismo que deploy.yml (CLI de Vercel, sin .git).
 #
 # Requisitos: el entorno `Production` de GitHub con «Required reviewers»; los secretos VERCEL_TOKEN,
-# VERCEL_ORG_ID y VERCEL_PROJECT_ID (ya existen a nivel de repo). Opcional, y muy recomendable cuando exista
-# una base de producción propia: secreto DATABASE_URL_PROD + variable PRODUCTION_SUPABASE_REF. Con ellos el
-# despliegue se niega a continuar si quedan migraciones pendientes (código nuevo sobre esquema viejo).
+# VERCEL_ORG_ID y VERCEL_PROJECT_ID (ya existen a nivel de repo); y el secreto DATABASE_URL_PROD con la variable
+# PRODUCTION_SUPABASE_REF. Sin ellos, o si quedan migraciones pendientes, el despliegue se detiene (código nuevo
+# sobre esquema viejo). La base SISMANTO_Staging no sirve como base de producción: la comprobación la rechaza.
 #
 # Las variables de entorno de Production (URL/keys de Supabase, etc.) las trae `vercel pull` del proyecto:
 # no viven en este repo. Qué base usa Production lo decide Vercel, no este archivo.
@@ -61,15 +61,14 @@ jobs:
 
       - run: npm ci
 
-      # Con base de producción propia: no desplegar código que necesita migraciones sin aplicar.
+      # No desplegar código que necesita migraciones sin aplicar.
       - name: Comprobar que la base está al día
         run: |
-          if [ -n "$DATABASE_URL" ]; then
-            REQUIRE_ZERO=1 node scripts/prod-preflight.mjs
-          else
-            echo "::warning::No hay secreto DATABASE_URL_PROD: NO se comprobó el esquema de la base. Según ENTORNOS.md, Production apunta hoy a la misma base que staging (ya migrada). Si Production ya usa una base propia, agrega DATABASE_URL_PROD y PRODUCTION_SUPABASE_REF."
-            echo "- ⚠️ No se comprobó el esquema de la base (sin DATABASE_URL_PROD)." >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Falta el secreto DATABASE_URL_PROD: no se puede comprobar que la base tenga las migraciones de este código, así que no se despliega. Ver docs/PRODUCCION_PASO_A_PASO.md."
+            exit 1
           fi
+          REQUIRE_ZERO=1 node scripts/prod-preflight.mjs
 
       - run: npm install --global vercel@latest
 

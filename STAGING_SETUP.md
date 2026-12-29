@@ -1,5 +1,7 @@
 # Entorno de staging — integración SISRES
 
+> **Histórico.** Describe el montaje anterior con Vercel y Supabase en la nube. El flujo actual está en `ENTORNOS.md`.
+
 Guía para levantar el entorno compartido donde Daniel y León prueban en paralelo sin tocar los datos reales de flota. Ver `PLAN_INTEGRACION_SISRES.md` §2 para el contexto completo — esto es la versión ejecutable, paso a paso.
 
 ## 1. Supabase — proyecto `SISRES_V2_Staging`

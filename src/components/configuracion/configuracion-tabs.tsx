@@ -64,7 +64,7 @@ export function ConfiguracionTabs({
       </TabsList>
 
       <TabsContent value="vehiculos">
-        <VehiculosTab vehicles={vehicles} centros={centros} />
+        <VehiculosTab vehicles={vehicles} centros={centros} esAdmin={esAdmin} />
       </TabsContent>
 
       <TabsContent value="centros">

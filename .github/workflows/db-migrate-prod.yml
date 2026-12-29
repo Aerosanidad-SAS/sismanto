@@ -1,5 +1,5 @@
 # Migra la base de PRODUCCIÓN. Es MANUAL (workflow_dispatch) y solo desde `main`: nada la dispara sola.
-# Producción no se migra en cada push como staging (db-migrate.yml): cada corrida es una decisión.
+# Producción no se migra al fusionar, como hace el servidor con dev y staging: cada corrida es una decisión.
 #
 # Requisitos (los pone Daniel; ver docs/PRODUCCION_PASO_A_PASO.md):
 #   Entorno `Production` de GitHub (Settings → Environments), con «Required reviewers»:
