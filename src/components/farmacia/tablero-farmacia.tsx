@@ -22,18 +22,27 @@ export function TableroFarmacia({ filas }: { filas: FilaTablero[] }) {
   }
   const sinContar = filas.filter((f) => !f.contadoHoy).length;
   const alCierre = filas.filter((f) => f.alCierreHoy).length;
+  const sinCierreInventario = filas.filter((f) => f.cierreSinInventario).length;
   const conFaltantes = filas.filter((f) => f.faltantes > 0).length;
   const conDifControl = filas.filter((f) => f.diferenciasControl > 0).length;
 
-  // Lo que pide acción primero: diferencias en control, faltantes, sin contar.
+  // Lo que pide acción primero: turno no cerrado, diferencias en control, faltantes, sin contar.
   const orden = [...filas].sort(
-    (a, b) => b.diferenciasControl - a.diferenciasControl || b.faltantes - a.faltantes || Number(a.contadoHoy) - Number(b.contadoHoy) || a.nombre.localeCompare(b.nombre),
+    (a, b) =>
+      Number(!!b.cierreSinInventario) - Number(!!a.cierreSinInventario) ||
+      b.diferenciasControl - a.diferenciasControl || b.faltantes - a.faltantes || Number(a.contadoHoy) - Number(b.contadoHoy) || a.nombre.localeCompare(b.nombre),
   );
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <StatTile label="Sin contar hoy" value={sinContar} tone={sinContar ? "warning" : undefined} />
+        <StatTile
+          label="Turno no cerrado"
+          value={sinCierreInventario}
+          hint="El OVEM cerró y falta el inventario"
+          tone={sinCierreInventario ? "danger" : undefined}
+        />
         <StatTile label="Contadas al cierre" value={alCierre} hint="Se omitió al recibir el turno" tone={alCierre ? "warning" : undefined} />
         <StatTile label="Con faltantes" value={conFaltantes} tone={conFaltantes ? "warning" : undefined} />
         <StatTile label="Diferencias en control" value={conDifControl} tone={conDifControl ? "danger" : undefined} />
@@ -62,6 +71,13 @@ export function TableroFarmacia({ filas }: { filas: FilaTablero[] }) {
                   <StatusBadge tone="warning">Al cierre{f.quienContoHoy ? ` · ${f.quienContoHoy}` : ""}</StatusBadge>
                 ) : (
                   <StatusBadge tone="success">{f.quienContoHoy ?? "Contada"}</StatusBadge>
+                )}
+                {f.cierreSinInventario && (
+                  <div className="mt-1 text-xs text-muted-foreground">
+                    <StatusBadge tone="danger">Turno no cerrado</StatusBadge>{" "}
+                    {f.cierreSinInventario.ovem ?? "El OVEM"} cerró el {fechaHora(f.cierreSinInventario.cerradoAt)} sin inventario.
+                    {f.cierreSinInventario.debiaContar.length > 0 && ` Debía contar: ${f.cierreSinInventario.debiaContar.join(", ")}.`}
+                  </div>
                 )}
               </TableCell>
               <TableCell className="text-sm text-muted-foreground">{f.ultimoConteoAt ? fechaHora(f.ultimoConteoAt) : "Nunca"}</TableCell>

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { auditar } from "@/lib/auditoria";
 import { crearAvisos } from "@/lib/avisos-push";
+import { inventarioDeCierres } from "@/lib/cierres-inventario";
 import { faltantesDeConteo, textoAvisoFaltantes, type ItemContado } from "@/lib/farmacia";
 import { hoyBogota } from "@/lib/fechas";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -190,6 +191,11 @@ export interface FilaTablero {
   faltantes: number;
   diferencias: number;
   diferenciasControl: number;
+  /**
+   * El OVEM cerró el turno de esta ambulancia hoy y nadie cerró el inventario (PRD §6.8, «turno no cerrado»): quién
+   * cerró y quién debía contar (auxiliar o médico asignados hoy). null si no aplica.
+   */
+  cierreSinInventario: { ovem: string | null; cerradoAt: string; debiaContar: string[] } | null;
 }
 
 /** Tablero de farmacia: estado de cada ubicación con su último conteo. */
@@ -199,7 +205,7 @@ export async function getTableroFarmacia(): Promise<FilaTablero[]> {
   const hoy = hoyBogota();
 
   const [{ data: ubicaciones }, { data: conteos }] = await Promise.all([
-    supabase.from("farmacia_ubicaciones").select("id, tipo, nombre").eq("activo", true).order("tipo").order("nombre"),
+    supabase.from("farmacia_ubicaciones").select("id, tipo, nombre, vehicle_id").eq("activo", true).order("tipo").order("nombre"),
     // Últimos 14 días alcanzan para el último conteo de cada ubicación en operación diaria.
     supabase
       .from("farmacia_conteos")
@@ -224,6 +230,7 @@ export async function getTableroFarmacia(): Promise<FilaTablero[]> {
     ? await (createAdminClient() as any).from("user_profiles").select("user_id, nombre_completo").in("user_id", contadoresHoy)
     : { data: [] };
   const nombres = new Map(((perfiles ?? []) as Fila[]).map((p) => [p.user_id, p.nombre_completo as string]));
+  const sinInventario = await cierresSinInventario(((ubicaciones ?? []) as Fila[]).map((u) => u.vehicle_id).filter(Boolean), hoy);
   const porConteo = new Map<number, Fila[]>();
   for (const it of (items ?? []) as Fila[]) porConteo.set(it.conteo_id, [...(porConteo.get(it.conteo_id) ?? []), it]);
 
@@ -243,6 +250,44 @@ export async function getTableroFarmacia(): Promise<FilaTablero[]> {
       faltantes: filas.filter((f) => f.minimo !== null && f.cantidad < f.minimo && !props(f).includes("NO_CONTABLE")).length,
       diferencias: difs.length,
       diferenciasControl: difs.filter((f) => props(f).includes("CONTROL")).length,
+      cierreSinInventario: u.vehicle_id ? sinInventario.get(String(u.vehicle_id)) ?? null : null,
     };
   });
+}
+
+/**
+ * Cierres del OVEM de hoy sin cierre de inventario en el mismo turno, por vehículo: el reporte a la regente de quién
+ * cerró y quién debía contar. Con la clave de servicio: FARMACIA no lee cierres, asignaciones ni perfiles ajenos por RLS, y
+ * aquí solo salen nombres e instantes.
+ */
+async function cierresSinInventario(vehiculos: string[], hoy: string): Promise<Map<string, NonNullable<FilaTablero["cierreSinInventario"]>>> {
+  const out = new Map<string, NonNullable<FilaTablero["cierreSinInventario"]>>();
+  if (vehiculos.length === 0) return out;
+  const admin = createAdminClient() as any;
+  const { data: cierres } = await admin.from("ovem_cierres_turno").select("vehicle_id, user_id, cerrado_at").eq("fecha", hoy).in("vehicle_id", vehiculos);
+  const filas = (cierres ?? []) as Fila[];
+  if (filas.length === 0) return out;
+  const inventario = await inventarioDeCierres(filas);
+  const pendientes = filas.filter((c) => inventario(String(c.vehicle_id), String(c.cerrado_at)) === false);
+  if (pendientes.length === 0) return out;
+  const { data: asign } = await admin
+    .from("vehicle_assignments")
+    .select("vehicle_id, user_id")
+    .eq("activo", true)
+    .in("rol_en_turno", ["AUXILIAR_ENFERMERIA", "MEDICO"])
+    .in("vehicle_id", pendientes.map((c) => c.vehicle_id))
+    .lte("fecha_inicio", hoy)
+    .or(`fecha_fin.is.null,fecha_fin.gte.${hoy}`);
+  const ids = [...new Set([...pendientes.map((c) => String(c.user_id)), ...((asign ?? []) as Fila[]).map((a) => String(a.user_id))])];
+  const { data: perfiles } = await admin.from("user_profiles").select("user_id, nombre_completo, email").in("user_id", ids);
+  const nombre = new Map(((perfiles ?? []) as Fila[]).map((p) => [String(p.user_id), String(p.nombre_completo || p.email || "")]));
+  for (const c of pendientes) {
+    const v = String(c.vehicle_id);
+    out.set(v, {
+      ovem: nombre.get(String(c.user_id)) || null,
+      cerradoAt: String(c.cerrado_at),
+      debiaContar: ((asign ?? []) as Fila[]).filter((a) => String(a.vehicle_id) === v).map((a) => nombre.get(String(a.user_id)) || "").filter(Boolean),
+    });
+  }
+  return out;
 }

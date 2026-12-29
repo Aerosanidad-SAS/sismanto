@@ -274,9 +274,13 @@ export function ocupacionVehiculo(servicios: readonly ServicioDelVehiculo[], aho
 
 // ── Tablero ─────────────────────────────────────────────────────────────────
 
+export type EstadoCierreTurno = "CERRADO" | "NO_CERRADO";
+
 export interface FilaTablero {
   vehicleId: string;
   placa: string;
+  /** Cierre del turno en curso (ver `estadoCierreTurno`); null o ausente si el turno sigue abierto. */
+  cierreTurno?: EstadoCierreTurno | null;
   /** Nombres de quienes operan el vehículo hoy (vehicle_operacion_diaria). */
   conductores: string[];
   aptitud: Aptitud;

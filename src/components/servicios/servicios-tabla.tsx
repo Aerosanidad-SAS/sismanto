@@ -128,6 +128,8 @@ export interface ServicioRow {
   tipo_servicio: string;
   vehicle_id: string | null;
   movil_placa: string | null;
+  registro_tardio?: boolean;
+  motivo_registro_tardio?: string | null;
   imagen_boleta_salida: string | null;
   etapa: string;
   ciudad_origen: string | null;
@@ -1004,6 +1006,12 @@ export function ServiciosTabla({
                 Lo primero que hay que elegir: define qué campos siguen abajo.
               </p>
             </section>
+
+            {editando?.registro_tardio && (
+              <p className="rounded-md bg-warning-soft px-3 py-2 text-sm text-warning-foreground">
+                <span className="font-medium">Registro tardío.</span> Motivo: {editando.motivo_registro_tardio || "sin motivo"}
+              </p>
+            )}
 
             {!editando && (
               <section className="space-y-2">

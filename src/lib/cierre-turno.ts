@@ -140,3 +140,21 @@ export function cruzarCierres(programados: VehiculoProgramadoCierre[], cierres: 
 export function horaCierreBogota(iso: string): string {
   return new Intl.DateTimeFormat("es-CO", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Bogota" }).format(new Date(iso));
 }
+
+/**
+ * Estado del turno de un vehículo en el tablero de Regulación (PRD §6.8): el último cierre del OVEM de hoy, salvo que
+ * después haya otro preoperacional (empezó otro turno). Con el inventario sin cerrar (false) queda «no cerrado»; con el
+ * inventario cerrado o sin inventario de farmacia (null), «cerrado». Sin dato del inventario (undefined) no se afirma nada.
+ */
+export function estadoCierreTurno(
+  cierresAt: string[],
+  preoperacionalesAt: string[],
+  inventarioCerrado: (cerradoAt: string) => boolean | null | undefined,
+): "CERRADO" | "NO_CERRADO" | null {
+  const ultimo = [...cierresAt].sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1);
+  if (!ultimo) return null;
+  if (preoperacionalesAt.some((p) => Date.parse(p) > Date.parse(ultimo))) return null;
+  const inv = inventarioCerrado(ultimo);
+  if (inv === undefined) return null;
+  return inv === false ? "NO_CERRADO" : "CERRADO";
+}

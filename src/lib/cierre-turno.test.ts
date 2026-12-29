@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  estadoCierreTurno,
   bloqueoCierre,
   cruzarCierres,
   debeAbrirNovedad,
@@ -112,4 +113,18 @@ test("cruzarCierres separa los cerrados de los programados que faltan y ordena p
 test("la hora del cierre se muestra en Colombia sin depender de la zona del equipo", () => {
   assert.equal(horaCierreBogota("2026-10-03T01:30:00Z"), "20:30");
   assert.equal(horaCierreBogota("2026-10-02T13:05:00Z"), "08:05");
+});
+
+test("tablero: el turno queda cerrado solo con los dos cierres, y un preoperacional posterior abre otro turno", () => {
+  const cierre = "2026-12-28T22:04:00-05:00";
+  const preop = "2026-12-28T21:40:00-05:00";
+  assert.equal(estadoCierreTurno([], [preop], () => true), null);
+  assert.equal(estadoCierreTurno([cierre], [preop], () => false), "NO_CERRADO");
+  assert.equal(estadoCierreTurno([cierre], [preop], () => true), "CERRADO");
+  assert.equal(estadoCierreTurno([cierre], [preop], () => null), "CERRADO", "sin inventario de farmacia basta el OVEM");
+  assert.equal(estadoCierreTurno([cierre], [preop], () => undefined), null, "sin dato no se afirma nada");
+  assert.equal(estadoCierreTurno([cierre], [preop, "2026-12-28T22:30:00-05:00"], () => false), null, "turno nuevo");
+  const vistos: string[] = [];
+  estadoCierreTurno(["2026-12-28T10:00:00-05:00", cierre], [preop], (c) => (vistos.push(c), true));
+  assert.deepEqual(vistos, [cierre], "se evalúa el último cierre");
 });
