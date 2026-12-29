@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { vehicleSchema, type VehicleFormData, type VehicleFormInput } from "@/lib/validations";
+import { TipoVehiculoSelect } from "@/components/vehiculos/tipo-vehiculo-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -80,6 +81,7 @@ export function VehicleForm({ centros, vehicle, onSuccess, onCancel, puedeCorreg
           costo_poliza_anual: vehicle.costo_poliza_anual ?? undefined,
           centro_operativo_id: vehicle.centro_operativo_id || centros[0]?.id || 0,
           tipo_plan: vehicle.tipo_plan ?? "KM",
+          tipo_vehiculo: (vehicle.tipo_vehiculo as VehicleFormData["tipo_vehiculo"]) ?? null,
         }
       : {
           placa: "",
@@ -107,12 +109,14 @@ export function VehicleForm({ centros, vehicle, onSuccess, onCancel, puedeCorreg
           costo_poliza_anual: undefined,
           centro_operativo_id: centros[0]?.id || 0,
           tipo_plan: "KM",
+          tipo_vehiculo: null,
         },
   });
 
   const centroId = watch("centro_operativo_id");
   const tipoCombustible = watch("tipo_combustible");
   const tipoPlan = watch("tipo_plan");
+  const tipoVehiculo = watch("tipo_vehiculo");
   const tipoRefrigerante = watch("tipo_refrigerante");
   const aceiteUsado = watch("aceite_usado");
   const cambiaPlaca = isEditing && (watch("placa") ?? "").trim().toUpperCase() !== vehicle!.placa;
@@ -233,6 +237,10 @@ export function VehicleForm({ centros, vehicle, onSuccess, onCancel, puedeCorreg
               </p>
             )}
           </div>
+          <TipoVehiculoSelect
+            value={tipoVehiculo ?? ""}
+            onChange={(v) => setValue("tipo_vehiculo", (v || null) as VehicleFormData["tipo_vehiculo"])}
+          />
           <div>
             <Label htmlFor="tipo_plan">Plan de mantenimiento</Label>
             <Select value={tipoPlan} onValueChange={(v) => setValue("tipo_plan", v as VehicleFormData["tipo_plan"])}>

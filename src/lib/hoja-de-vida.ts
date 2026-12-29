@@ -12,6 +12,14 @@ import { esDia } from "@/lib/fechas";
 export const CENTROS = ["CRA_MEDELLIN", "CRA_BOGOTA", "AIRPLAN", "CTG", "ADO"] as const;
 export const ESTADOS = ["OPERATIVO", "FUERA_DE_SERVICIO"] as const;
 export const TIPOS_VEHICULO = ["AMBULANCIA_TAB", "AMBULANCIA_TAM", "VAN", "ADMIN", "DOMI"] as const;
+export type TipoVehiculo = (typeof TIPOS_VEHICULO)[number];
+export const ETIQUETA_TIPO_VEHICULO: Record<(typeof TIPOS_VEHICULO)[number], string> = {
+  AMBULANCIA_TAB: "Ambulancia básica (TAB)",
+  AMBULANCIA_TAM: "Ambulancia medicalizada (TAM)",
+  VAN: "Van",
+  ADMIN: "Administrativo",
+  DOMI: "Domiciliaria",
+};
 export const COMBUSTIBLES = ["DIESEL", "GASOLINA", "GAS", "ELECTRICO", "HIBRIDO"] as const;
 export const TIPOS_DOCUMENTO = ["SOAT", "POLIZA", "RTM", "IMPUESTO_VEHICULAR", "LEASING_CUOTA", "GPS_MENSUAL"] as const;
 

@@ -21,6 +21,8 @@ import {
 } from "@/components/ui/dialog";
 import { actualizarInformacionGeneralVehiculo } from "@/app/api/actions/vehiculos";
 import { DateField } from "@/components/forms/date-field";
+import { TipoVehiculoSelect } from "@/components/vehiculos/tipo-vehiculo-select";
+import type { TipoVehiculo } from "@/lib/hoja-de-vida";
 
 const SELECT_EMPTY = "__empty__";
 
@@ -38,14 +40,16 @@ interface VehicleGeneralEditorProps {
     costo_soat_anual?: number | null;
     costo_tecnomecanica_anual?: number | null;
     costo_poliza_anual?: number | null;
+    tipo_vehiculo?: string | null;
   };
   centros: { id: number; nombre: string }[];
   canEdit: boolean;
   /** Rol limitado a su centro (Regulación): no ve ni cambia el centro operativo ni los costos anuales. */
   soloOperacion?: boolean;
+  puedeCambiarTipo?: boolean;
 }
 
-export function VehicleGeneralEditor({ vehicle, centros, canEdit, soloOperacion = false }: VehicleGeneralEditorProps) {
+export function VehicleGeneralEditor({ vehicle, centros, canEdit, soloOperacion = false, puedeCambiarTipo = false }: VehicleGeneralEditorProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,6 +58,7 @@ export function VehicleGeneralEditor({ vehicle, centros, canEdit, soloOperacion 
     marca: vehicle.marca || "",
     modelo: vehicle.modelo || "",
     linea: vehicle.linea || "",
+    tipo_vehiculo: vehicle.tipo_vehiculo || "",
     tipo_combustible: vehicle.tipo_combustible || "",
     centro_operativo_id: vehicle.centro_operativo_id ? String(vehicle.centro_operativo_id) : "",
     vencimiento_soat: vehicle.vencimiento_soat || "",
@@ -81,6 +86,7 @@ export function VehicleGeneralEditor({ vehicle, centros, canEdit, soloOperacion 
         marca: form.marca,
         modelo: form.modelo,
         linea: form.linea,
+        ...(puedeCambiarTipo ? { tipo_vehiculo: (form.tipo_vehiculo || null) as TipoVehiculo | null } : {}),
         tipo_combustible: form.tipo_combustible,
         centro_operativo_id: centroId,
         vencimiento_soat: form.vencimiento_soat || null,
@@ -139,6 +145,10 @@ export function VehicleGeneralEditor({ vehicle, centros, canEdit, soloOperacion 
                 onChange={(e) => setField("tipo_combustible", e.target.value)}
               />
             </div>
+
+            {puedeCambiarTipo && (
+              <TipoVehiculoSelect value={form.tipo_vehiculo} onChange={(v) => setField("tipo_vehiculo", v)} />
+            )}
 
             {!soloOperacion && (
             <div className="md:col-span-2">

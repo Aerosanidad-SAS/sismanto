@@ -18,6 +18,7 @@ import { VehicleMaintenanceAlertsPanel } from "@/components/vehiculos/vehicle-ma
 import { getAlertsForVehicle, getPlanItems } from "@/app/api/actions/plan-mantenimiento";
 import { VehicleSpecsEditor } from "@/components/vehiculos/vehicle-specs-editor";
 import { VehicleGeneralEditor } from "@/components/vehiculos/vehicle-general-editor";
+import { ETIQUETA_TIPO_VEHICULO, type TipoVehiculo } from "@/lib/hoja-de-vida";
 import { VehicleCostosAnuales } from "@/components/vehiculos/vehicle-costos-anuales";
 import { listarCostosAnuales } from "@/app/api/actions/costos-anuales";
 import { getProveedoresPorCategoria } from "@/app/api/actions/proveedores";
@@ -202,6 +203,7 @@ export default async function VehicleDetailPage(
                 centros={centrosOperativos}
                 soloOperacion={Boolean(centroPropio)}
                 canEdit={permisos.includes("vehiculos.editar.datos_ficha")}
+                puedeCambiarTipo={permisos.includes("vehiculos.crear.vehiculo")}
               />
               {canRegistrarKm ? <VehicleKilometrajeForm vehicleId={vehicle.id} placa={vehicle.placa} /> : null}
               {permisos.includes("vehiculos.ver.lecturas_km") ? <VehicleLecturasKm vehicleId={vehicle.id} placa={vehicle.placa} /> : null}
@@ -222,6 +224,10 @@ export default async function VehicleDetailPage(
             <div>
               <span className="font-medium">Centro Operativo:</span>{" "}
               {vehicle.centro_operativo}
+            </div>
+            <div>
+              <span className="font-medium">Tipo:</span>{" "}
+              {ETIQUETA_TIPO_VEHICULO[(vehicle as { tipo_vehiculo?: TipoVehiculo | null }).tipo_vehiculo as TipoVehiculo] ?? "Sin tipo"}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-medium">Estado:</span>{" "}
