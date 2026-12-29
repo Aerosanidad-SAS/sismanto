@@ -35,6 +35,7 @@ export async function getMisUbicaciones(): Promise<UbicacionConteo[]> {
   const hoy = hoyBogota();
 
   let query = supabase.from("farmacia_ubicaciones").select("id, tipo, nombre, lista").eq("activo", true).order("nombre");
+  // Por rol a propósito: repite farmacia_puede_contar() de la base, que decide por rol; si cambia allá, cambia acá.
   if (profile.role_codigo !== "ADMIN" && profile.role_codigo !== "FARMACIA") {
     const [{ data: asign }, { data: resp }] = await Promise.all([
       supabase

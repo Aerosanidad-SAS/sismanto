@@ -323,5 +323,143 @@
         ]
       }
     ]
+  },
+  {
+    "codigo": "comunicaciones.gestionar.campanas",
+    "modulo": "comunicaciones",
+    "accion": "gestionar",
+    "tipo": "accion",
+    "descripcion": "Crear, enviar y consultar campañas de mensajes",
+    "roles": [
+      "ADMIN",
+      "COORDINACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/campanas.ts",
+        "funcion": "getCampanas",
+        "roles": [
+          "ADMIN",
+          "COORDINACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "vehiculos.ver.campana_alertas",
+    "modulo": "vehiculos",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Ver la campana de documentos de vehículos por vencer",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "COORDINACION",
+      "MANTENIMIENTO",
+      "REGULACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/alertas-vehiculos.ts",
+        "funcion": "getAlertasDocumentosVehiculos",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "COORDINACION",
+          "MANTENIMIENTO",
+          "REGULACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "pacientes.ver.hc_goujana",
+    "modulo": "pacientes",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Abrir la historia clínica del paciente en Goujana",
+    "roles": [
+      "ADMIN",
+      "AUXILIAR_ENFERMERIA",
+      "COORDINACION",
+      "MEDICO"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/goujana.ts",
+        "funcion": "urlHcGoujana",
+        "roles": [
+          "ADMIN",
+          "AUXILIAR_ENFERMERIA",
+          "COORDINACION",
+          "MEDICO"
+        ]
+      },
+      {
+        "archivo": "src/components/servicios/servicios-tabla.tsx",
+        "funcion": "ServiciosTabla",
+        "roles": [
+          "ADMIN",
+          "AUXILIAR_ENFERMERIA",
+          "COORDINACION",
+          "MEDICO"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.ver.flota_del_dia",
+    "modulo": "servicios",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Ver la flota del día con su tripulación (tablero de Coordinación)",
+    "roles": [
+      "ADMIN",
+      "ANALISTA",
+      "COORDINACION"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/api/actions/coordinacion.ts",
+        "funcion": "getFlotaDelDia",
+        "roles": [
+          "ADMIN",
+          "ANALISTA",
+          "COORDINACION"
+        ]
+      }
+    ]
+  },
+  {
+    "codigo": "servicios.ver.ai_insights",
+    "modulo": "servicios",
+    "accion": "ver",
+    "tipo": "accion",
+    "descripcion": "Pedir análisis con IA de la operación (AI Insights)",
+    "roles": [
+      "ADMIN",
+      "COORDINACION",
+      "GERENCIAL"
+    ],
+    "usos": [
+      {
+        "archivo": "src/app/(dashboard)/ai-insights/page.tsx",
+        "funcion": "AiInsightsPage",
+        "roles": [
+          "ADMIN",
+          "COORDINACION",
+          "GERENCIAL"
+        ]
+      },
+      {
+        "archivo": "src/app/api/ai/insights/route.ts",
+        "funcion": "POST",
+        "roles": [
+          "ADMIN",
+          "COORDINACION",
+          "GERENCIAL"
+        ]
+      }
+    ]
   }
 ]

@@ -3,7 +3,6 @@ import { getLlaveMapsNavegador, listarCotizaciones } from "@/app/api/actions/cot
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CotizadorRutas } from "@/components/cotizaciones/cotizador-rutas";
 import { HistorialCotizaciones } from "@/components/cotizaciones/historial-cotizaciones";
-import { ROLES_COTIZACION } from "@/lib/cotizacion-ruta";
 
 export default async function CotizacionesPage() {
   await requirePermiso("servicios.pantalla.cotizaciones");

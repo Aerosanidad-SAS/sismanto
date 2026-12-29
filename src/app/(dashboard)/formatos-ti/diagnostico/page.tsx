@@ -3,7 +3,7 @@ import { requirePermiso } from "@/app/api/actions/auth";
 import { listarDiagnosticos } from "@/app/api/actions/formatos-ti-diagnostico";
 import { DiagnosticoTabla } from "@/components/formatos-ti/diagnostico-tabla";
 import { FormatosPaginacion } from "@/components/formatos-ti/formatos-paginacion";
-import { ROLES_FORMATOS_TI, paramPagina, paramTexto } from "@/lib/formatos-ti/comun";
+import { paramPagina, paramTexto } from "@/lib/formatos-ti/comun";
 
 export default async function DiagnosticoPage(
   props: {

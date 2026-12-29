@@ -3,7 +3,7 @@ import { requirePermiso } from "@/app/api/actions/auth";
 import { listarPrestamos } from "@/app/api/actions/formatos-ti-prestamo";
 import { FormatosPaginacion } from "@/components/formatos-ti/formatos-paginacion";
 import { PrestamoTabla } from "@/components/formatos-ti/prestamo-tabla";
-import { ROLES_FORMATOS_TI, paramPagina, paramTexto } from "@/lib/formatos-ti/comun";
+import { paramPagina, paramTexto } from "@/lib/formatos-ti/comun";
 
 export default async function PrestamoPage(
   props: {

@@ -2,7 +2,7 @@
 
 import { hoyBogota, limitesInstante } from "@/lib/fechas";
 import { createClient } from "@/lib/supabase/server";
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import { getFleetWithAssignments } from "@/app/api/actions/regulacion";
 import { centroVisible } from "@/lib/auth-utils";
 
@@ -33,7 +33,7 @@ const nombreDe = (d: { nombre_completo?: string | null; email?: string | null } 
  */
 export async function getFlotaDelDia(): Promise<VehiculoDelDia[]> {
   const profile = await getProfile();
-  if (profile?.role_codigo !== "COORDINACION" && profile?.role_codigo !== "ADMIN" && profile?.role_codigo !== "ANALISTA") return [];
+  if (!profile || !(await getMisPermisos()).includes("servicios.ver.flota_del_dia")) return [];
 
   const flota = await getFleetWithAssignments();
   const operativos = flota.filter((v) => v.estado_actual === "OPERATIVO" && v.assignments.length > 0);

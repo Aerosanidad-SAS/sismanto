@@ -193,6 +193,7 @@ export default async function ServiciosPage(
             movilesOcupados={movilesOcupados}
             clientes={clientes.map((c) => c.nombre)}
             viewerRole={profile?.role_codigo}
+            permisos={permisos}
             viewerNombreCompleto={profile?.nombre_completo ?? profile?.email ?? null}
             puedeEditar={puedeEditar}
             puedeCrear={permisos.includes("servicios.crear.medical_services_centro")}

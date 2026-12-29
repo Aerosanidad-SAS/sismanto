@@ -53,7 +53,6 @@ import { ciudadRegistroDeServicioNuevo, ERROR_CIUDAD_REGISTRO } from "@/lib/serv
 import { tripulacionPorCompletar, type RolTripulacion } from "@/lib/servicio-detalle";
 import { AsignarTripulacion } from "./asignar-tripulacion";
 import { BotonHcGoujana } from "./boton-hc-goujana";
-import { puedeAbrirHcGoujana } from "@/lib/goujana";
 import { useUmbralesEstancado } from "./use-umbrales-estancado";
 import { aTextoLocalColombia } from "@/lib/hora-colombia";
 import { CatalogCombobox } from "@/components/forms/catalog-combobox";
@@ -258,6 +257,8 @@ interface ServiciosTablaProps {
   ciudadRegistroDefault?: string;
   /** Rol de quien ve la tabla — determina si los campos de logística quedan bloqueados al editar. */
   viewerRole?: string | null;
+  /** Permisos de quien ve la tabla (`mis_permisos()`): deciden los botones, igual que en sus acciones del servidor. */
+  permisos?: readonly string[];
   /** Conteo y paginación: van a la izquierda de la barra, en la misma fila que «+ Registrar». */
   barra?: ReactNode;
   /** Acciones (p. ej. Exportar) que van junto a «+ Registrar». */
@@ -280,9 +281,6 @@ const nombrePersona = (p?: PersonaTripulacion | null) => p?.nombre_completo || p
 // campos de logística con readonly/campo-bloqueado, no oculta secciones).
 const CAMPOS_CLINICOS_MEDICO_AUX = new Set<keyof MedicalServiceFormData>(CAMPOS_CLINICOS_LISTA);
 
-// Quién puede finalizar o cancelar en bloque: lo mismo que exige la acción del servidor.
-const ROLES_CIERRE_EN_BLOQUE = ["ADMIN", "REGULACION", "ANALISTA"];
-
 export function ServiciosTabla({
   servicios,
   vehiculos,
@@ -298,6 +296,7 @@ export function ServiciosTabla({
   ciudadDefault,
   ciudadRegistroDefault,
   viewerRole,
+  permisos = [],
   viewerNombreCompleto,
   barra,
   acciones,
@@ -317,7 +316,8 @@ export function ServiciosTabla({
   const [guardando, setGuardando] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
   // Selección múltiple (finalizar o cancelar en bloque): ids elegidos en la página actual.
-  const puedeSeleccionar = puedeEditar && ROLES_CIERRE_EN_BLOQUE.includes(viewerRole ?? "");
+  // El mismo permiso que exige `cambiarEtapaVarios`.
+  const puedeSeleccionar = puedeEditar && permisos.includes("servicios.editar.servicios");
   const [seleccion, setSeleccion] = useState<Set<number>>(new Set());
   const alternarSeleccion = (id: number) =>
     setSeleccion((prev) => {
@@ -459,9 +459,8 @@ export function ServiciosTabla({
   // ADMIN/ANALISTA/REGULACION puede volver a tocarlo — la migración 055
   // ya lo hace cumplir por RLS con log de auditoría automático; esto solo
   // evita abrir un formulario que de todos modos va a rechazar el guardado.
-  const ROLES_EDITAN_FINALIZADO = ["ADMIN", "ANALISTA", "REGULACION"];
   const puedeEditarServicio = (s: ServicioRow) =>
-    puedeEditar && (s.etapa !== "FINALIZADO" || ROLES_EDITAN_FINALIZADO.includes(viewerRole ?? ""));
+    puedeEditar && (s.etapa !== "FINALIZADO" || permisos.includes("servicios.editar.medical_services"));
 
   const buscarCie = async (q: string) => {
     const resultados = await getCatalogoCie(q);
@@ -500,7 +499,7 @@ export function ServiciosTabla({
     ...tripulacionVehiculoActual,
     ...(perfil === "MEDICINA_DOMICILIARIA" && medicoIndependienteSeleccionado ? { medico: medicoIndependienteSeleccionado } : {}),
   });
-  const puedeAsignarTripulacion = ["ADMIN", "ANALISTA", "REGULACION"].includes(viewerRole ?? "") && !soloLecturaLogistica;
+  const puedeAsignarTripulacion = permisos.includes("servicios.editar.servicios") && !soloLecturaLogistica;
   const tripulacionDeHoyTexto = [
     nombrePersona(tripulacionVehiculoActual?.ovem) && `OVEM ${nombrePersona(tripulacionVehiculoActual?.ovem)}`,
     perfil === "TRASLADO" && nombrePersona(tripulacionVehiculoActual?.medico) && `Médico ${nombrePersona(tripulacionVehiculoActual?.medico)}`,
@@ -855,7 +854,7 @@ export function ServiciosTabla({
   // restringe a ADMIN a nivel de base de datos; el botón solo se muestra
   // acá para ese rol para no ofrecer una acción que el servidor va a
   // rechazar.
-  const puedeEliminar = viewerRole === "ADMIN";
+  const puedeEliminar = permisos.includes("servicios.eliminar");
   const handleEliminar = async (servicio: ServicioRow) => {
     setBusyId(servicio.id);
     const res = await eliminarServicioMedico(servicio.id);
@@ -932,7 +931,7 @@ export function ServiciosTabla({
 
   const cedulaDe = (s: ServicioRow) => s.patients?.cedula ?? (s.cedula_paciente as string | null) ?? "sin enlace";
   // La HC en Goujana es un permiso aparte de editar: Coordinación la abre sin ver las demás acciones.
-  const puedeHc = puedeAbrirHcGoujana(viewerRole);
+  const puedeHc = permisos.includes("pacientes.ver.hc_goujana");
   const conAcciones = puedeEditar || puedeHc;
   // Sin el texto de relleno de `cedulaDe`: «sin enlace» pasaría por un documento.
   const documentoDe = (s: ServicioRow) => s.patients?.cedula ?? (s.cedula_paciente as string | null);

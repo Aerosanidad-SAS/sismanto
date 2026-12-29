@@ -4,7 +4,7 @@ import { listarBajas } from "@/app/api/actions/formatos-ti-baja";
 import { BajaTabla } from "@/components/formatos-ti/baja-tabla";
 import { FormatosPaginacion } from "@/components/formatos-ti/formatos-paginacion";
 import { CAUSAS_BAJA } from "@/lib/formatos-ti/baja";
-import { ROLES_FORMATOS_TI, paramPagina, paramTexto } from "@/lib/formatos-ti/comun";
+import { paramPagina, paramTexto } from "@/lib/formatos-ti/comun";
 
 export default async function BajaPage(
   props: {

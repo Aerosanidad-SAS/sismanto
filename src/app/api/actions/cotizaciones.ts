@@ -7,13 +7,12 @@ import { renderToBuffer, type DocumentProps } from "@react-pdf/renderer";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import { auditar } from "@/lib/auditoria";
 import { valorIntegracion } from "@/lib/integraciones-servidor";
 import { enviarCorreo } from "@/lib/notifications/email";
 import { CotizacionRutaPdf, type CotizacionPdfDatos } from "@/lib/pdf/cotizacion-ruta";
 import {
-  ROLES_COTIZACION,
   cotizacionSchema,
   formatoCOP,
   totalCotizacion,
@@ -27,7 +26,7 @@ import {
 
 async function autorizado() {
   const profile = await getProfile();
-  return profile && (ROLES_COTIZACION as readonly string[]).includes(profile.role_codigo) ? profile : null;
+  return profile && (await getMisPermisos()).includes("servicios.ver.cotizaciones_ruta") ? profile : null;
 }
 
 /**

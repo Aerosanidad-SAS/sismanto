@@ -1,12 +1,12 @@
 import { redirect } from "next/navigation";
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import { InsightsPanel } from "@/components/ai/InsightsPanel";
 
 export const metadata = { title: "Análisis con IA" };
 
 export default async function AIInsightsPage() {
   const profile = await getProfile();
-  if (!profile || !["ADMIN", "GERENCIAL", "COORDINACION"].includes(profile.role_codigo)) {
+  if (!profile || !(await getMisPermisos()).includes("servicios.ver.ai_insights")) {
     redirect("/");
   }
 

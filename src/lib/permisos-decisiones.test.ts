@@ -45,3 +45,11 @@ test("soporte: gestionan los de es_gestor_tickets() (065); catálogos y borrar t
   assert.deepEqual(roles("soporte.configurar_catalogos"), ["ADMIN"]);
   assert.deepEqual(roles("soporte.eliminar"), ["ADMIN"]);
 });
+
+test("HC en Goujana: los cargos 1, 2, 5 y 6 de SISRES con act_hc_goujana", () => {
+  assert.deepEqual(roles("pacientes.ver.hc_goujana"), ["ADMIN", "AUXILIAR_ENFERMERIA", "COORDINACION", "MEDICO"]);
+});
+
+test("capacitaciones: la clave de respuestas solo la leen quienes ven las capacitaciones (ADMIN y COORDINACION)", () => {
+  assert.deepEqual(roles("capacitaciones.ver"), ["ADMIN", "COORDINACION"]);
+});

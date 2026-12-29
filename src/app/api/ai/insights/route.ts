@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@/lib/supabase/server";
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import { getInsightsData } from "@/app/api/actions/ai-data";
 import { checkBudget, logUsage } from "@/lib/ai-presupuesto";
 
@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
   // perfil activo. Antes se pedía la columna inexistente user_profiles.role_codigo y toda petición daba 403.
   const profile = await getProfile();
 
-  if (!profile || !["ADMIN", "GERENCIAL", "COORDINACION"].includes(profile.role_codigo)) {
+  if (!profile || !(await getMisPermisos()).includes("servicios.ver.ai_insights")) {
     return NextResponse.json({ error: "Sin permisos para IA Insights" }, { status: 403 });
   }
 

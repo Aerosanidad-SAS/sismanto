@@ -53,9 +53,6 @@ import {
   type FiltrosServicios,
 } from "@/lib/servicios-lista";
 
-// Mismo rol que ve la sección completa en SISRES (editarServicio.php,
-// "!$esMedicoAux") — Médico/Auxiliar no ven ni suben la Boleta de Salida.
-const ROLES_BOLETA_SALIDA: UserRole[] = ["ADMIN", "REGULACION", "ANALISTA"];
 const BOLETA_TAMANO_MAXIMO = 8 * 1024 * 1024; // 8MB — foto de un documento físico
 
 // SISRES no tiene una máquina de estados fija (Ronda 2, pregunta 3 en
@@ -316,8 +313,6 @@ export async function getDetalleServicioTripulacion(
 }
 
 // ── Lista de servicios con filtros de SISRES (mostrarServicios.php) ────────
-
-const ROLES_LISTA_SERVICIOS: UserRole[] = ["ADMIN", "REGULACION", "MEDICO", "AUXILIAR_ENFERMERIA", "ANALISTA", "VISTA", "COORDINACION"];
 
 // Tipado laxo a propósito: el cliente de Supabase colapsa a `never` en este
 // repo (ver CLAUDE.md), y el builder solo recibe filtros encadenados.
@@ -809,7 +804,6 @@ export async function cambiarEtapaServicio(id: number, etapaActual: string, etap
   return { success: true };
 }
 
-const ROLES_CIERRE_EN_BLOQUE: UserRole[] = ["ADMIN", "REGULACION", "ANALISTA"];
 const MAX_CIERRE_EN_BLOQUE = 100;
 
 /**

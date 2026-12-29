@@ -10,7 +10,7 @@ import { createElement } from "react";
 import type { BiomedicalEquipmentFormData, BiomedicalMaintenanceFormData } from "@/lib/validations";
 import { biomedicalEquipmentSchema, biomedicalMaintenanceSchema } from "@/lib/validations";
 import { HojaVidaBiomedicaPdf } from "@/lib/pdf/hoja-vida-biomedica";
-import { getProfile, requirePermiso } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile, requirePermiso } from "@/app/api/actions/auth";
 import { z } from "zod";
 import { auditar } from "@/lib/auditoria";
 import { tipoImagenPorContenido } from "@/lib/imagen-contenido";
@@ -182,7 +182,6 @@ export async function actualizarEquipoBiomedico(id: number, formData: Biomedical
   return { success: true };
 }
 
-const ROLES_FOTO_EQUIPO = ["ADMIN", "MANTENIMIENTO", "ANALISTA"] as const;
 const BUCKET_FOTOS_EQUIPO = "equipos-fotos";
 const MAX_MB_FOTO_EQUIPO = 8;
 const MAX_BYTES_FOTO_EQUIPO = MAX_MB_FOTO_EQUIPO * 1024 * 1024;
@@ -315,13 +314,10 @@ export async function crearMantenimientoBiomedico(
 
 // ── Listas de chequeo (migración 097) ────────────────────────
 
-const ROLES_LEER_CHECKLIST = ["ADMIN", "MANTENIMIENTO", "COORDINACION", "GERENCIAL", "ANALISTA", "VISTA"];
-const ROLES_EDITAR_CHECKLIST = ["ADMIN", "MANTENIMIENTO"];
-
 /** Todas las listas, por clave de equipo. Vacío si el rol no puede leerlas o la tabla aún no existe. */
 export async function getChecklistsBiomedicos(): Promise<CatalogoChecklists> {
   const profile = await getProfile();
-  if (!profile || !ROLES_LEER_CHECKLIST.includes(profile.role_codigo)) return {};
+  if (!profile || !(await getMisPermisos()).includes("biomedica.ver")) return {};
   const { data, error } = await createClient().from("biomedical_checklists").select("equipo, items").order("equipo");
   if (error) return {};
   const catalogo: CatalogoChecklists = {};
@@ -334,7 +330,7 @@ export async function getChecklistsBiomedicos(): Promise<CatalogoChecklists> {
 /** Crea o reemplaza la lista de un tipo de equipo (el nombre se normaliza a la clave). Solo ADMIN y MANTENIMIENTO. */
 export async function guardarChecklistBiomedico(equipo: string, items: string[]) {
   const profile = await getProfile();
-  if (!profile || !ROLES_EDITAR_CHECKLIST.includes(profile.role_codigo)) return { error: "Sin permisos para editar listas de chequeo" };
+  if (!profile || !(await getMisPermisos()).includes("biomedica.gestionar")) return { error: "Sin permisos para editar listas de chequeo" };
   const clave = normalizarEquipo(z.string().max(150).catch("").parse(equipo));
   if (!clave) return { error: "Escribe el tipo de equipo" };
   const lista = z.array(z.string().max(MAX_LARGO_ITEM, `Cada ítem puede tener hasta ${MAX_LARGO_ITEM} caracteres`)).max(MAX_ITEMS_CHECKLIST).safeParse(items);
@@ -357,7 +353,7 @@ export async function guardarChecklistBiomedico(equipo: string, items: string[])
 /** Elimina la lista de un tipo de equipo (sus equipos pasan a usar la GENERAL). La GENERAL no se elimina. */
 export async function eliminarChecklistBiomedico(equipo: string) {
   const profile = await getProfile();
-  if (!profile || !ROLES_EDITAR_CHECKLIST.includes(profile.role_codigo)) return { error: "Sin permisos para editar listas de chequeo" };
+  if (!profile || !(await getMisPermisos()).includes("biomedica.gestionar")) return { error: "Sin permisos para editar listas de chequeo" };
   const clave = normalizarEquipo(z.string().max(150).catch("").parse(equipo));
   if (!clave) return { error: "Lista inválida" };
   if (clave === CHECKLIST_GENERAL) return { error: "La lista GENERAL no se elimina: es la que usan los equipos sin lista propia" };

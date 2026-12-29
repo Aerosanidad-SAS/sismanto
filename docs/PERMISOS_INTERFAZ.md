@@ -34,7 +34,17 @@ integraciones, bitácora, campos obligatorios, avisos de inventario): mismos rol
 Clientes, prestadores, aerolíneas, captación y WhatsApp al paciente: mismos roles. La exportación a Excel pasa de una
 lista de roles (todo ADMIN) a un permiso por listado (`PERMISO_EXPORTAR`, cinco permisos nuevos `*.especial.exportar_*`,
 sembrados en ADMIN); los listados que aún no exportan quedan en `null`.
+Biomédica (documentos, plantillas, listas de chequeo), campañas, campana de alertas de vehículos, cotizaciones,
+capacitaciones, comunicaciones, Formatos TI, flota del día de Coordinación, AI Insights, HC en Goujana y los botones de
+la tabla de Servicios (cierre en bloque, editar finalizados, asignar tripulación, eliminar): mismos roles. Permisos
+nuevos donde no había equivalente: `comunicaciones.gestionar.campanas`, `vehiculos.ver.campana_alertas`,
+`servicios.ver.flota_del_dia`, `servicios.ver.ai_insights`, `pacientes.ver.hc_goujana`.
+
+**Inconsistencia previa, sin tocar:** el menú muestra AI Insights a ANALISTA (`menu.ai_insights`) pero la pantalla y su
+API no lo dejan entrar (`servicios.ver.ai_insights`: ADMIN, GERENCIAL, COORDINACION). Decide Daniel: dárselo o quitarle
+el ítem.
 
 Por rol a propósito: la vista «Mis servicios» de la tripulación, el enlace del aviso de fin de día (Coordinación va a
 Servicios, el resto a Regulación) y las reglas de etapas de `servicios-medicos.ts`, que dependen de quién es la
-persona en el servicio.
+persona en el servicio. También: el portal y la pantalla de capacitaciones del OVEM (quien las rinde), y las
+ubicaciones de farmacia que cuenta cada quien (repite `farmacia_puede_contar()` de la base, que decide por rol).
