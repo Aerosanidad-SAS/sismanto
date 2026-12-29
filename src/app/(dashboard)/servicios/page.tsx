@@ -15,13 +15,12 @@ import { getClientes } from "@/app/api/actions/clientes";
 import { getOpcionesServicio } from "@/app/api/actions/servicios-opciones";
 import { getEpsCatalog } from "@/app/api/actions/pacientes";
 import { getCamposObligatoriosModulo, getCamposRequeridosServicios } from "@/app/api/actions/campos-obligatorios";
-import { getProfile, requireRole } from "@/app/api/actions/auth";
-import { rolesDeRuta } from "@/lib/navegacion";
+import { getMisPermisos, getProfile, requirePermiso } from "@/app/api/actions/auth";
 import { getFleetWithAssignments, getUsuariosPorRol } from "@/app/api/actions/regulacion";
 import { ServiciosTabla } from "@/components/servicios/servicios-tabla";
 import { MisServicios } from "@/components/servicios/mis-servicios";
 import { ResumenOperativo } from "@/components/gerencial/resumen-operativo";
-import { centroVisible, puedeCrearServicio } from "@/lib/auth-utils";
+import { centroVisible } from "@/lib/auth-utils";
 import { ciudadDeCentro } from "@/lib/servicios-centro";
 import { ciudadRegistroDePerfil, filtrosAQuery, leerFiltros, UNIDADES_SIN_GESTIONAR } from "@/lib/servicios-lista";
 import { ServiciosFiltros } from "@/components/servicios/servicios-filtros";
@@ -33,11 +32,9 @@ import { VENTANA_ABIERTOS_DIAS } from "@/lib/servicios-abiertos";
 
 export const metadata = { title: "Servicios" };
 
-const ROLES_EDICION = ["ADMIN", "REGULACION", "MEDICO", "AUXILIAR_ENFERMERIA", "ANALISTA"];
+// Por rol a propósito: es la vista de la tripulación (médico y auxiliar ven lo que les asignaron), no un permiso.
 // El ADMIN ve la misma lista corta, pero de todos los servicios activos (ver `modoAdmin` en MisServicios).
 const ROLES_MIS_SERVICIOS = ["MEDICO", "AUXILIAR_ENFERMERIA", "ADMIN"];
-// El resumen es para quien supervisa la operación (Daniel, 2026-12-09); Regulación y Coordinación lo ven solo de su ciudad.
-const ROLES_RESUMEN_OPERATIVO = ["ADMIN", "ANALISTA", "GERENCIAL", "COORDINACION", "REGULACION"];
 
 async function getVehiculosActivos() {
   try {
@@ -64,13 +61,14 @@ export default async function ServiciosPage(
   const searchParams = await props.searchParams;
   const hoyIso = hoyBogota();
   const { filtros, pagina } = leerFiltros(searchParams);
-  const profile = await requireRole(rolesDeRuta("/servicios"));
+  const profile = await requirePermiso("menu.servicios");
   // Con centro asignado (Regulación, Coordinación…) la lista es de su ciudad y nada más: sin selector ni resumen de la otra.
   const centroDelPerfil = centroVisible(profile);
   const ciudadFija = centroDelPerfil ? ciudadDeCentro(centroDelPerfil.codigo) : null;
   const mostrarMisServicios = ROLES_MIS_SERVICIOS.includes(profile?.role_codigo ?? "");
-  const mostrarResumen = ROLES_RESUMEN_OPERATIVO.includes(profile?.role_codigo ?? "");
-  const puedeArmarTripulacion = ["ADMIN", "ANALISTA", "REGULACION"].includes(profile?.role_codigo ?? "");
+  const permisos = await getMisPermisos();
+  const mostrarResumen = permisos.includes("servicios.ver.resumen_operativo");
+  const puedeArmarTripulacion = permisos.includes("servicios.editar.servicios");
   const [
     { servicios, total, error: errorLista, fueraDeRango },
     opciones,
@@ -115,7 +113,7 @@ export default async function ServiciosPage(
       mostrarMisServicios ? getCamposRequeridosServicios() : Promise.resolve({} as Record<string, string[]>),
     ]);
   if (fueraDeRango) redirect(`/servicios${filtrosAQuery(filtros)}`);
-  const puedeEditar = ROLES_EDICION.includes(profile?.role_codigo ?? "");
+  const puedeEditar = permisos.includes("servicios.editar.desde_lista");
   const etapasVisibles = Object.fromEntries((servicios as { id: number; etapa: string }[]).map((s) => [s.id, s.etapa]));
 
   // Tripulación activa hoy por vehículo (armada en Regulación) — para
@@ -148,7 +146,7 @@ export default async function ServiciosPage(
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-baseline gap-3">
           <h1 className="text-xl">Servicios registrados</h1>
-          {profile?.role_codigo === "ADMIN" && (
+          {permisos.includes("configuracion.pantalla.admin_campos_obligatorios") && (
             <Link href="/servicios/configuracion" className="text-sm text-muted-foreground underline">
               Configurar opciones del formulario
             </Link>
@@ -195,9 +193,10 @@ export default async function ServiciosPage(
             movilesOcupados={movilesOcupados}
             clientes={clientes.map((c) => c.nombre)}
             viewerRole={profile?.role_codigo}
+            permisos={permisos}
             viewerNombreCompleto={profile?.nombre_completo ?? profile?.email ?? null}
             puedeEditar={puedeEditar}
-            puedeCrear={puedeCrearServicio(profile?.role_codigo)}
+            puedeCrear={permisos.includes("servicios.crear.medical_services_centro")}
             medicosDisponibles={medicosDisponibles}
             ovemsDisponibles={ovemsDisponibles}
             auxiliaresDisponibles={auxiliaresDisponibles}

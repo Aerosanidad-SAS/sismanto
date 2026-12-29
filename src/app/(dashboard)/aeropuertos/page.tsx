@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { requireRole } from "@/app/api/actions/auth";
+import { getMisPermisos, requirePermiso } from "@/app/api/actions/auth";
 import { listarAeropuertos } from "@/app/api/actions/aeropuertos";
 import { AeropuertosPaginacion } from "@/components/aeropuertos/aeropuertos-paginacion";
 import { codigoAeropuerto, leerBusquedaAeropuertos, tipoAeropuertoLegible } from "@/lib/aeropuertos";
@@ -21,7 +21,7 @@ export default async function AeropuertosPage(
   }
 ) {
   const searchParams = await props.searchParams;
-  const profile = await requireRole(["ADMIN", "MEDICO", "ANALISTA", "VISTA"]);
+  const profile = await requirePermiso("captacion.pantalla.aerolineas");
   const { q, pais, pagina } = leerBusquedaAeropuertos(searchParams);
   const { aeropuertos, total, error } = await listarAeropuertos(q, pais, pagina);
 
@@ -59,7 +59,7 @@ export default async function AeropuertosPage(
             </p>
           )}
 
-          {puedeExportar(profile.role_codigo, "aeropuertos") && (
+          {puedeExportar(await getMisPermisos(), "aeropuertos") && (
             // `bind` y no una función en línea: desde el servidor solo se pueden pasar acciones de servidor.
             <BotonExportarExcel exportar={exportarAeropuertos.bind(null, { q, pais })} />
           )}

@@ -1,4 +1,4 @@
-import { requireRole } from "@/app/api/actions/auth";
+import { getMisPermisos, requirePermiso } from "@/app/api/actions/auth";
 import { getCatalogosTickets } from "@/app/api/actions/tickets";
 import { getTicketsGestion } from "@/app/api/actions/tickets-gestion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,7 +11,7 @@ interface Props {
 export default async function GestionTicketsPage(props: Props) {
   const searchParams = await props.searchParams;
   // Solo gestores (misma lista que es_gestor_tickets() en la base).
-  const profile = await requireRole(["ADMIN", "ANALISTA", "COORDINACION", "TECNICO"]);
+  const profile = await requirePermiso("soporte.pantalla.soporte_gestion");
 
   const [tickets, catalogos] = await Promise.all([
     getTicketsGestion({
@@ -39,7 +39,7 @@ export default async function GestionTicketsPage(props: Props) {
           <CardDescription>Se muestran los 500 más recientes que cumplan los filtros.</CardDescription>
         </CardHeader>
         <CardContent>
-          <GestionTickets tickets={tickets} categorias={catalogos.categorias} esAdmin={profile.role_codigo === "ADMIN"} filtros={searchParams} />
+          <GestionTickets tickets={tickets} categorias={catalogos.categorias} esAdmin={(await getMisPermisos()).includes("soporte.eliminar")} filtros={searchParams} />
         </CardContent>
       </Card>
     </div>

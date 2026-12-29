@@ -8,13 +8,6 @@ export const GOUJANA_BASE_URL = "https://goujana.co";
 export const GOUJANA_COMPANY_ID = 1;
 export const GOUJANA_USER_DB_ID = 9809;
 
-/** Equivale a los cargos 1, 2, 5 y 6 de SISRES con `act_hc_goujana`. */
-export const ROLES_HC_GOUJANA: readonly string[] = ["ADMIN", "COORDINACION", "MEDICO", "AUXILIAR_ENFERMERIA"];
-
-export function puedeAbrirHcGoujana(role: string | null | undefined): boolean {
-  return ROLES_HC_GOUJANA.includes(role ?? "");
-}
-
 export type MotivoGoujana = "ok" | "cedula_invalida" | "sin_token" | "no_existe" | "api_error";
 
 /**

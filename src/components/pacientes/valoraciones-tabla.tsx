@@ -77,7 +77,7 @@ const hoyBogota = () => new Date().toLocaleDateString("en-CA", { timeZone: "Amer
 interface ValoracionesTablaProps {
   valoraciones: ValoracionRow[];
   puedeEditar: boolean;
-  /** Eliminar = desactivar; solo ADMIN y ANALISTA (ver ROLES_ELIMINAR_VALORACION). */
+  /** Eliminar = desactivar; solo ADMIN y ANALISTA (permiso pacientes.eliminar.medical_assessments). */
   puedeEliminar: boolean;
   /** Nombres de las aerolíneas activas del catálogo (select cerrado como en SISRES). */
   aerolineas: string[];

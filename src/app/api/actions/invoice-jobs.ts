@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { revalidatePath } from "next/cache";
 import { moveAndRenameFile, getReviewFolderId } from "@/lib/graph/client";
 import { buildFileName } from "@/lib/invoice/extractor";
@@ -23,7 +23,7 @@ export interface InvoiceJob {
 }
 
 export async function getJobsForReview(): Promise<{ data?: InvoiceJob[]; error?: string }> {
-  await requireRole(["ADMIN", "ANALISTA", "MANTENIMIENTO"]);
+  await requirePermiso("mantenimiento.ver.soporte_mantenimiento");
 
   const supabase = createClient();
   const { data, error } = await supabase
@@ -54,7 +54,7 @@ export interface ApproveJobData {
 export async function approveInvoiceJob(
   data: ApproveJobData
 ): Promise<{ success?: boolean; idManto?: number; error?: string }> {
-  const profile = await requireRole(["ADMIN", "ANALISTA", "MANTENIMIENTO"]);
+  const profile = await requirePermiso("mantenimiento.editar.factura_mantenimiento");
 
   const supabase    = createClient();
   const adminClient = createAdminClient();
@@ -133,7 +133,7 @@ export async function dismissInvoiceJob(
   jobId: string,
   note?: string
 ): Promise<{ success?: boolean; error?: string }> {
-  const profile = await requireRole(["ADMIN", "ANALISTA", "MANTENIMIENTO"]);
+  const profile = await requirePermiso("mantenimiento.editar.factura_mantenimiento");
 
   const adminClient = createAdminClient();
   const { error } = await adminClient

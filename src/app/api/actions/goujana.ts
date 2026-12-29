@@ -1,9 +1,9 @@
 "use server";
 
 /** Enlace a la HC en Goujana del paciente de un servicio (SISRES: includes/goujanaAbrirHc.php). */
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import { auditar } from "@/lib/auditoria";
-import { goujanaUrlPaciente, goujanaUrlPacienteDirecto, puedeAbrirHcGoujana, type MotivoGoujana } from "@/lib/goujana";
+import { goujanaUrlPaciente, goujanaUrlPacienteDirecto, type MotivoGoujana } from "@/lib/goujana";
 import { resolverIdGoujana, type ResolucionGoujana } from "@/lib/goujana-servidor";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -18,7 +18,7 @@ const ERROR_GENERICO = "No se pudo abrir la historia clínica de este servicio."
 export async function obtenerEnlaceHcGoujana(servicioId: number): Promise<EnlaceHcGoujana> {
   if (!Number.isSafeInteger(servicioId) || servicioId <= 0) return { ok: false, error: ERROR_GENERICO };
   const profile = await getProfile();
-  if (!profile || !puedeAbrirHcGoujana(profile.role_codigo)) return { ok: false, error: ERROR_GENERICO };
+  if (!profile || !(await getMisPermisos()).includes("pacientes.ver.hc_goujana")) return { ok: false, error: ERROR_GENERICO };
 
   const supabase = createClient();
   const { data } = await supabase.from("medical_services").select("patient_id, cedula_paciente").eq("id", servicioId).maybeSingle();

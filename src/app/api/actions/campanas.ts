@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { auditar } from "@/lib/auditoria";
 import { leerTodo } from "@/lib/leer-todo";
 import { revalidatePath } from "next/cache";
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import type { WaCampaignFormData } from "@/lib/validations";
 import { waCampaignSchema } from "@/lib/validations";
 import { sanitizarTelefono, enviarPlantilla, whatsappConfigurado, subirMediaMeta } from "@/lib/notifications/whatsapp";
@@ -15,8 +15,6 @@ import { adjuntarMedia, quitarMedia, resolverMediaEnvio, type AlmacenMedia } fro
 import { filasDetalle, filasHistorial } from "@/lib/campanas-exportar";
 import { leerDestinatariosDeBase } from "@/lib/campanas-base";
 import { mascararTelefono, normalizarDestinatarios, resumenOmitidos } from "@/lib/campanas-destinatarios";
-
-const ROLES_CAMPANAS = ["ADMIN", "COORDINACION"];
 
 // Mismo ritmo que procesarLoteCampana.php de SISRES (BATCH=5 + sleep(2)):
 // Meta limita por tasa y puede restringir el número si recibe ráfagas.
@@ -90,7 +88,7 @@ async function insertarCampana(
 
 async function exigirRolCampanas(): Promise<string | null> {
   const profile = await getProfile();
-  return profile && ROLES_CAMPANAS.includes(profile.role_codigo) ? null : "Sin permisos";
+  return profile && (await getMisPermisos()).includes("comunicaciones.gestionar.campanas") ? null : "Sin permisos";
 }
 
 /**
@@ -170,7 +168,7 @@ export async function crearCampanaDesdeBase(datos: { nombre: string; plantilla: 
  */
 export async function procesarLoteCampana(campaignId: number) {
   const profile = await getProfile();
-  if (!profile || !ROLES_CAMPANAS.includes(profile.role_codigo)) return { error: "Sin permisos" };
+  if (!profile || !(await getMisPermisos()).includes("comunicaciones.gestionar.campanas")) return { error: "Sin permisos" };
 
   const idParsed = z.number().int().positive().safeParse(campaignId);
   if (!idParsed.success) return { error: "ID inválido" };
@@ -195,7 +193,7 @@ export async function procesarLoteCampana(campaignId: number) {
 
 async function cambiarEstado(campaignId: number, accion: AccionCampana) {
   const profile = await getProfile();
-  if (!profile || !ROLES_CAMPANAS.includes(profile.role_codigo)) return { error: "Sin permisos" };
+  if (!profile || !(await getMisPermisos()).includes("comunicaciones.gestionar.campanas")) return { error: "Sin permisos" };
   const idParsed = z.number().int().positive().safeParse(campaignId);
   if (!idParsed.success) return { error: "ID inválido" };
 
@@ -240,7 +238,7 @@ function almacenMedia(supabase: ReturnType<typeof createClient>): AlmacenMedia {
  */
 export async function adjuntarMediaCampana(campaignId: number, ruta: string) {
   const profile = await getProfile();
-  if (!profile || !ROLES_CAMPANAS.includes(profile.role_codigo)) return { error: "Sin permisos" };
+  if (!profile || !(await getMisPermisos()).includes("comunicaciones.gestionar.campanas")) return { error: "Sin permisos" };
   const idParsed = z.number().int().positive().safeParse(campaignId);
   if (!idParsed.success) return { error: "ID inválido" };
 
@@ -260,7 +258,7 @@ export async function adjuntarMediaCampana(campaignId: number, ruta: string) {
 
 export async function quitarMediaCampana(campaignId: number) {
   const profile = await getProfile();
-  if (!profile || !ROLES_CAMPANAS.includes(profile.role_codigo)) return { error: "Sin permisos" };
+  if (!profile || !(await getMisPermisos()).includes("comunicaciones.gestionar.campanas")) return { error: "Sin permisos" };
   const idParsed = z.number().int().positive().safeParse(campaignId);
   if (!idParsed.success) return { error: "ID inválido" };
 
@@ -276,7 +274,7 @@ export async function quitarMediaCampana(campaignId: number) {
 /** Filas para el Excel de una campaña (el archivo se arma en el navegador). Mismo permiso que el resto del módulo. */
 export async function exportarDetalleCampana(campaignId: number) {
   const profile = await getProfile();
-  if (!profile || !ROLES_CAMPANAS.includes(profile.role_codigo)) return { error: "Sin permisos" };
+  if (!profile || !(await getMisPermisos()).includes("comunicaciones.gestionar.campanas")) return { error: "Sin permisos" };
   const idParsed = z.number().int().positive().safeParse(campaignId);
   if (!idParsed.success) return { error: "ID inválido" };
 
@@ -303,7 +301,7 @@ export async function exportarDetalleCampana(campaignId: number) {
 
 export async function exportarHistorialCampanas() {
   const profile = await getProfile();
-  if (!profile || !ROLES_CAMPANAS.includes(profile.role_codigo)) return { error: "Sin permisos" };
+  if (!profile || !(await getMisPermisos()).includes("comunicaciones.gestionar.campanas")) return { error: "Sin permisos" };
   const supabase = createClient();
   const { data, error } = await supabase.from("wa_campaigns").select("*").order("created_at", { ascending: false }).limit(5000);
   if (error) return { error: error.message };

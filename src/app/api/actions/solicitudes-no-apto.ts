@@ -7,7 +7,7 @@ import { avisarVehiculoNoApto } from "@/lib/notifications/alerta-no-apto";
 import { validarDecision, validarMotivo, type DecisionNoApto, type OrigenSolicitud } from "@/lib/solicitud-no-apto";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getProfile, requireRole } from "./auth";
+import { getProfile, requirePermiso } from "./auth";
 
 // Tipado laxo a propósito: el cliente de Supabase colapsa a `never` en este repo (ver CLAUDE.md).
 type Fila = Record<string, any>;
@@ -29,7 +29,7 @@ export interface SolicitudNoApto {
  * Si ya hay una solicitud pendiente de ese vehículo, no abre otra: se ata el nuevo reporte a la existente.
  */
 export async function crearSolicitudNoApto(args: { vehicleId: string; motivo: string; origen: OrigenSolicitud; incidentId?: number }) {
-  const profile = await requireRole(["OVEM", "REGULACION", "ADMIN"]);
+  const profile = await requirePermiso("ovem.crear.solicitud_no_apto");
   const malo = validarMotivo(args.motivo);
   if (malo) return { error: malo };
 
@@ -80,7 +80,7 @@ export async function tieneNoAptoPendiente(vehicleId: string): Promise<boolean> 
 
 /** Solicitudes pendientes visibles para quien consulta (Coordinación: solo las de su centro). */
 export async function getSolicitudesNoAptoPendientes(): Promise<SolicitudNoApto[]> {
-  await requireRole(["ADMIN", "ANALISTA", "GERENCIAL", "REGULACION", "COORDINACION", "MANTENIMIENTO"]);
+  await requirePermiso("ovem.ver.solicitudes_no_apto_pendientes");
   const supabase = createClient() as any;
   const { data } = await supabase
     .from("vehicle_no_apto_solicitudes")
@@ -111,7 +111,7 @@ export async function getSolicitudesNoAptoPendientes(): Promise<SolicitudNoApto[
  * Regulación); rechazar lo deja como estaba y exige una nota. Coordinación solo resuelve las de su centro.
  */
 export async function resolverSolicitudNoApto(id: number, decision: DecisionNoApto, nota?: string) {
-  await requireRole(["ADMIN", "COORDINACION", "MANTENIMIENTO"]);
+  await requirePermiso("ovem.editar.solicitud_no_apto");
   const malo = validarDecision(decision, nota);
   if (malo) return { error: malo };
 

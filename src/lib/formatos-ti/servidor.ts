@@ -3,8 +3,7 @@
  * que el cliente pueda invocar): se importan desde las acciones de cada formato.
  */
 import { headers } from "next/headers";
-import { getProfile } from "@/app/api/actions/auth";
-import { ROLES_FORMATOS_TI } from "./comun";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 
 /** URL pública del sitio para armar enlaces de correo: NEXT_PUBLIC_APP_URL o, si falta, el host de la petición. */
 export async function urlBaseSitio(): Promise<string> {
@@ -19,7 +18,7 @@ export async function urlBaseSitio(): Promise<string> {
 /** Corta la acción si quien la llama no es de TI. Devuelve el mensaje de error, o null si puede seguir. */
 export async function errorSiNoEsTi(): Promise<string | null> {
   const profile = await getProfile();
-  return (ROLES_FORMATOS_TI as readonly string[]).includes(profile?.role_codigo ?? "")
+  return profile && (await getMisPermisos()).includes("formatos_ti.ver")
     ? null
     : "No tienes permiso para los Formatos TI";
 }

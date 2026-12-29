@@ -7,8 +7,6 @@ import {
   goujanaDocumentoNormalizado,
   goujanaUrlPaciente,
   goujanaUrlPacienteDirecto,
-  puedeAbrirHcGoujana,
-  ROLES_HC_GOUJANA,
 } from "./goujana";
 import { consultarIdGoujana, goujanaTokenDisponible, resolverIdGoujana } from "./goujana-servidor";
 
@@ -78,13 +76,7 @@ describe("goujana: documento, enlaces y roles", () => {
     );
   });
 
-  it("solo los cuatro roles equivalentes a SISRES", () => {
-    assert.deepEqual([...ROLES_HC_GOUJANA], ["ADMIN", "COORDINACION", "MEDICO", "AUXILIAR_ENFERMERIA"]);
-    for (const r of ROLES_HC_GOUJANA) assert.ok(puedeAbrirHcGoujana(r));
-    for (const r of ["ANALISTA", "REGULACION", "VISTA", "TECNICO", "AEROPUERTO", "admin", "", null, undefined]) {
-      assert.equal(puedeAbrirHcGoujana(r), false, String(r));
-    }
-  });
+
 });
 
 describe("goujana: API", () => {

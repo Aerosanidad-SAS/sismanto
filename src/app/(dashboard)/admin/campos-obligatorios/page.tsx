@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { getCamposObligatoriosModulo } from "@/app/api/actions/campos-obligatorios";
 import { ConfiguracionCamposObligatorios } from "@/components/admin/configuracion-campos-obligatorios";
 import { MODULOS_CAMPOS, MODULOS_CONFIGURABLES, esModuloCampos } from "@/lib/campos-obligatorios";
@@ -12,7 +12,7 @@ interface Props {
 export default async function CamposObligatoriosPage(props: Props) {
   const searchParams = await props.searchParams;
   // Solo Administrador (SISRES: act_configurar_campos_* por módulo).
-  await requireRole(["ADMIN"]);
+  await requirePermiso("configuracion.pantalla.admin_campos_obligatorios");
   const modulo = searchParams.modulo && esModuloCampos(searchParams.modulo) ? searchParams.modulo : MODULOS_CONFIGURABLES[0];
   const obligatorios = await getCamposObligatoriosModulo(modulo);
 

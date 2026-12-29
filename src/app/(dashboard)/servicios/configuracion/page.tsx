@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { getOpcionesServicio } from "@/app/api/actions/servicios-opciones";
 import { ConfiguracionOpcionesServicio } from "@/components/servicios/configuracion-opciones";
 
 export default async function ConfiguracionServiciosPage() {
   // Solo Administrador (SISRES: permiso act_configurar_campos_servicio).
-  await requireRole(["ADMIN"]);
+  await requirePermiso("configuracion.pantalla.admin_campos_obligatorios");
   const opciones = await getOpcionesServicio();
 
   return (

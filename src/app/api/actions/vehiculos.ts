@@ -13,7 +13,7 @@ import {
 } from "@/lib/validations";
 import { z } from "zod";
 import { revisarCambioPlaca } from "@/lib/vehiculo-placa";
-import { requireRole } from "@/app/api/actions/auth";
+import { getMisPermisos, requirePermiso } from "@/app/api/actions/auth";
 import { centroVisible } from "@/lib/auth-utils";
 import { errorSiVehiculoDeOtroCentro } from "@/lib/vehiculo-centro";
 
@@ -29,7 +29,7 @@ const registrarKmVehSchema = z.object({
 });
 
 export async function registrarKilometrajeVehiculo(input: z.infer<typeof registrarKmVehSchema>) {
-  const profile = await requireRole(["ADMIN", "ANALISTA", "REGULACION", "MANTENIMIENTO"]);
+  const profile = await requirePermiso("vehiculos.crear.kilometraje_vehiculo");
   const parsed = registrarKmVehSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
 
@@ -88,7 +88,7 @@ export async function getVehiculoPorId(id: string) {
 }
 
 export async function crearVehiculo(formData: VehicleFormData) {
-  await requireRole(["ADMIN", "ANALISTA"]);
+  await requirePermiso("vehiculos.crear.vehiculo");
   const parsed = vehicleSchema.safeParse(formData);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
 
@@ -141,7 +141,7 @@ export async function crearVehiculo(formData: VehicleFormData) {
 }
 
 export async function actualizarVehiculo(id: string, formData: VehicleFormData, motivoPlaca?: string) {
-  const profile = await requireRole(["ADMIN", "ANALISTA", "REGULACION"]);
+  const profile = await requirePermiso("vehiculos.editar.vehiculo");
   const idParsed = z.string().guid("ID de vehículo inválido").safeParse(id);
   if (!idParsed.success) return { error: idParsed.error.issues[0]?.message ?? "Datos inválidos" };
 
@@ -161,7 +161,7 @@ export async function actualizarVehiculo(id: string, formData: VehicleFormData, 
   const { data: actual } = await supabase.from("vehicles").select("placa").eq("id", idParsed.data).single();
   if (!actual) return { error: "Vehículo no encontrado" };
   const placaActual = (actual as { placa: string }).placa;
-  const cambio = revisarCambioPlaca(placaActual, fd.placa, profile.role_codigo === "ADMIN", motivoPlaca);
+  const cambio = revisarCambioPlaca(placaActual, fd.placa, (await getMisPermisos()).includes("vehiculos.editar.placa"), motivoPlaca);
   if ("error" in cambio) return { error: cambio.error };
   if (cambio.cambia) {
     const { data: otro } = await supabase.from("vehicles").select("id").eq("placa", cambio.nueva).neq("id", idParsed.data).maybeSingle();
@@ -246,7 +246,7 @@ export async function actualizarVehiculo(id: string, formData: VehicleFormData, 
 }
 
 export async function actualizarEspecificacionesVehiculo(formData: VehicleSpecsFormData) {
-  const profile = await requireRole(["ADMIN", "ANALISTA", "REGULACION", "MANTENIMIENTO"]);
+  const profile = await requirePermiso("vehiculos.editar.especificaciones_vehiculo");
   const parsed = vehicleSpecsSchema.safeParse(formData);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
 
@@ -280,7 +280,7 @@ export async function actualizarEspecificacionesVehiculo(formData: VehicleSpecsF
 }
 
 export async function actualizarInformacionGeneralVehiculo(formData: VehicleGeneralFormData) {
-  const profile = await requireRole(["ADMIN", "ANALISTA", "REGULACION", "MANTENIMIENTO"]);
+  const profile = await requirePermiso("vehiculos.editar.especificaciones_vehiculo");
   const parsed = vehicleGeneralSchema.safeParse(formData);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
 
@@ -332,7 +332,7 @@ export async function actualizarInformacionGeneralVehiculo(formData: VehicleGene
 }
 
 export async function eliminarVehiculo(id: string) {
-  await requireRole(["ADMIN", "ANALISTA"]);
+  await requirePermiso("vehiculos.eliminar.vehiculo");
   const idParsed = z.string().guid("ID de vehículo inválido").safeParse(id);
   if (!idParsed.success) return { error: idParsed.error.issues[0]?.message ?? "Datos inválidos" };
 

@@ -4,7 +4,7 @@ import { centroVisible } from "@/lib/auth-utils";
 import { hoyBogota, sumarDias } from "@/lib/fechas";
 import { armarTablero, type ContadoresTablero, type EntradaVehiculo, type FilaTablero, type ServicioDelVehiculo } from "@/lib/aptitud-vehiculo";
 import { createClient } from "@/lib/supabase/server";
-import { getProfile, requireRole } from "./auth";
+import { getProfile, requirePermiso } from "./auth";
 
 // Tipado laxo a propósito: el cliente de Supabase colapsa a `never` en este repo (ver CLAUDE.md).
 type Fila = Record<string, any>;
@@ -22,7 +22,7 @@ export interface TableroVehiculos {
  * No materializa la programación: eso ya lo hace `getProgramacionDelDia` al abrir la sala de control.
  */
 export async function getTableroVehiculos(): Promise<TableroVehiculos> {
-  await requireRole(["ADMIN", "ANALISTA", "REGULACION"]);
+  await requirePermiso("vehiculos.ver.tablero_vehiculos");
   const supabase = createClient() as any;
   const hoy = hoyBogota();
   const ahora = Date.now();

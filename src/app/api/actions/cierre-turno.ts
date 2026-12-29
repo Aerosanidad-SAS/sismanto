@@ -19,7 +19,7 @@ import { hoyBogota, sumarDias } from "@/lib/fechas";
 import { ultimoKmHastaFecha } from "@/lib/kilometraje-servidor";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { requireRole } from "./auth";
+import { requirePermiso } from "./auth";
 import { createIncident } from "./incidents";
 import { getFleetWithAssignments } from "./regulacion";
 
@@ -71,7 +71,7 @@ const idSchema = z.string().guid("Vehículo inválido");
 
 /** Estado del cierre de hoy del OVEM en un vehículo: km inicial, bloqueos, cierre ya hecho y siguiente conductor. */
 export async function getContextoCierre(vehicleId: string): Promise<ContextoCierre | { error: string }> {
-  const profile = await requireRole(["OVEM"]);
+  const profile = await requirePermiso("ovem.ver.contexto_cierre");
   const id = idSchema.safeParse(vehicleId);
   if (!id.success) return { error: id.error.issues[0]?.message ?? "Vehículo inválido" };
 
@@ -162,7 +162,7 @@ export interface DatosCierreTurno {
  * deja el registro inmutable del cierre.
  */
 export async function cerrarTurno(data: DatosCierreTurno) {
-  const profile = await requireRole(["OVEM"]);
+  const profile = await requirePermiso("ovem.editar.turno");
   const id = idSchema.safeParse(data?.vehicleId);
   if (!id.success) return { error: id.error.issues[0]?.message ?? "Vehículo inválido" };
   const vehicleId = id.data;
@@ -282,7 +282,7 @@ export async function cerrarTurno(data: DatosCierreTurno) {
  * (vehicle_operacion_diaria); un centro sin programación hoy usa su tripulación asignada.
  */
 export async function getCierresDeTurnoHoy(): Promise<CierresDeHoy> {
-  await requireRole([...ROLES_LECTURA_CIERRES]);
+  await requirePermiso("ovem.ver.cierres_de_turno_hoy");
   const supabase = createClient() as any;
   const hoy = hoyBogota();
 

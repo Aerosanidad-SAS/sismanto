@@ -4,7 +4,7 @@ import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { auditar } from "@/lib/auditoria";
 import { tipoImagenPorContenido, type FirmaImagen } from "@/lib/imagen-contenido";
 import {
@@ -40,7 +40,7 @@ export async function subirFotoVehiculo(
   lado: string,
   file: File
 ): Promise<{ error: string; success?: undefined } | { error?: undefined; success: true; ruta: string }> {
-  await requireRole([...ROLES_FOTO_VEHICULO]);
+  await requirePermiso("vehiculos.crear.foto_vehiculo");
   const idParsed = z.string().guid("ID de vehículo inválido").safeParse(vehicleId);
   if (!idParsed.success) return { error: "ID inválido" };
   if (!esLadoVehiculo(lado)) return { error: "Lado inválido" };
@@ -85,7 +85,7 @@ export async function subirFotoPreoperacional(
   lado: string,
   file: File
 ): Promise<{ error: string; success?: undefined } | { error?: undefined; success: true; ruta: string }> {
-  const profile = await requireRole(["OVEM"]);
+  const profile = await requirePermiso("vehiculos.crear.foto_preoperacional");
   const idParsed = dailyCheckIdSchema.safeParse(dailyCheckId);
   if (!idParsed.success) return { error: idParsed.error.issues[0]?.message ?? "Datos inválidos" };
   if (!esLadoVehiculo(lado)) return { error: "Lado inválido" };

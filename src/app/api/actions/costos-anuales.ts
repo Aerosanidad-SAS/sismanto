@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { auditar } from "@/lib/auditoria";
 import { costoAnualSchema, ROLES_EDITAN_COSTOS_ANUALES, type CostoAnualFila, type CostoAnualInput } from "@/lib/costos-anuales";
 import { createClient } from "@/lib/supabase/server";
@@ -45,7 +45,7 @@ export async function listarCostosAnuales(vehicleId: string): Promise<CostoAnual
 }
 
 export async function registrarCostoAnual(vehicleId: string, input: CostoAnualInput) {
-  await requireRole([...ROLES_EDITAN_COSTOS_ANUALES]);
+  await requirePermiso("mantenimiento.crear.mantenimiento");
   const vid = idVehiculo.safeParse(vehicleId);
   if (!vid.success) return { error: "ID de vehículo inválido" };
   const p = costoAnualSchema.safeParse(input);
@@ -72,7 +72,7 @@ export async function registrarCostoAnual(vehicleId: string, input: CostoAnualIn
 
 /** Corrige un registro. Al guardarlo deja de ser un estimado: alguien lo confirmó. */
 export async function actualizarCostoAnual(vehicleId: string, id: number, input: CostoAnualInput) {
-  await requireRole([...ROLES_EDITAN_COSTOS_ANUALES]);
+  await requirePermiso("mantenimiento.editar.factura_mantenimiento");
   const vid = idVehiculo.safeParse(vehicleId);
   if (!vid.success || !Number.isInteger(id)) return { error: "Datos inválidos" };
   const p = costoAnualSchema.safeParse(input);
@@ -104,7 +104,7 @@ export async function actualizarCostoAnual(vehicleId: string, id: number, input:
 }
 
 export async function eliminarCostoAnual(vehicleId: string, id: number) {
-  await requireRole(["ADMIN"]);
+  await requirePermiso("mantenimiento.eliminar.costo_anual");
   const vid = idVehiculo.safeParse(vehicleId);
   if (!vid.success || !Number.isInteger(id)) return { error: "Datos inválidos" };
 

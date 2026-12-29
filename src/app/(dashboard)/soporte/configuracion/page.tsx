@@ -1,4 +1,4 @@
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import {
   getCatalogosConfig,
   getConfigTickets,
@@ -9,7 +9,7 @@ import { ConfiguracionSoporte } from "@/components/soporte/configuracion-soporte
 
 export default async function ConfiguracionSoportePage() {
   // Solo Administrador (act_configurar_catalogos_ticket en SISRES).
-  await requireRole(["ADMIN"]);
+  await requirePermiso("soporte.pantalla.soporte_configuracion");
 
   const [config, catalogos, correos, disponibilidad] = await Promise.all([
     getConfigTickets(),

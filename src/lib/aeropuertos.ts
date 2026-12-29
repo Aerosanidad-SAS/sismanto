@@ -88,4 +88,3 @@ export function aeropuertosAQuery(q: string, pais: string, pagina = 1): string {
   return s ? `?${s}` : "";
 }
 
-export const ROLES_ADMIN_AEROLINEAS: readonly string[] = ["ADMIN", "ANALISTA"];

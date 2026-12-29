@@ -3,16 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import { auditar } from "@/lib/auditoria";
-import { prestadorSchema, puedeEditarPrestadores, type PrestadorFormData } from "@/lib/prestadores";
+import { prestadorSchema, type PrestadorFormData } from "@/lib/prestadores";
 
 // Crear y editar prestadores médicos (medical_providers). La RLS (migraciones 058 y 123) limita INSERT/UPDATE a
 // ADMIN, ANALISTA y REGULACION; aquí se revisa también para dar un mensaje claro.
 
 async function editor() {
   const profile = await getProfile();
-  return profile && puedeEditarPrestadores(profile.role_codigo) ? profile : null;
+  return profile && (await getMisPermisos()).includes("pacientes.editar.medical_providers") ? profile : null;
 }
 
 /** Como SISRES (insertarProveedor.php): no se repite el mismo documento + dígito de verificación. */

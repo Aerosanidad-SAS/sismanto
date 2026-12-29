@@ -6,7 +6,7 @@ import { auditar } from "@/lib/auditoria";
 import { tiposDesdeAplica } from "@/lib/checklist-tipo";
 import { tieneReglaPorNombre } from "@/lib/documentos-preop";
 import { createClient } from "@/lib/supabase/server";
-import { requireRole } from "./auth";
+import { requirePermiso } from "./auth";
 
 /**
  * Configuración → Preoperacional: lista maestra de ítems, grupos y a qué vehículos aplica cada ítem. Solo ADMIN: lo exige
@@ -55,7 +55,7 @@ function mensaje(e: { code?: string; message?: string } | null | undefined, alte
 }
 
 export async function getConfigPreoperacional(): Promise<{ grupos: GrupoConfig[]; items: ItemConfig[] } | { error: string }> {
-  await requireRole(["ADMIN"]);
+  await requirePermiso("configuracion.ver.config_preoperacional");
   const supabase = createClient() as any;
   const [g, i] = await Promise.all([
     supabase.from("checklist_groups").select("id, nombre, orden, activo").order("orden").order("nombre"),
@@ -80,7 +80,7 @@ const grupoSchema = z.object({
 });
 
 export async function guardarGrupo(input: z.infer<typeof grupoSchema>): Promise<{ success: true } | { error: string }> {
-  await requireRole(["ADMIN"]);
+  await requirePermiso("configuracion.editar.grupo");
   const p = grupoSchema.safeParse(input);
   if (!p.success) return { error: p.error.issues[0]?.message ?? "Datos inválidos" };
   const { id, ...fila } = p.data;
@@ -94,7 +94,7 @@ export async function guardarGrupo(input: z.infer<typeof grupoSchema>): Promise<
 }
 
 export async function eliminarGrupo(id: number): Promise<{ success: true } | { error: string }> {
-  await requireRole(["ADMIN"]);
+  await requirePermiso("configuracion.eliminar.grupo");
   if (!Number.isInteger(id) || id <= 0) return { error: "Grupo inválido" };
   const supabase = createClient() as any;
   const { count, error: errorCuenta } = await supabase.from("checklist_items").select("id", { count: "exact", head: true }).eq("group_id", id);
@@ -126,7 +126,7 @@ const itemSchema = z.object({
 });
 
 export async function guardarItem(input: z.infer<typeof itemSchema>): Promise<{ success: true } | { error: string }> {
-  await requireRole(["ADMIN"]);
+  await requirePermiso("configuracion.editar.grupo");
   const p = itemSchema.safeParse(input);
   if (!p.success) return { error: p.error.issues[0]?.message ?? "Datos inválidos" };
   const d = p.data;
@@ -175,7 +175,7 @@ export async function guardarItem(input: z.infer<typeof itemSchema>): Promise<{ 
  * preoperacionales ya enviados lo siguen referenciando) y el resultado lo dice.
  */
 export async function eliminarItem(id: number): Promise<{ success: true; desactivado: boolean } | { error: string }> {
-  await requireRole(["ADMIN"]);
+  await requirePermiso("configuracion.eliminar.grupo");
   if (!Number.isInteger(id) || id <= 0) return { error: "Ítem inválido" };
   const supabase = createClient() as any;
   const { data: existe } = await supabase.from("checklist_items").select("id").eq("id", id).eq("lista", "PREOPERACIONAL").maybeSingle();

@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { getNotificacionesInventario } from "@/app/api/actions/inventario-notificaciones";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { NotificacionesInventario } from "@/components/equipos/notificaciones-inventario";
 
 export default async function NotificacionesInventarioPage() {
   // Solo Administrador (SISRES: act_configurar_notificaciones_inventario, cargo 1).
-  await requireRole(["ADMIN"]);
+  await requirePermiso("biomedica.pantalla.equipos_notificaciones");
   const config = await getNotificacionesInventario();
 
   return (

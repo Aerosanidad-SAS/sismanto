@@ -11,6 +11,7 @@ import { validarClaveNueva } from "@/lib/usuarios-carga";
 import { generarClaveTemporal } from "@/lib/clave-temporal";
 import { datosPersonalesSchema, filaExtra, nombreCompletoDe, tieneDatos, type DatosPersonalesUsuario } from "@/lib/usuarios-sisres";
 import { revalidatePath } from "next/cache";
+import { cache } from "react";
 import { z } from "zod";
 import { MUNICIPIOS_POR_DEPARTAMENTO, resolverDepartamento } from "@/lib/colombia-geo";
 import { type UserRole, getDefaultRoute } from "@/lib/auth-utils";
@@ -213,6 +214,25 @@ export async function requireAuth(): Promise<{ user: { id: string }; profile: Us
   return { user: { id: user.id }, profile };
 }
 
+/**
+ * Permisos del rol de quien pregunta (migración 170: `mis_permisos()`), una sola vez por petición. Sin sesión, sin
+ * perfil activo o sin la migración: lista vacía (todo cerrado).
+ */
+export const getMisPermisos = cache(async (): Promise<string[]> => {
+  const { data, error } = await createClient().rpc("mis_permisos" as never);
+  if (error || !Array.isArray(data)) return [];
+  return data as string[];
+});
+
+/** Como requireRole, pero con un permiso del catálogo (`permisos.codigo`). Sin él, lleva al inicio del rol. */
+export async function requirePermiso(codigo: string): Promise<UserProfile> {
+  const { profile } = await requireAuth();
+  if (!(await getMisPermisos()).includes(codigo)) {
+    redirect(getDefaultRoute(profile.role_codigo));
+  }
+  return profile;
+}
+
 export async function requireRole(allowed: UserRole[]): Promise<UserProfile> {
   const { profile } = await requireAuth();
   if (!allowed.includes(profile.role_codigo)) {
@@ -263,7 +283,7 @@ export async function createUserAsAdmin(data: {
   /** Datos personales de SISRES (migración 133). Solo los guarda un ADMIN: son sensibles (RH, nacimiento, celular). */
   datosPersonales?: DatosPersonalesUsuario;
 }) {
-  const caller = await requireRole(["ADMIN", "ANALISTA"]);
+  const caller = await requirePermiso("usuarios.crear.usuarios");
   const { datosPersonales, ...resto } = data;
   const parsed = createUserAsAdminSchema.safeParse(resto);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
@@ -347,7 +367,7 @@ export async function updateUserAsAdmin(data: {
   operationalCenterId: number | null;
   roleCodigo: UserRole;
 }) {
-  const caller = await requireRole(["ADMIN", "ANALISTA"]);
+  const caller = await requirePermiso("usuarios.editar.restablecer_clave_usuario");
   const parsed = updateUserAsAdminSchema.safeParse(data);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
 
@@ -409,7 +429,7 @@ export async function updateUserAsAdmin(data: {
 }
 
 export async function toggleUserActive(userId: string, activo: boolean) {
-  await requireRole(["ADMIN", "ANALISTA"]);
+  await requirePermiso("usuarios.editar.restablecer_clave_usuario");
   const parsed = toggleUserActiveSchema.safeParse({ userId, activo });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
 
@@ -434,7 +454,7 @@ const opcionesClaveSchema = z.object({ claveNueva: z.string().min(8).max(72).opt
  * restablece se la entregue por un canal privado; nunca se guarda en claro.
  */
 export async function restablecerClaveUsuario(userId: string, opciones?: { claveNueva?: string; obligarCambio?: boolean }) {
-  const caller = await requireRole(["ADMIN", "ANALISTA"]);
+  const caller = await requirePermiso("usuarios.editar.restablecer_clave_usuario");
   const parsed = toggleUserActiveSchema.shape.userId.safeParse(userId);
   if (!parsed.success) return { error: "ID de usuario inválido" };
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return { error: "SUPABASE_SERVICE_ROLE_KEY no configurado." };

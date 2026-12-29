@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { auditar } from "@/lib/auditoria";
 import { hoyBogota } from "@/lib/fechas";
-import { requireRole } from "./auth";
+import { requirePermiso } from "./auth";
 import { filtroDesdeHoy, ROLES_CONFIRMAN, serviciosPorConfirmarDelDia } from "@/lib/servicios-confirmacion";
 
 export interface ServicioPorConfirmar {
@@ -22,7 +22,7 @@ export interface ServicioPorConfirmar {
  * servicio (no la del móvil: es justo lo que se compara). La RLS recorta a lo que el regulador ve de su centro.
  */
 export async function getServiciosPorConfirmar(vehicleId: string): Promise<ServicioPorConfirmar[]> {
-  await requireRole([...ROLES_CONFIRMAN]);
+  await requirePermiso("servicios.ver.servicios_por_confirmar");
   if (!z.string().guid().safeParse(vehicleId).success) return [];
   const supabase = createClient() as any;
   const hoy = hoyBogota();
@@ -57,7 +57,7 @@ export async function getServiciosPorConfirmar(vehicleId: string): Promise<Servi
 
 /** Confirma servicios PROGRAMADO: quedan marcados con quién y cuándo. Los que ya no estén programados o ya estén confirmados se ignoran. */
 export async function confirmarServicios(servicioIds: number[]) {
-  const profile = await requireRole([...ROLES_CONFIRMAN]);
+  const profile = await requirePermiso("servicios.editar.servicios");
   const ids = z.array(z.number().int().positive()).min(1).max(500).safeParse(servicioIds);
   if (!ids.success) return { error: "Elige al menos un servicio para confirmar." };
 

@@ -9,14 +9,6 @@ import { celdaExcelSegura } from "@/lib/servicios-lista";
 /** Tope de exportación, igual que EXPORT_MAX_FILAS en exportExcelPacientes.php. */
 export const EXPORT_PACIENTES_MAX_FILAS = 50000;
 
-/**
- * Quién puede bajar el listado completo. En SISRES es el permiso configurable
- * `act_exportar_pacientes`. Es un volcado masivo de datos personales: solo
- * Administrador y Coordinación (Daniel, 2026-12-09; antes también Regulación y
- * Analista). Lo aplica el servidor (`exportarPacientes`), no solo el botón.
- */
-export const ROLES_EXPORTAR_PACIENTES = ["ADMIN", "COORDINACION"] as const;
-
 export interface PacienteExport {
   id: number;
   cedula: string;
@@ -74,11 +66,6 @@ export const COLUMNAS_EXPORT_PACIENTES: [titulo: string, valor: (p: PacienteExpo
   ["CORREO", (p) => p.correo],
   ["ESTADO", (p) => (p.activo === false ? "Inactivo" : "Activo")],
 ];
-
-/** Roles a los que el Excel de servicios les agrega los datos del paciente: los mismos que pueden exportar pacientes. */
-export function exportaDatosPaciente(rol: string): boolean {
-  return (ROLES_EXPORTAR_PACIENTES as readonly string[]).includes(rol);
-}
 
 /** Campos de `patients` que se embeben en el Excel de servicios (`patients(...)`). */
 export const CAMPOS_PACIENTE_EN_SERVICIO =

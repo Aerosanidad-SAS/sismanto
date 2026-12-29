@@ -1,6 +1,6 @@
 "use server";
 
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import { auditar } from "@/lib/auditoria";
 import { correoEfectivo } from "@/lib/correo-config-servidor";
 import { resumenCorreo, type ResumenCorreo } from "@/lib/entorno-diagnostico";
@@ -11,7 +11,7 @@ import { esCorreoInterno } from "@/lib/recuperar-contrasena";
 
 async function admin() {
   const profile = await getProfile();
-  return profile && profile.role_codigo === "ADMIN" ? profile : null;
+  return profile && (await getMisPermisos()).includes("menu.admin_configuracion_general") ? profile : null;
 }
 
 export interface EstadoCorreo extends ResumenCorreo {

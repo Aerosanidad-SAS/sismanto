@@ -8,7 +8,7 @@ import { faltantesDeConteo, textoAvisoFaltantes, type ItemContado } from "@/lib/
 import { hoyBogota } from "@/lib/fechas";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { requireRole } from "./auth";
+import { requirePermiso } from "./auth";
 
 // Tipado laxo a propósito: el cliente de Supabase colapsa a `never` en este repo (ver CLAUDE.md).
 type Fila = Record<string, any>;
@@ -30,11 +30,12 @@ export interface UbicacionConteo {
  * manda al registrar): ambulancia asignada hoy, su maletín, o responsable asignado; FARMACIA y ADMIN, todas.
  */
 export async function getMisUbicaciones(): Promise<UbicacionConteo[]> {
-  const profile = await requireRole([...ROLES_CUENTAN]);
+  const profile = await requirePermiso("farmacia.ver.mis_ubicaciones");
   const supabase = createClient() as any;
   const hoy = hoyBogota();
 
   let query = supabase.from("farmacia_ubicaciones").select("id, tipo, nombre, lista").eq("activo", true).order("nombre");
+  // Por rol a propósito: repite farmacia_puede_contar() de la base, que decide por rol; si cambia allá, cambia acá.
   if (profile.role_codigo !== "ADMIN" && profile.role_codigo !== "FARMACIA") {
     const [{ data: asign }, { data: resp }] = await Promise.all([
       supabase
@@ -86,7 +87,7 @@ export interface ItemDeLista {
 
 /** Ítems a contar en una ubicación, en el orden de la lista. Sin saldo ni esperado: el conteo es ciego. */
 export async function getItemsParaContar(ubicacionId: number): Promise<ItemDeLista[] | { error: string }> {
-  await requireRole([...ROLES_CUENTAN]);
+  await requirePermiso("farmacia.ver.mis_ubicaciones");
   const id = z.number().int().positive().safeParse(ubicacionId);
   if (!id.success) return { error: "Ubicación inválida" };
   const supabase = createClient() as any;
@@ -127,7 +128,7 @@ export async function registrarConteo(data: z.input<typeof conteoSchema>) {
   const parsed = conteoSchema.safeParse(data);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
   const row = parsed.data;
-  await requireRole([...ROLES_CUENTAN]);
+  await requirePermiso("farmacia.crear.conteo");
   const supabase = createClient() as any;
 
   const { data: conteoId, error } = await supabase.rpc("farmacia_registrar_conteo", {
@@ -193,7 +194,7 @@ export interface FilaTablero {
 
 /** Tablero de farmacia: estado de cada ubicación con su último conteo. */
 export async function getTableroFarmacia(): Promise<FilaTablero[]> {
-  await requireRole([...ROLES_TABLERO]);
+  await requirePermiso("farmacia.ver.tablero_farmacia");
   const supabase = createClient() as any;
   const hoy = hoyBogota();
 

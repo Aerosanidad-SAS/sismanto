@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import { auditar } from "@/lib/auditoria";
 import {
   BUCKET_DOCUMENTOS_EQUIPO,
@@ -17,10 +17,6 @@ import {
 
 // Documentos del equipo biomédico. Esquema, bucket y RLS: migración 099. El navegador sube el archivo a Storage con la
 // sesión del usuario; aquí se verifica el contenido y se registra (o se descarta el archivo).
-
-const ROLES_VER = ["ADMIN", "MANTENIMIENTO", "COORDINACION", "GERENCIAL", "ANALISTA", "VISTA"];
-const ROLES_SUBIR = ["ADMIN", "MANTENIMIENTO", "ANALISTA"];
-const ROLES_ELIMINAR = ["ADMIN", "MANTENIMIENTO"];
 
 export interface DocumentoEquipo {
   id: number;
@@ -37,10 +33,10 @@ const idSchema = z.number().int().positive();
 export async function getDocumentosEquipo(equipmentId: number) {
   const profile = await getProfile();
   const sinAcceso = { documentos: [] as DocumentoEquipo[], puedeSubir: false, puedeEliminar: false };
-  if (!profile || !ROLES_VER.includes(profile.role_codigo) || !idSchema.safeParse(equipmentId).success) return sinAcceso;
+  if (!profile || !(await getMisPermisos()).includes("biomedica.ver") || !idSchema.safeParse(equipmentId).success) return sinAcceso;
   const permisos = {
-    puedeSubir: ROLES_SUBIR.includes(profile.role_codigo),
-    puedeEliminar: ROLES_ELIMINAR.includes(profile.role_codigo),
+    puedeSubir: (await getMisPermisos()).includes("biomedica.crear"),
+    puedeEliminar: (await getMisPermisos()).includes("biomedica.eliminar"),
   };
   const { data, error } = await createClient()
     .from("biomedical_equipment_documents")
@@ -71,7 +67,7 @@ const registroSchema = z.object({
  */
 export async function registrarDocumentoEquipo(datos: z.input<typeof registroSchema>) {
   const profile = await getProfile();
-  if (!profile || !ROLES_SUBIR.includes(profile.role_codigo)) return { error: "Sin permisos para subir documentos" };
+  if (!profile || !(await getMisPermisos()).includes("biomedica.crear")) return { error: "Sin permisos para subir documentos" };
   const parsed = registroSchema.safeParse(datos);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
   const d = parsed.data;
@@ -116,7 +112,7 @@ export async function registrarDocumentoEquipo(datos: z.input<typeof registroSch
 /** Enlace temporal (10 minutos) para ver o descargar un documento. */
 export async function getUrlDocumentoEquipo(id: number) {
   const profile = await getProfile();
-  if (!profile || !ROLES_VER.includes(profile.role_codigo) || !idSchema.safeParse(id).success) return { error: "Sin permisos" };
+  if (!profile || !(await getMisPermisos()).includes("biomedica.ver") || !idSchema.safeParse(id).success) return { error: "Sin permisos" };
   const supabase = createClient();
   const { data: doc } = await supabase.from("biomedical_equipment_documents").select("ruta").eq("id", id).maybeSingle();
   const ruta = (doc as { ruta?: string } | null)?.ruta;
@@ -129,7 +125,7 @@ export async function getUrlDocumentoEquipo(id: number) {
 /** Elimina un documento (fila y archivo). Solo ADMIN y MANTENIMIENTO. */
 export async function eliminarDocumentoEquipo(id: number) {
   const profile = await getProfile();
-  if (!profile || !ROLES_ELIMINAR.includes(profile.role_codigo)) return { error: "Sin permisos para eliminar documentos" };
+  if (!profile || !(await getMisPermisos()).includes("biomedica.eliminar")) return { error: "Sin permisos para eliminar documentos" };
   if (!idSchema.safeParse(id).success) return { error: "Documento inválido" };
   const supabase = createClient();
   const { data, error } = await supabase

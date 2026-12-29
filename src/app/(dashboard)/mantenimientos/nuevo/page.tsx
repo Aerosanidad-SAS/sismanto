@@ -1,7 +1,7 @@
 import { Suspense } from "react";
-import { redirect } from "next/navigation";
+
 import { createClient } from "@/lib/supabase/server";
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, requirePermiso } from "@/app/api/actions/auth";
 import { MaintenanceForm } from "@/components/forms/maintenance-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormSkeleton } from "@/components/layout/skeletons";
@@ -26,10 +26,8 @@ async function getFormData() {
 }
 
 export default async function NuevoMantenimientoPage() {
-  const profile = await getProfile();
-  if (!profile || !["ADMIN", "ANALISTA", "MANTENIMIENTO"].includes(profile.role_codigo)) {
-    redirect("/");
-  }
+  const profile = await requirePermiso("mantenimiento.crear.mantenimiento");
+  const permisos = await getMisPermisos();
 
   const { vehicles, categories, proveedores } = await getFormData();
 
@@ -61,7 +59,7 @@ export default async function NuevoMantenimientoPage() {
               categories={categoriasAgrupadas}
               proveedores={proveedores}
               // Los mismos roles que la política insert_suppliers de la base.
-              puedeCrearProveedor={["ADMIN", "ANALISTA"].includes(profile.role_codigo)}
+              puedeCrearProveedor={permisos.includes("mantenimiento.crear")}
             />
           </Suspense>
         </CardContent>

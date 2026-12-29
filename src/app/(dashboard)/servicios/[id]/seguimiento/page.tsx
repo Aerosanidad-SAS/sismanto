@@ -1,18 +1,21 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getProfile, requireRole } from "@/app/api/actions/auth";
+
+import { getMisPermisos, requirePermiso } from "@/app/api/actions/auth";
 import { getSeguimientoServicio } from "@/app/api/actions/seguimiento-gps";
+
 import { Card, CardContent } from "@/components/ui/card";
+
 import { MapaSeguimiento } from "@/components/gps/mapa-seguimiento";
+
 import { EnviarUbicacionPaciente } from "@/components/gps/enviar-ubicacion-paciente";
 
 export default async function SeguimientoServicioPage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
-  await requireRole(["ADMIN", "REGULACION", "MEDICO", "AUXILIAR_ENFERMERIA", "ANALISTA", "VISTA"]);
+  await requirePermiso("servicios.pantalla.servicios_id_seguimiento");
   const id = Number(params.id);
   if (!Number.isInteger(id) || id <= 0) notFound();
-  const profile = await getProfile();
-  const puedeNotificar = ["ADMIN", "REGULACION", "ANALISTA"].includes(profile?.role_codigo ?? "");
+  const puedeNotificar = (await getMisPermisos()).includes("servicios.crear.aviso_paciente");
 
   return (
     <div className="space-y-6">

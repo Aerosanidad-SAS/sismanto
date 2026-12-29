@@ -9,10 +9,10 @@ export const normalizarPlacaVehiculo = (p: string) => p.replace(/[\s-]/g, "").to
 
 export type CambioPlaca = { cambia: false } | { cambia: true; anterior: string; nueva: string } | { error: string };
 
-export function revisarCambioPlaca(anterior: string, escrita: string, esAdmin: boolean, motivo: string | undefined): CambioPlaca {
+export function revisarCambioPlaca(anterior: string, escrita: string, puedeCorregir: boolean, motivo: string | undefined): CambioPlaca {
   const nueva = normalizarPlacaVehiculo(escrita);
   if (nueva === normalizarPlacaVehiculo(anterior)) return { cambia: false };
-  if (!esAdmin) return { error: "Solo un administrador puede corregir la placa de un vehículo." };
+  if (!puedeCorregir) return { error: "Solo un administrador puede corregir la placa de un vehículo." };
   if ((motivo ?? "").trim().length < MIN_MOTIVO_PLACA) {
     return { error: `Escribe el motivo de la corrección de placa (mínimo ${MIN_MOTIVO_PLACA} caracteres).` };
   }

@@ -1,13 +1,13 @@
 import Link from "next/link";
-import { getProfile, requireRole } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile, requirePermiso } from "@/app/api/actions/auth";
 import { getChecklistsBiomedicos } from "@/app/api/actions/inventario-biomedico";
 import { ChecklistsBiomedicos } from "@/components/equipos/checklists-biomedicos";
 
 export default async function ChecklistsBiomedicosPage() {
   // Mismos roles que ven Equipos biomédicos; editar, solo ADMIN y MANTENIMIENTO (la RLS de la 097 lo exige igual).
-  await requireRole(["ADMIN", "MANTENIMIENTO", "COORDINACION", "ANALISTA", "VISTA"]);
+  await requirePermiso("biomedica.pantalla.equipos_checklists");
   const [profile, checklists] = await Promise.all([getProfile(), getChecklistsBiomedicos()]);
-  const puedeEditar = ["ADMIN", "MANTENIMIENTO"].includes(profile?.role_codigo ?? "");
+  const puedeEditar = (await getMisPermisos()).includes("biomedica.gestionar");
 
   return (
     <div className="space-y-8">

@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { getEstadisticasServicios, getResumenOperativoDiario } from "@/app/api/actions/estadisticas-servicios";
 import { EstadisticasCharts } from "@/components/servicios/estadisticas-charts";
 import { ResumenOperativo } from "@/components/gerencial/resumen-operativo";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { FiltroCiudadUrl } from "@/components/servicios/filtro-ciudad";
 import { CIUDADES_SERVICIO, prefijoCiudad } from "@/lib/servicios-lista";
 
@@ -15,7 +15,7 @@ export default async function EstadisticasPage(
   }
 ) {
   const searchParams = await props.searchParams;
-  await requireRole(["ADMIN", "GERENCIAL", "ANALISTA", "COORDINACION"]);
+  await requirePermiso("servicios.pantalla.estadisticas");
   const hoyIso = hoyBogota();
   const pedida = Array.isArray(searchParams.ciudad) ? searchParams.ciudad[0] : searchParams.ciudad;
   const ciudad = prefijoCiudad(pedida) ? (pedida as string) : "";

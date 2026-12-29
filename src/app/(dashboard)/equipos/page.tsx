@@ -6,21 +6,20 @@ import {
   getChecklistsBiomedicos,
   getEquiposBiomedicos,
 } from "@/app/api/actions/inventario-biomedico";
-import { getProfile, requireRole } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile, requirePermiso } from "@/app/api/actions/auth";
 import { EquiposTabla } from "@/components/equipos/equipos-tabla";
 
 export const metadata = { title: "Equipos" };
 
-const ROLES_EDICION = ["ADMIN", "MANTENIMIENTO", "ANALISTA"];
-
 export default async function EquiposPage() {
-  await requireRole(["ADMIN", "MANTENIMIENTO", "COORDINACION", "ANALISTA", "VISTA"]);
+  await requirePermiso("biomedica.pantalla.equipos_checklists");
   const [profile, equipos, checklists] = await Promise.all([
     getProfile(),
     getEquiposBiomedicos(),
     getChecklistsBiomedicos(),
   ]);
-  const puedeEditar = ROLES_EDICION.includes(profile?.role_codigo ?? "");
+  const permisos = await getMisPermisos();
+  const puedeEditar = permisos.includes("biomedica.editar");
 
   const hoy = hoyBogota();
   const en30dias = sumarDias(hoyBogota(), 30);
@@ -87,7 +86,7 @@ export default async function EquiposPage() {
         </CardContent>
       </Card>
 
-      {profile?.role_codigo === "ADMIN" && (
+      {permisos.includes("biomedica.pantalla.equipos_notificaciones") && (
         <p className="text-sm text-muted-foreground">
           <NextLink href="/equipos/notificaciones" className="underline">
             Avisos de vencimiento por correo (Biomédica / Sistemas)

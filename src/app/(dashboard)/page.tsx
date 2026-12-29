@@ -5,8 +5,7 @@ import { KpiCard, KpiCaption, KpiValue } from "@/components/ui/kpi-card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatCurrency, formatDateShort } from "@/lib/utils";
-import { getProfile, requireRole } from "@/app/api/actions/auth";
-import { rolesDeRuta } from "@/lib/navegacion";
+import { getProfile, getMisPermisos, requirePermiso } from "@/app/api/actions/auth";
 import { CostoPorVehiculoCard } from "@/components/dashboard/costo-por-vehiculo-card";
 import { DisponibilidadCard } from "@/components/dashboard/disponibilidad-card";
 import { ResolucionNovedadesCard } from "@/components/dashboard/resolucion-novedades-card";
@@ -24,7 +23,6 @@ import { FiltroCiudadUrl } from "@/components/servicios/filtro-ciudad";
 import { prefijoCiudad } from "@/lib/servicios-lista";
 import { Activity, Ambulance, AlertTriangle, DollarSign, Truck } from "lucide-react";
 import { HelpTrigger } from "@/components/ui/help-trigger";
-import { puedeCambiarEstadoOperativoVehiculo } from "@/lib/auth-utils";
 import { type NovedadAbiertaResumen } from "@/components/dashboard/estado-flota-detalle";
 import { DashboardGlobalFiltros } from "@/components/dashboard/dashboard-global-filters";
 import { getUsuariosPorRol } from "@/app/api/actions/regulacion";
@@ -313,7 +311,7 @@ export default async function DashboardPage(
 ) {
   const searchParams = await props.searchParams;
   // Quien no está en el menú del Dashboard vuelve a su pantalla aunque escriba la URL (lo hacía solo el cliente, tras cargar).
-  await requireRole(rolesDeRuta("/"));
+  await requirePermiso("menu.dashboard");
   // COORDINACION tiene su propio inicio (resumen de servicios de su CRA, flota del día, informes): no carga
   // costos, disponibilidad ni biomédicos del tablero ejecutivo.
   if ((await getProfile())?.role_codigo === "COORDINACION") {
@@ -418,7 +416,7 @@ export default async function DashboardPage(
   const role = profile?.role_codigo ?? "";
   const isReadOnly = role === "GERENCIAL";
   const hideFinanceKpis = role === "REGULACION" || role === "MANTENIMIENTO";
-  const puedeToggleEstadoEnTabla = puedeCambiarEstadoOperativoVehiculo(profile?.role_codigo);
+  const puedeToggleEstadoEnTabla = (await getMisPermisos()).includes("vehiculos.editar.estado_operativo");
   const canAssignOvem = role === "ADMIN" || role === "REGULACION";
 
   const puedeVerServicios = puedeVerPestanaDashboard("servicios", role);
@@ -534,7 +532,7 @@ export default async function DashboardPage(
         fechaInicio={fechaDispInicio}
         fechaFin={fechaDispFin}
         centroIdFiltro={centroValidDisp}
-        puedeToggleEstado={role === "ADMIN" || role === "REGULACION" || role === "MANTENIMIENTO"}
+        puedeToggleEstado={puedeToggleEstadoEnTabla}
       />
 
       <ResolucionNovedadesCard novedades={resoluciones.novedades} resumen={resoluciones.resumen} />

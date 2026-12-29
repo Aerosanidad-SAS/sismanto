@@ -7,7 +7,7 @@ import { hoyBogota } from "@/lib/fechas";
 import { motivoNoConfirmable, operadoresConLlegada, validarDecisionAsignacion, type DecisionAsignacion } from "@/lib/solicitud-asignacion";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getProfile, requireRole } from "./auth";
+import { getProfile, requirePermiso } from "./auth";
 import { cambiarOperadoresDelDia } from "./programacion";
 import { tieneNoAptoPendiente } from "./solicitudes-no-apto";
 
@@ -36,7 +36,7 @@ export interface MiSolicitudAsignacion {
  * pendiente, la reemplaza.
  */
 export async function solicitarAsignacionVehiculo(vehicleId: string) {
-  const profile = await requireRole(["OVEM"]);
+  const profile = await requirePermiso("ovem.crear.daily_check");
   if (await tieneNoAptoPendiente(vehicleId)) {
     return { error: "Este vehículo tiene una solicitud de NO APTO pendiente de aval: no se le puede asignar a nadie." };
   }
@@ -75,7 +75,7 @@ export async function getMiSolicitudAsignacion(): Promise<MiSolicitudAsignacion 
 
 /** Solicitudes pendientes de hoy para la sala de control (Regulación solo ve las de su centro). */
 export async function getSolicitudesAsignacionPendientes(): Promise<SolicitudAsignacion[]> {
-  await requireRole(["ADMIN", "ANALISTA", "REGULACION"]);
+  await requirePermiso("ovem.ver.solicitudes_asignacion_pendientes");
   const supabase = createClient() as any;
   const { data } = await supabase
     .from("vehicle_solicitudes_asignacion")
@@ -103,7 +103,7 @@ export async function getSolicitudesAsignacionPendientes(): Promise<SolicitudAsi
  * Regulación usa a mano: si viene de otro vehículo, sale de él); rechazar exige una nota que el OVEM verá.
  */
 export async function resolverSolicitudAsignacion(id: number, decision: DecisionAsignacion, nota?: string) {
-  const profile = await requireRole(["ADMIN", "REGULACION"]);
+  const profile = await requirePermiso("ovem.editar.solicitud_asignacion");
   const malo = validarDecisionAsignacion(decision, nota);
   if (malo) return { error: malo };
 

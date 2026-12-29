@@ -1,10 +1,10 @@
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { getEstadoIntegraciones } from "@/app/api/actions/integraciones";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { IntegracionesForm } from "@/components/admin/integraciones-form";
 
 export default async function IntegracionesPage() {
-  await requireRole(["ADMIN"]);
+  await requirePermiso("configuracion.pantalla.admin_campos_obligatorios");
   const estado = await getEstadoIntegraciones();
 
   return (

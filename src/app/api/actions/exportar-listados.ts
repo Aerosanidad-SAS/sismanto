@@ -16,7 +16,7 @@ import {
 } from "@/lib/aeropuertos";
 import { coincideVehiculo, type VehiculoBuscable } from "@/lib/vehiculos-busqueda";
 
-// Exportar a Excel los listados de catálogos. Cada acción comprueba el rol (ROLES_EXPORTAR), lee con la sesión de quien
+// Exportar a Excel los listados de catálogos. Cada acción comprueba el permiso (PERMISO_EXPORTAR), lee con la sesión de quien
 // pide (RLS), elige las columnas a mano (nunca `select *`) y deja la fila EXPORTAR en la bitácora.
 
 type Fila = Record<string, string | number | boolean | null>;

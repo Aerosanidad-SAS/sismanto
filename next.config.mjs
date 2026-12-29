@@ -53,6 +53,8 @@ const nextConfig = {
       { source: "/coordinacion", destination: "/", permanent: true },
       { source: "/gerencial", destination: "/", permanent: true },
       { source: "/consumo", destination: "/combustible", permanent: true },
+      // Dotación e insumos lo reemplazó el Inventario de farmacia (conteo ciego por ubicación).
+      { source: "/dotacion", destination: "/inventario", permanent: true },
     ];
   },
   // Versión que se muestra al pie del menú (la sube solo el PR de release; ver changelog/README.md). El commit

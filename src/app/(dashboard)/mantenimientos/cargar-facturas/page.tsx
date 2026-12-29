@@ -1,5 +1,4 @@
-import { redirect } from "next/navigation";
-import { getProfile } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { createClient } from "@/lib/supabase/server";
 import { listarPendientesFactura } from "@/app/api/actions/pendientes-factura";
 import { InvoiceUploader } from "./invoice-uploader";
@@ -26,10 +25,7 @@ async function getFormCatalogs() {
 }
 
 export default async function CargarFacturasPage() {
-  const profile = await getProfile();
-  if (!profile || !["ADMIN", "MANTENIMIENTO"].includes(profile.role_codigo)) {
-    redirect("/");
-  }
+  const profile = await requirePermiso("mantenimiento.pantalla.facturas");
 
   const [{ vehicles, categories }, { pendientes }] = await Promise.all([getFormCatalogs(), listarPendientesFactura()]);
 

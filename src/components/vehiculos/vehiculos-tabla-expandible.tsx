@@ -30,7 +30,7 @@ export function VehiculosTablaExpandible({
   vehicles: Vehicle[];
   /** ADMIN, REGULACION o MANTENIMIENTO: el badge de estado es clicable. */
   puedeEditarEstado?: boolean;
-  /** Muestra «Exportar Excel» (ROLES_EXPORTAR; la acción lo vuelve a comprobar). */
+  /** Muestra «Exportar Excel» (PERMISO_EXPORTAR; la acción lo vuelve a comprobar). */
   puedeExportar?: boolean;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);

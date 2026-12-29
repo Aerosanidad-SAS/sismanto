@@ -1,6 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { getProfile, requireRole } from "@/app/api/actions/auth";
-import { rolesDeRuta } from "@/lib/navegacion";
+import { getMisPermisos, getProfile, requirePermiso } from "@/app/api/actions/auth";
 import { listVehicleServiceRevenue } from "@/app/api/actions/service-revenue";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -14,14 +13,13 @@ import { VehicleLecturasKm } from "@/components/vehiculos/vehicle-lecturas-km";
 import { ElectricVehicleInsight } from "@/components/vehiculos/electric-vehicle-insight";
 import { ELECTRIC_VEHICLE_PLACAS } from "@/lib/electric-reference";
 import { VehicleEstadoBadge } from "@/components/vehiculos/vehicle-estado-badge";
-import { centroVisible, puedeCambiarEstadoOperativoVehiculo } from "@/lib/auth-utils";
+import { centroVisible } from "@/lib/auth-utils";
 import { VehicleMaintenanceAlertsPanel } from "@/components/vehiculos/vehicle-maintenance-alerts-panel";
 import { getAlertsForVehicle, getPlanItems } from "@/app/api/actions/plan-mantenimiento";
 import { VehicleSpecsEditor } from "@/components/vehiculos/vehicle-specs-editor";
 import { VehicleGeneralEditor } from "@/components/vehiculos/vehicle-general-editor";
 import { VehicleCostosAnuales } from "@/components/vehiculos/vehicle-costos-anuales";
 import { listarCostosAnuales } from "@/app/api/actions/costos-anuales";
-import { ROLES_EDITAN_COSTOS_ANUALES } from "@/lib/costos-anuales";
 
 async function getVehicle(id: string) {
   try {
@@ -108,7 +106,7 @@ export default async function VehicleDetailPage(
     params: Promise<{ id: string }>;
   }
 ) {
-  await requireRole(rolesDeRuta("/vehiculos"));
+  await requirePermiso("menu.vehiculos");
   const params = await props.params;
   const vehicle = await getVehicle(params.id);
 
@@ -138,23 +136,19 @@ export default async function VehicleDetailPage(
   const centroPropio = centroVisible(profile);
   if (centroPropio && (vehicle as { centro_operativo?: string }).centro_operativo !== centroPropio.codigo) notFound();
 
-  const showRevenue =
-    profile?.role_codigo === "ADMIN" || profile?.role_codigo === "GERENCIAL";
+  const permisos = await getMisPermisos();
+  const showRevenue = permisos.includes("vehiculos.ver.ingresos_ficha");
 
-  const canRegistrarKm =
-    profile?.role_codigo === "ADMIN" ||
-    profile?.role_codigo === "REGULACION" ||
-    profile?.role_codigo === "MANTENIMIENTO";
+  const canRegistrarKm = permisos.includes("vehiculos.crear.km_ficha");
 
-  const canLogMaintenance =
-    profile?.role_codigo === "ADMIN" || profile?.role_codigo === "MANTENIMIENTO";
+  const canLogMaintenance = permisos.includes("mantenimiento.crear.cumplimiento_plan");
 
   const costosAnuales = await listarCostosAnuales(params.id);
-  const puedeEditarCostosAnuales = (ROLES_EDITAN_COSTOS_ANUALES as readonly string[]).includes(profile?.role_codigo ?? "");
+  const puedeEditarCostosAnuales = permisos.includes("mantenimiento.crear.mantenimiento");
 
   const esElectricoFlota = ELECTRIC_VEHICLE_PLACAS.has(String(vehicle.placa || "").toUpperCase());
 
-  const puedeToggleEstadoVehiculo = puedeCambiarEstadoOperativoVehiculo(profile?.role_codigo);
+  const puedeToggleEstadoVehiculo = permisos.includes("vehiculos.editar.estado_operativo");
 
   let revenueRows: any[] = [];
   let serviceTypeOptions: any[] = [];
@@ -191,14 +185,10 @@ export default async function VehicleDetailPage(
                 vehicle={vehicle}
                 centros={centrosOperativos}
                 soloOperacion={Boolean(centroPropio)}
-                canEdit={
-                  profile?.role_codigo === "ADMIN" ||
-                  profile?.role_codigo === "REGULACION" ||
-                  profile?.role_codigo === "MANTENIMIENTO"
-                }
+                canEdit={permisos.includes("vehiculos.editar.datos_ficha")}
               />
               {canRegistrarKm ? <VehicleKilometrajeForm vehicleId={vehicle.id} placa={vehicle.placa} /> : null}
-              {profile?.role_codigo === "ADMIN" ? <VehicleLecturasKm vehicleId={vehicle.id} placa={vehicle.placa} /> : null}
+              {permisos.includes("vehiculos.ver.lecturas_km") ? <VehicleLecturasKm vehicleId={vehicle.id} placa={vehicle.placa} /> : null}
             </div>
           </CardHeader>
           <CardContent className="space-y-2">
@@ -268,11 +258,7 @@ export default async function VehicleDetailPage(
             <CardTitle>Especificaciones</CardTitle>
             <VehicleSpecsEditor
               vehicle={vehicle}
-              canEdit={
-                profile?.role_codigo === "ADMIN" ||
-                profile?.role_codigo === "REGULACION" ||
-                profile?.role_codigo === "MANTENIMIENTO"
-              }
+              canEdit={permisos.includes("vehiculos.editar.datos_ficha")}
             />
           </CardHeader>
           <CardContent className="space-y-2">
@@ -329,7 +315,7 @@ export default async function VehicleDetailPage(
             vehicleId={params.id}
             filas={costosAnuales}
             puedeEditar={puedeEditarCostosAnuales}
-            puedeEliminar={profile?.role_codigo === "ADMIN"}
+            puedeEliminar={permisos.includes("mantenimiento.eliminar.costo_anual")}
           />
         </CardContent>
       </Card>
@@ -347,7 +333,7 @@ export default async function VehicleDetailPage(
               vehicleId={params.id}
               serviceTypes={serviceTypeOptions}
               initialRows={revenueRows}
-              canEdit={profile?.role_codigo === "ADMIN"}
+              canEdit={permisos.includes("vehiculos.editar.ingresos_ficha")}
             />
           </CardContent>
         </Card>

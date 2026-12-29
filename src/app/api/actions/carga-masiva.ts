@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { auditar } from "@/lib/auditoria";
 import { revalidatePath } from "next/cache";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import {
   filaCombustibleImportSchema,
   filaMantenimientoImportSchema,
@@ -82,7 +82,7 @@ function buildMantenimientoDedupeKey(input: {
 export async function importarMantenimientos(
   filas: FilaMantenimiento[]
 ): Promise<ResultadoCarga> {
-  await requireRole(["ADMIN", "ANALISTA"]);
+  await requirePermiso("configuracion.crear.mantenimientos");
   const supabase = createClient();
   const resultado: ResultadoCarga = { exitosos: 0, errores: [], omitidos: [] };
 
@@ -236,7 +236,7 @@ export async function importarMantenimientos(
 }
 
 export async function importarCombustible(filas: FilaCombustible[]): Promise<ResultadoCarga> {
-  await requireRole(["ADMIN", "ANALISTA"]);
+  await requirePermiso("configuracion.crear.mantenimientos");
   const supabase = createClient();
   const resultado: ResultadoCarga = { exitosos: 0, errores: [], omitidos: [] };
 
@@ -313,7 +313,7 @@ export async function importarCombustible(filas: FilaCombustible[]): Promise<Res
 }
 
 export async function importarVehiculos(filas: FilaVehiculo[]): Promise<ResultadoCarga> {
-  await requireRole(["ADMIN", "ANALISTA"]);
+  await requirePermiso("configuracion.crear.mantenimientos");
   const supabase = createClient();
   const resultado: ResultadoCarga = { exitosos: 0, errores: [], omitidos: [] };
 
@@ -458,7 +458,7 @@ export async function importarVehiculos(filas: FilaVehiculo[]): Promise<Resultad
 }
 
 export async function importarProveedores(filas: FilaProveedor[]): Promise<ResultadoCarga> {
-  await requireRole(["ADMIN", "ANALISTA"]);
+  await requirePermiso("configuracion.crear.mantenimientos");
   const supabase = createClient();
   const resultado: ResultadoCarga = { exitosos: 0, errores: [], omitidos: [] };
 

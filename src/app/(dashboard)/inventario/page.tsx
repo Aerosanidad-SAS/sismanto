@@ -1,13 +1,12 @@
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { getMisUbicaciones } from "@/app/api/actions/farmacia";
 import { ConteoPanel } from "@/components/farmacia/conteo-panel";
-import { rolesDeRuta } from "@/lib/navegacion";
 
 export const metadata = { title: "Inventario de farmacia" };
 
 /** Conteo ciego del inventario de la ambulancia, el maletín o el servicio que la persona tiene a cargo hoy. */
 export default async function InventarioPage() {
-  await requireRole(rolesDeRuta("/inventario"));
+  await requirePermiso("menu.inventario");
   const ubicaciones = await getMisUbicaciones();
   return (
     <div className="space-y-6">

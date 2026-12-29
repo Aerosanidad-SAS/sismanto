@@ -1,7 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import {
   AUDITORIA_POR_PAGINA,
   rangoFechasColombia,
@@ -27,7 +27,7 @@ export interface FilaAuditoria {
  */
 export async function listarAuditoria(f: FiltrosAuditoria) {
   const profile = await getProfile();
-  if (profile?.role_codigo !== "ADMIN") return { filas: [] as FilaAuditoria[], total: 0, error: "Solo el Administrador puede ver la bitácora" };
+  if (!profile || !(await getMisPermisos()).includes("auditoria.ver")) return { filas: [] as FilaAuditoria[], total: 0, error: "Solo el Administrador puede ver la bitácora" };
 
   const supabase = createClient();
   const desdeFila = (Math.max(1, f.pagina) - 1) * AUDITORIA_POR_PAGINA;

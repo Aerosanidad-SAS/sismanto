@@ -5,7 +5,7 @@ import { auditar } from "@/lib/auditoria";
 import { revalidatePath } from "next/cache";
 import type { MaintenanceFormData } from "@/lib/validations";
 import { maintenanceSchema } from "@/lib/validations";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { randomUUID } from "node:crypto";
 import {
   esRutaSoporteDe,
@@ -41,7 +41,7 @@ async function countNovedadesAbiertas(vehicleId: string): Promise<number> {
 }
 
 export async function crearMantenimiento(formData: MaintenanceFormData) {
-  const perfil = await requireRole(["ADMIN", "ANALISTA", "MANTENIMIENTO"]);
+  const perfil = await requirePermiso("mantenimiento.crear.mantenimiento");
   const parsed = maintenanceSchema.safeParse(formData);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
 
@@ -151,7 +151,7 @@ export async function crearMantenimiento(formData: MaintenanceFormData) {
  * a `crearMantenimiento`.
  */
 export async function subirSoporteMantenimiento(formData: FormData): Promise<{ path: string } | { error: string }> {
-  const perfil = await requireRole(["ADMIN", "ANALISTA", "MANTENIMIENTO"]);
+  const perfil = await requirePermiso("mantenimiento.crear.mantenimiento");
   const archivo = formData.get("soporte");
   if (!(archivo instanceof File) || archivo.size === 0) return { error: "Elige un archivo" };
   if (archivo.size > SOPORTE_TAMANO_MAXIMO) return { error: "El soporte no puede pesar más de 8 MB" };
@@ -168,7 +168,7 @@ export async function subirSoporteMantenimiento(formData: FormData): Promise<{ p
 
 /** URL firmada (1 hora) para abrir el soporte de un mantenimiento; el bucket es privado. */
 export async function urlSoporteMantenimiento(idManto: number): Promise<{ url: string } | { error: string }> {
-  await requireRole(["ADMIN", "ANALISTA", "MANTENIMIENTO"]);
+  await requirePermiso("mantenimiento.ver.soporte_mantenimiento");
   if (!Number.isInteger(idManto) || idManto <= 0) return { error: "ID inválido" };
   const supabase = createClient();
   const { data } = await supabase.from("maintenance_records").select("soporte_path").eq("id_manto", idManto).maybeSingle();
@@ -191,7 +191,7 @@ export async function actualizarMantenimientoCampo(
     descripcionTrabajo?: string;
   }
 ): Promise<{ success?: boolean; error?: string }> {
-  await requireRole(["ADMIN", "ANALISTA", "MANTENIMIENTO"]);
+  await requirePermiso("mantenimiento.editar.factura_mantenimiento");
 
   if (!idManto) return { error: "ID inválido" };
 

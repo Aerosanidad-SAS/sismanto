@@ -3,9 +3,6 @@
  * Sin dependencias de servidor: las usan páginas, acciones y componentes de cliente.
  */
 
-/** Quién usa los Formatos TI: el área de Sistemas. En SISRES cada formato tiene su permiso por rol (arranca en cero); acá, ADMIN y ANALISTA. */
-export const ROLES_FORMATOS_TI = ["ADMIN", "ANALISTA"] as const;
-
 export const FORMATOS_POR_PAGINA = 25;
 
 /** Opciones de las pruebas de un listado de chequeo. En SISRES se guarda "N-A" (con guion) para "N/A". */

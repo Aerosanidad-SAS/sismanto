@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { getProfile } from "@/app/api/actions/auth";
+import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import { auditar } from "@/lib/auditoria";
 import {
   CAMPOS_OPCIONES_SERVICIO,
@@ -32,7 +32,7 @@ const listaSchema = z.array(z.string().max(MAX_LARGO_OPCION, `Cada opción puede
 /** Reemplaza la lista completa de opciones de un campo. Solo ADMIN. Una lista vacía no se permite. */
 export async function guardarOpcionesServicio(campo: string, opciones: string[]) {
   const profile = await getProfile();
-  if (!profile || profile.role_codigo !== "ADMIN") return { error: "Solo un Administrador puede configurar estas opciones" };
+  if (!profile || !(await getMisPermisos()).includes("servicios.gestionar.configuracion")) return { error: "Solo un Administrador puede configurar estas opciones" };
   if (!esCampoOpcionesServicio(campo)) return { error: "Campo no configurable" };
   const parsed = listaSchema.safeParse(opciones);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Datos inválidos" };
@@ -56,7 +56,7 @@ export async function guardarOpcionesServicio(campo: string, opciones: string[])
 /** Vuelve un campo a sus opciones de fábrica (borra la lista del administrador). Solo ADMIN. */
 export async function restaurarOpcionesServicio(campo: string) {
   const profile = await getProfile();
-  if (!profile || profile.role_codigo !== "ADMIN") return { error: "Solo un Administrador puede configurar estas opciones" };
+  if (!profile || !(await getMisPermisos()).includes("servicios.gestionar.configuracion")) return { error: "Solo un Administrador puede configurar estas opciones" };
   if (!esCampoOpcionesServicio(campo)) return { error: "Campo no configurable" };
   const { error } = await createClient().from("servicio_opciones_campo").delete().eq("campo", campo);
   if (error) return { error: error.message };

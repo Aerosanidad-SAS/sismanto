@@ -1,9 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { VehiculosTablaExpandible } from "@/components/vehiculos/vehiculos-tabla-expandible";
-import { requireRole } from "@/app/api/actions/auth";
-import { rolesDeRuta } from "@/lib/navegacion";
-import { centroVisible, puedeCambiarEstadoOperativoVehiculo } from "@/lib/auth-utils";
+import { getMisPermisos, requirePermiso } from "@/app/api/actions/auth";
+import { centroVisible } from "@/lib/auth-utils";
 import { AlertasHojaDeVida } from "@/components/vehiculos/alertas-hoja-de-vida";
 import { hoyBogota } from "@/lib/fechas";
 import { puedeExportar } from "@/lib/exportar-listado";
@@ -34,9 +33,10 @@ async function contarCostosEstimados(): Promise<number> {
 }
 
 export default async function VehiculosPage() {
-  const profile = await requireRole(rolesDeRuta("/vehiculos"));
+  const profile = await requirePermiso("menu.vehiculos");
   const [vehicles, estimados] = await Promise.all([getVehicles(centroVisible(profile)?.codigo ?? null), contarCostosEstimados()]);
-  const puedeEditarEstado = puedeCambiarEstadoOperativoVehiculo(profile?.role_codigo);
+  const permisos = await getMisPermisos();
+  const puedeEditarEstado = permisos.includes("vehiculos.editar.estado_operativo");
 
   return (
     <div className="space-y-8">
@@ -65,7 +65,7 @@ export default async function VehiculosPage() {
           <VehiculosTablaExpandible
             vehicles={vehicles}
             puedeEditarEstado={puedeEditarEstado}
-            puedeExportar={puedeExportar(profile?.role_codigo, "vehiculos")}
+            puedeExportar={puedeExportar(permisos, "vehiculos")}
           />
         </CardContent>
       </Card>

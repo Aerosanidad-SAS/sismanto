@@ -5,7 +5,7 @@ import { KpiMantenimiento } from "@/components/charts/kpi-mantenimiento";
 import { getKpisMantenimiento } from "@/app/api/actions/kpis-mantenimiento";
 import { isReferenceSparkCombustionPlaca } from "@/lib/fleet-reference-plates";
 import { getMetricasConsumo } from "@/app/api/actions/consumo";
-import { requireRole } from "@/app/api/actions/auth";
+import { requirePermiso } from "@/app/api/actions/auth";
 import { costosPorVehiculo } from "@/lib/costos-vehiculo";
 import { diasDelRango, esDia, hoyBogota, limitesInstante } from "@/lib/fechas";
 import { KpisSkeleton } from "@/components/layout/skeletons";
@@ -219,7 +219,7 @@ export default async function KPIsPage(
   }
 ) {
   const searchParams = await props.searchParams;
-  await requireRole(["ADMIN", "GERENCIAL", "ANALISTA"]);
+  await requirePermiso("mantenimiento.pantalla.kpis");
   const hoy = hoyBogota();
   const fechaInicio = esDia(searchParams.inicio) ? searchParams.inicio : "2024-01-01";
   const fechaFin = esDia(searchParams.fin) && searchParams.fin >= fechaInicio ? searchParams.fin : hoy;

@@ -75,4 +75,28 @@ servicio no pasan por las reglas del trigger (no hay usuario): la acción del se
 usar el cliente del usuario.
 
 Supuestos que falta confirmar con Daniel: un rol por usuario; el centro operativo sigue aparte del rol; no se cambia de
-rol a alguien con turno abierto (lo hará la acción del servidor, en el PR de la pantalla).
+rol a alguien con turno abierto (lo aplica la migración 172).
+
+## Permisos del servidor y del menú (migración 172)
+
+Sin tablas nuevas. `permisos` gana la columna `tipo`: `pantalla` (entradas del menú `menu.<ruta>` y pantallas),
+`accion` (lo que el servidor deja hacer, más los especiales de la 170) y `datos` (las reglas de la base de la 170).
+
+- Cada `requireRole([...])` del servidor pasó a `requirePermiso("codigo")`: 87 permisos para 144 llamadas, cada uno
+  sembrado en exactamente los roles de antes. Catálogo y usos en `scripts/permisos/servidor-172.json`; lo genera
+  `scripts/permisos/generar-172.mjs` y lo comprueba `src/lib/permisos-servidor.test.ts`.
+- El menú, sus pestañas, las páginas que usaban `rolesDeRuta` y el chat IA se abren con `menu.<claveDeRuta(href)>`:
+  42 permisos con los roles de `navegacion.ts` (foto en `scripts/permisos/menu-172.json`), menos lo que un
+  administrador había ocultado en `rol_modulo_oculto` (107). Esa tabla queda sin uso.
+- Cambia la regla de la 170: quien tiene `usuarios.gestionar_permisos` puede otorgar cualquier permiso (antes solo los de
+  su rol, lo que impedía armar un rol con cerrar turno, que es solo de OVEM). Sigue sin poder cambiar su propio rol.
+- Regla nueva (trigger `user_profiles_guardia_turno`): no cambia el `role_id` de quien tiene un `vehicle_assignments`
+  con `activo = true`, venga de la pantalla de roles o de la ficha del usuario. Supuesto: `activo` es el turno abierto.
+- Un rol creado que abre una pantalla sin permiso termina en Soporte técnico (`getDefaultRoute`), que abre cualquiera.
+
+- Botones, pestañas y filtros también van por permiso (`getMisPermisos()`): cada uno pide el permiso de la acción del
+  servidor que llama cuando tiene los mismos roles; si no, un permiso de interfaz de `scripts/permisos/interfaz-172.json`
+  sembrado con los roles exactos de la comparación vieja. Nadie gana ni pierde botones. Las páginas más estrictas que su
+  acción, y las comprobaciones que se
+  quedan por rol a propósito (las que describen a la persona), están en `docs/PERMISOS_INTERFAZ.md`.
+- `usuarios.gestionar_permisos` y `menu.admin_permisos` son solo de ADMIN: el trigger rechaza otorgarlos a otro rol.

@@ -27,8 +27,10 @@ import { Button } from "@/components/ui/button";
 import { RoleSwitcher, RoleSwitchBanner } from "@/components/dev/role-switcher";
 import { CampanaAlertas } from "@/components/layout/campana-alertas";
 import { AvisosTripulacion } from "@/components/avisos/avisos-tripulacion";
-import { NAV_GROUPS } from "@/lib/navegacion";
-import { moduloVisible } from "@/lib/permisos";
+import { CHAT_IA, MENU, type NavItem } from "@/lib/navegacion";
+import { entradaDePestana, moduloDeRuta, moduloVisible, rutasVisibles } from "@/lib/permisos";
+import { ChatFlotante } from "@/components/ai/chat-flotante";
+import { TabsDeRuta } from "./tabs-de-ruta";
 import { getRedirectFor } from "./role-redirects";
 import { ShellContentSkeleton } from "./skeletons";
 
@@ -53,15 +55,15 @@ const SIDEBAR_COLLAPSE_KEY = "aeromanto-sidebar-collapsed";
 /** Secciones del menú desplegadas por el usuario ({ [label]: boolean }); se recuerdan entre visitas. */
 const NAV_OPEN_GROUPS_KEY = "sismanto-nav-open-groups";
 
+// Por rol a propósito (no son permisos): la forma del menú y los avisos de tripulación dependen del trabajo de la persona.
 /** Roles whose daily work fits in a handful of links: the menu is a flat list, with no collapsible sections. */
 const FLAT_MENU_ROLES: readonly UserRole[] = ["OVEM", "REGULACION"];
 // Reciben avisos de servicio asignado (migración 165).
 // FARMACIA recibe aquí los avisos de faltantes del inventario.
 const ROLES_TRIPULACION: readonly UserRole[] = ["OVEM", "MEDICO", "AUXILIAR_ENFERMERIA", "FARMACIA"];
 
-function isActiveHref(pathname: string | null, href: string): boolean {
-  return pathname === href || (href !== "/" && Boolean(pathname?.startsWith(href)));
-}
+/** Entrada visible del menú: lleva a la primera ruta que el rol abre y se marca activa si la página es una de sus rutas. */
+type EntradaVisible = { name: string; icon: NavItem["icon"]; hint: string; href: string; rutas: string[] };
 
 /**
  * Client shell of the dashboard (menu, drawer, collapse state). The profile and the modules hidden for the role arrive
@@ -84,6 +86,7 @@ export function DashboardShell({
   /** Solo lg+: barra lateral estrecha (iconos). En móvil el drawer siempre muestra texto completo. */
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const [chatAbierto, setChatAbierto] = useState(false);
 
   useEffect(() => {
     try {
@@ -147,10 +150,20 @@ export function DashboardShell({
     };
   }, [mobileNavOpen]);
 
+  // Módulo de la página actual (el href registrado más largo que la contiene): marca la entrada activa.
+  const moduloActual = pathname ? moduloDeRuta(pathname) : null;
+
+  // Barra de pestañas: solo en la ruta exacta de una pestaña, con las que el rol abre. Con una sola no aporta nada.
+  const entradaActual = pathname ? entradaDePestana(pathname) : null;
+  const pestanas = entradaActual ? rutasVisibles(entradaActual, ocultos) : [];
+
   const navGroups = useMemo(() => {
-    const visible = NAV_GROUPS.map((g) => ({
-      ...g,
-      items: g.items.filter((n) => moduloVisible(n, profile.role_codigo, ocultos)),
+    const visible = MENU.map((g) => ({
+      label: g.label,
+      items: g.entries.flatMap((e): EntradaVisible[] => {
+        const rutas = rutasVisibles(e, ocultos).map((i) => i.href);
+        return rutas.length > 0 ? [{ name: e.name, icon: e.icon, hint: e.hint, href: rutas[0], rutas }] : [];
+      }),
     })).filter((g) => g.items.length > 0);
     if (!FLAT_MENU_ROLES.includes(profile.role_codigo)) return visible;
     return [{ label: null, items: visible.flatMap((g) => g.items) }];
@@ -158,7 +171,7 @@ export function DashboardShell({
 
   // La sección de la página actual siempre se abre al navegar (las demás conservan lo que el usuario dejó).
   useEffect(() => {
-    const activa = navGroups.find((g) => g.label && g.items.some((n) => isActiveHref(pathname, n.href)));
+    const activa = navGroups.find((g) => g.label && g.items.some((n) => n.rutas.includes(moduloActual ?? "")));
     if (activa?.label) {
       const label = activa.label;
       setOpenGroups((prev) => (prev[label] ? prev : { ...prev, [label]: true }));
@@ -168,9 +181,16 @@ export function DashboardShell({
   }, [pathname, profile]);
 
   const showCollapsedChrome = sidebarCollapsed;
+  // /ai-chat ya es el chat a página completa: ahí no va el botón.
+  const chatVisible = moduloVisible(CHAT_IA, ocultos) && pathname !== CHAT_IA.href;
+  const chatPanelAbierto = chatVisible && chatAbierto;
 
   return (
-    <div className="min-h-screen bg-background min-h-[100dvh]">
+    // data-chat-ia: los avisos fijos (avisos-servicios, avisos-tripulacion) lo leen para subir sobre el botón flotante.
+    <div
+      className="min-h-screen bg-background min-h-[100dvh]"
+      data-chat-ia={chatVisible ? (chatPanelAbierto ? "abierto" : "cerrado") : undefined}
+    >
       <a
         href="#contenido"
         className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground"
@@ -349,7 +369,7 @@ export function DashboardShell({
           {navGroups.map((group, gi) => {
             const label = group.label;
             const open = label === null || openGroups[label] === true;
-            const groupHasActive = group.items.some((n) => isActiveHref(pathname, n.href));
+            const groupHasActive = group.items.some((n) => n.rutas.includes(moduloActual ?? ""));
             const panelId = `nav-group-${gi}`;
             return (
             <div key={label ?? `grupo-${gi}`} className={cn(gi > 0 && "pt-1")}>
@@ -385,7 +405,7 @@ export function DashboardShell({
               >
                 {group.items.map((item) => {
                   const Icon = item.icon;
-                  const isActive = isActiveHref(pathname, item.href);
+                  const isActive = item.rutas.includes(moduloActual ?? "");
                   return (
                     <Link
                       key={item.name}
@@ -454,7 +474,9 @@ export function DashboardShell({
           "transition-[padding] duration-200 ease-out min-h-[100dvh]",
           /* Espacio lateral solo en escritorio cuando el sidebar está fijo visible */
           "lg:pl-72",
-          showCollapsedChrome && "lg:!pl-[4.75rem]"
+          showCollapsedChrome && "lg:!pl-[4.75rem]",
+          // El panel del chat le quita su ancho al contenido en vez de taparlo.
+          chatPanelAbierto && "lg:pr-[400px]"
         )}
       >
         <RoleSwitchBanner />
@@ -470,9 +492,21 @@ export function DashboardShell({
             "pb-[max(1.25rem,env(safe-area-inset-bottom))]"
           )}
         >
-          <div className="max-w-[1600px] mx-auto">{redirectTo ? <ShellContentSkeleton /> : children}</div>
+          <div className="max-w-[1600px] mx-auto">
+            {redirectTo ? (
+              <ShellContentSkeleton />
+            ) : (
+              <>
+                {entradaActual && pestanas.length > 1 && pathname && (
+                  <TabsDeRuta titulo={entradaActual.name} tabs={pestanas} activa={pathname} />
+                )}
+                {children}
+              </>
+            )}
+          </div>
         </main>
       </div>
+      {chatVisible && <ChatFlotante abierto={chatPanelAbierto} onCambiar={setChatAbierto} />}
     </div>
   );
 }

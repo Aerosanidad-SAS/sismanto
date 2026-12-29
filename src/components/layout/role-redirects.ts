@@ -42,6 +42,6 @@ export function getRedirectFor(role: UserRole, pathname: string, hiddenModules: 
   const byRole = getRoleRedirect(role, pathname);
   if (byRole && byRole !== pathname) return byRole;
   if (!rutaOculta(pathname, hiddenModules)) return null;
-  const fallback = rutaDeRespaldo(role, hiddenModules, getDefaultRoute(role));
+  const fallback = rutaDeRespaldo(hiddenModules, getDefaultRoute(role));
   return fallback && fallback !== pathname ? fallback : null;
 }
