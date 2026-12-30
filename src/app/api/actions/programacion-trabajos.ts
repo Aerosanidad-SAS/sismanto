@@ -35,7 +35,7 @@ export async function listarTrabajosPorProgramar(): Promise<TrabajosPorProgramar
   const [novedades, alertas, decisiones, proveedores, servicios] = await Promise.all([
     db.from("incidents").select("id, vehicle_id, descripcion, severidad, afecta_operatividad, fecha_reporte").in("estado", ["ABIERTO", "EN_PROCESO"]).in("vehicle_id", ids),
     db.from("vehicle_maintenance_alerts").select("vehicle_id, plan_item_id, descripcion, km_restantes, dias_restantes, nivel_alerta").in("nivel_alerta", ["ROJA", "NARANJA"]).in("vehicle_id", ids),
-    db.from("maintenance_schedule").select("vehicle_id, incident_id, plan_item_id, decision, fecha, proveedor, motivo").in("vehicle_id", ids).order("created_at", { ascending: false }).limit(1000),
+    db.from("maintenance_job_decisions").select("vehicle_id, incident_id, plan_item_id, decision, fecha, proveedor, motivo").in("vehicle_id", ids).order("created_at", { ascending: false }).limit(1000),
     db.from("suppliers").select("nombre").order("nombre"),
     puedeDecidir
       ? db.from("medical_services").select("vehicle_id").in("etapa", ["PROGRAMADO", "CURSO"]).gte("fecha_hora_programacion", lim.desde).lt("fecha_hora_programacion", lim.hastaExclusivo)
@@ -119,7 +119,14 @@ export async function decidirTrabajo(input: z.infer<typeof decisionSchema>): Pro
   const hoy = hoyBogota();
   if (d.decision === "APLAZADO" && d.fecha <= hoy) return { error: "Aplaza a una fecha posterior a hoy." };
 
-  const { error } = await (createClient() as any).from("maintenance_schedule").insert({
+  const db = createClient() as any;
+  // El origen debe ser de ese vehículo: una novedad suya, o un trabajo del plan con aviso en él.
+  const { data: origen } = await (d.origen === "NOVEDAD"
+    ? db.from("incidents").select("vehicle_id").eq("id", d.id).eq("vehicle_id", d.vehicleId)
+    : db.from("vehicle_maintenance_alerts").select("vehicle_id").eq("plan_item_id", d.id).eq("vehicle_id", d.vehicleId));
+  if (!origen?.length) return { error: "Ese trabajo ya no está en la lista. Recarga la página." };
+
+  const { error } = await db.from("maintenance_job_decisions").insert({
     vehicle_id: d.vehicleId,
     incident_id: d.origen === "NOVEDAD" ? d.id : null,
     plan_item_id: d.origen === "PLAN" ? d.id : null,
