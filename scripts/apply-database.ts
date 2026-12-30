@@ -200,6 +200,7 @@ const MIGRATIONS: { name: string; file: string }[] = [
   { name: "159_vehiculos_fuera_de_circulacion.sql", file: "scripts/migrations/159_vehiculos_fuera_de_circulacion.sql" },
   { name: "180_tripulacion_placa_y_ubicacion_farmacia.sql", file: "scripts/migrations/180_tripulacion_placa_y_ubicacion_farmacia.sql" },
   { name: "181_permisos_circulacion.sql",                    file: "scripts/migrations/181_permisos_circulacion.sql" },
+  { name: "182_sin_factura_y_sin_aprobacion.sql",            file: "scripts/migrations/182_sin_factura_y_sin_aprobacion.sql" },
   { name: "183_programacion_trabajos.sql",                   file: "scripts/migrations/183_programacion_trabajos.sql" },
 ];
 

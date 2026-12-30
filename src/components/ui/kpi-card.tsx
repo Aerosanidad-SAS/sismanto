@@ -28,7 +28,7 @@ export function KpiCard({
       <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 px-3.5 py-3">
         <div className="flex min-w-0 items-start gap-2">
           <CardTitle className="text-sm font-medium leading-tight">{title}</CardTitle>
-          {help ? <span className="shrink-0">{help}</span> : null}
+          {help ? <span className="relative z-10 shrink-0">{help}</span> : null}
         </div>
         <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
       </CardHeader>
