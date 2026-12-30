@@ -101,7 +101,7 @@ export async function getDisponibilidadPorVehiculo(
       Date.parse(lim.desde),
       Date.parse(lim.hastaExclusivo) - 1,
       Date.now(),
-      history.length > 0 ? Date.parse(history[0].fecha_cambio) : undefined,
+      history.length > 0 ? Date.parse((history[0] as { fecha_cambio: string }).fecha_cambio) : undefined,
     );
 
     return vehiclesOperativos.map((v) => {
