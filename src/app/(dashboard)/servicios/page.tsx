@@ -19,7 +19,7 @@ import { getMisPermisos, getProfile, requirePermiso } from "@/app/api/actions/au
 import { getFleetWithAssignments, getUsuariosPorRol } from "@/app/api/actions/regulacion";
 import { ServiciosTabla } from "@/components/servicios/servicios-tabla";
 import { ServiciosPorOvem } from "@/components/servicios/servicios-por-ovem";
-import { nombresPorUsuario } from "@/lib/servicios-por-ovem";
+import { nombresPorUsuario, turnoPorVehiculo } from "@/lib/servicios-por-ovem";
 import { MisServicios } from "@/components/servicios/mis-servicios";
 import { ResumenOperativo } from "@/components/gerencial/resumen-operativo";
 import { centroVisible } from "@/lib/auth-utils";
@@ -137,7 +137,7 @@ export default async function ServiciosPage(
     <div>
       <h2 className="text-xl mb-3">{profile?.role_codigo === "ADMIN" ? "Servicios por OVEM" : "Mis servicios asignados"}</h2>
       {profile?.role_codigo === "ADMIN" ? (
-        <ServiciosPorOvem servicios={misServicios as any} nombres={nombresPorUsuario(ovemsDisponibles)} />
+        <ServiciosPorOvem servicios={misServicios as any} nombres={nombresPorUsuario(ovemsDisponibles)} turno={turnoPorVehiculo(flota as any)} />
       ) : (
         <MisServicios servicios={misServicios as any} requeridos={requeridosFinalizar} />
       )}

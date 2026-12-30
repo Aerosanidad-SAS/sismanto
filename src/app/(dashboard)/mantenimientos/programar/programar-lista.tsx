@@ -21,6 +21,7 @@ export function ProgramarLista({ trabajos, proveedores, serviciosHoy, puedeDecid
   const [proveedor, setProveedor] = useState("");
   const [motivo, setMotivo] = useState("");
   const [error, setError] = useState("");
+  const [ver, setVer] = useState<"TODO" | Trabajo["origen"]>("TODO");
 
   const abrir = (t: Trabajo, decision: "HOY" | "APLAZADO") => {
     setAbierto({ clave: clave(t), decision });
@@ -51,13 +52,21 @@ export function ProgramarLista({ trabajos, proveedores, serviciosHoy, puedeDecid
   }
 
   return (
+    <div className="space-y-3">
+      <div role="group" aria-label="Qué ver" className="flex flex-wrap gap-2">
+        {([["TODO", "Todo"], ["NOVEDAD", "Novedades"], ["PLAN", "Plan preventivo"]] as const).map(([valor, etiqueta]) => (
+          <Button key={valor} size="sm" className="min-h-11" variant={ver === valor ? "default" : "outline"} aria-pressed={ver === valor} onClick={() => setVer(valor)}>
+            {etiqueta} ({valor === "TODO" ? trabajos.length : trabajos.filter((t) => t.origen === valor).length})
+          </Button>
+        ))}
+      </div>
     <ul className="space-y-3">
       <datalist id="proveedores-programar">
         {proveedores.map((p) => (
           <option key={p} value={p} />
         ))}
       </datalist>
-      {trabajos.map((t) => {
+      {trabajos.filter((t) => ver === "TODO" || t.origen === ver).map((t) => {
         const estado = estadoDe(t, hoy);
         const nServicios = serviciosHoy?.[t.vehicleId] ?? 0;
         const editando = abierto?.clave === clave(t);
@@ -121,5 +130,6 @@ export function ProgramarLista({ trabajos, proveedores, serviciosHoy, puedeDecid
         );
       })}
     </ul>
+    </div>
   );
 }
