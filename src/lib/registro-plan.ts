@@ -66,7 +66,3 @@ export const ETIQUETA_APROBACION: Record<EstadoAprobacion, string> = {
 /** «Sin factura»: ni número, ni factura procesada, ni soporte (spec §4). Derivado: no hay columna. */
 export const sinFactura = (r: { numero_factura?: string | null; invoice_job_id?: string | null; soporte_path?: string | null }) =>
   !r.numero_factura?.trim() && !r.invoice_job_id && !r.soporte_path;
-
-/** Motivo de rechazo: lo mismo que exige la base (mr_motivo_rechazo_check). */
-export const errorMotivoRechazo = (motivo: string) =>
-  motivo.trim().length >= 5 ? null : "Escribe por qué lo rechazas (al menos 5 caracteres).";
