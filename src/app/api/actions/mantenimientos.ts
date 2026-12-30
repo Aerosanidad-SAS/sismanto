@@ -10,7 +10,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { diaEnBogota } from "@/lib/fechas";
 import { getAlertsForVehicle, getPlanItems } from "@/app/api/actions/plan-mantenimiento";
-import { errorMotivoRechazo, trabajosParaRegistro, type TrabajoRegistro } from "@/lib/registro-plan";
+import { trabajosParaRegistro, type TrabajoRegistro } from "@/lib/registro-plan";
 import {
   esRutaSoporteDe,
   rutaSoporte,
@@ -288,32 +288,5 @@ export async function corregirCumplimiento(idManto: number, planItemIds: number[
   await auditar("MODIFICAR", "mantenimientos", idManto, `Cumplimiento del plan corregido (${ok.data.ids.length} trabajos)`);
   revalidatePath("/mantenimientos");
   revalidatePath("/proximos-mantenimientos");
-  return { error: null };
-}
-
-/**
- * Aprobar o rechazar un registro (solo ADMIN; el trigger de la 175 también lo exige). Aprobar suma el costo;
- * rechazar lo saca de costos y borra el cumplimiento del plan que había hecho.
- */
-export async function aprobarMantenimiento(idManto: number, aprobar: boolean, motivo = ""): Promise<{ error: string | null }> {
-  await requirePermiso("mantenimiento.gestionar.aprobacion");
-  if (!idMantoSchema.safeParse(idManto).success) return { error: "ID inválido" };
-  if (!aprobar) {
-    const sinMotivo = errorMotivoRechazo(motivo);
-    if (sinMotivo) return { error: sinMotivo };
-  }
-  const supabase = createClient() as any;
-  const { data, error } = await supabase
-    .from("maintenance_records")
-    .update(aprobar ? { estado_aprobacion: "APROBADO", motivo_rechazo: null } : { estado_aprobacion: "RECHAZADO", motivo_rechazo: motivo.trim() })
-    .eq("id_manto", idManto)
-    .eq("estado_aprobacion", "PENDIENTE")
-    .select("id_manto");
-  if (error) return { error: error.message };
-  if (!data?.length) return { error: "Ese mantenimiento ya no está pendiente. Recarga la página." };
-  await auditar("MODIFICAR", "mantenimientos", idManto, aprobar ? "Mantenimiento aprobado" : `Mantenimiento rechazado: ${motivo.trim()}`);
-  revalidatePath("/mantenimientos");
-  revalidatePath("/proximos-mantenimientos");
-  revalidatePath("/");
   return { error: null };
 }

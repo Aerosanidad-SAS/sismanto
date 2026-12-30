@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { errorMotivoRechazo, exigeKm, marcadosValidos, pideAtencion, sinFactura, trabajosParaRegistro } from "./registro-plan";
+import { exigeKm, marcadosValidos, pideAtencion, sinFactura, trabajosParaRegistro } from "./registro-plan";
 import type { MaintenanceAlert, MaintenancePlanItem } from "@/types";
 
 const item = (id: number, descripcion: string, intervalo_km = 5000, intervalo_dias = 0) => ({ id, descripcion, intervalo_km, intervalo_dias }) as MaintenancePlanItem;
@@ -29,11 +29,9 @@ test("de la URL solo se marcan trabajos del plan del vehículo", () => {
   assert.deepEqual(marcadosValidos([{ plan_item_id: 1 }, { plan_item_id: 2 }], [2, 9]), [2]);
 });
 
-test("sin factura y motivo de rechazo", () => {
+test("sin factura", () => {
   assert.equal(sinFactura({ numero_factura: null, invoice_job_id: null, soporte_path: null }), true);
   assert.equal(sinFactura({ numero_factura: "  " }), true);
   assert.equal(sinFactura({ numero_factura: "FE-1" }), false);
   assert.equal(sinFactura({ soporte_path: "u/x.pdf" }), false);
-  assert.ok(errorMotivoRechazo("no"));
-  assert.equal(errorMotivoRechazo("Factura de otro vehículo"), null);
 });

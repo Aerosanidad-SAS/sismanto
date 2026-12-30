@@ -115,8 +115,9 @@ Tabla nueva `supplier_categories` (catálogo editable; sin DELETE, se desactiva 
 `maintenance_records` gana `estado_aprobacion`, `aprobado_por`, `aprobado_at` y `motivo_rechazo`:
 - Registrar y marcar qué trabajos del plan cubrió exige `mantenimiento.crear.mantenimiento` (las funciones de la 175 lo
   comprueban en la base).
-- Lo que registra quien tiene `mantenimiento.gestionar.aprobacion` (nuevo, hoy ADMIN) nace APROBADO; lo demás nace
-  PENDIENTE y solo ese permiso cambia el estado (trigger). Lo que inserta la clave de servicio conserva lo que traiga.
+- Desde la 182 todo registro nace APROBADO: el ADMIN no aprueba. Cambiar el estado sigue exigiendo
+  `mantenimiento.gestionar.aprobacion` (trigger). Lo que inserta la clave de servicio conserva lo que traiga.
+- `maintenance_pending.motivo` (182): factura por llegar o trabajo propio. No cambia quién lee ni escribe la tabla.
 
 ## vehicle_circulacion_historial (migración 159, aplicada después de la 175)
 
