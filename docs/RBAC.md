@@ -137,3 +137,13 @@ Bitácora append-only de retiros (FDC, fuera de circulación) y reintegros de ve
 | UPDATE directo de las columnas | nadie desde la app | trigger `trg_vehicles_circulacion_protegida` (aunque REGULACION y ANALISTA tengan UPDATE sobre `vehicles`) |
 | Crear preop, programación, titular, asignación, solicitud de asignación o servicio sobre un vehículo FDC | nadie desde la app | triggers `trg_*_vehiculo_en_circulacion` (la clave de servicio y el ETL quedan por fuera para cargar historia) |
 | Cargar mantenimiento, factura, ítem del plan o combustible a un vehículo FDC | `vehiculos.gestionar.circulacion` (override explícito: casilla «Incluir vehículos fuera de circulación» en nuevo mantenimiento, cargar facturas y revisión de facturas; queda en auditoría) | triggers `trg_maintenance_records_fdc_solo_admin`, `trg_fuel_logs_fdc_solo_admin`, `trg_vehicle_maintenance_log_fdc_solo_admin` + `revisarCargaSobreFdc` en las acciones; cargas masivas e importación de combustible rechazan la fila; el cron de facturas la manda a revisión |
+
+## maintenance_schedule (migración 183): trabajos por programar
+
+Bitácora de decisiones «hoy» / «aplazado» sobre novedades y trabajos del plan. RLS activa.
+
+| Operación | Permiso | Hoy lo tienen |
+|---|---|---|
+| SELECT | `mantenimiento.pantalla.mantenimientos` | ADMIN, ANALISTA, MANTENIMIENTO |
+| INSERT | `mantenimiento.gestionar.programacion` (nuevo) | ADMIN |
+| UPDATE / DELETE | nadie (REVOKE) | — |

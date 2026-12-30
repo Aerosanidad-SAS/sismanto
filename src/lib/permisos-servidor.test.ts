@@ -12,7 +12,7 @@ const interfaz: Permiso[] = JSON.parse(readFileSync("scripts/permisos/interfaz-1
 const catalogo = [...servidor, ...interfaz];
 const sql172 = readFileSync("scripts/migrations/172_permisos_servidor_y_menu.sql", "utf8");
 // Catálogo de la 170 más los permisos que agregan migraciones posteriores a la 172 (174, 175…).
-const sql170 = ["170_permisos_por_rol.sql", "174_categorias_proveedores.sql", "175_registro_cumple_plan.sql"]
+const sql170 = ["170_permisos_por_rol.sql", "174_categorias_proveedores.sql", "175_registro_cumple_plan.sql", "183_programacion_trabajos.sql"]
   .map((f) => readFileSync(`scripts/migrations/${f}`, "utf8")).join("\n");
 
 function archivos(dir: string): string[] {
