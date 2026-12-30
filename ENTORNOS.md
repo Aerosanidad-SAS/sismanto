@@ -55,6 +55,7 @@ Aquí se anota lo que se hace en el servidor y no queda en ningún PR. Lo que ca
   - `dev` y `staging` se publican solos. Se probó con una versión dañada y volvió sola la anterior.
   - Hay un panel de base de datos para `dev` y `staging` (Supabase Studio), sin acceso desde internet; lo administra David.
   - Producción está preparada, sin abrir al público. Se publica a mano desde `main`, con respaldo previo y confirmación escrita. Se ensayó en una réplica; en producción no se ha usado.
+- **30 dic, solo en `dev`:** en captación quedan obligatorios «Tipo de atención», «Patología por sistema» y «Notificación obligatoria», como en SISRES. «Tipo de vuelo» ya lo era. Se deshace en Captación → Configurar campos.
 
 **Falta para producción:** promover `dev` → `staging` → `main`, cargar los usuarios, acordar la fecha del corte, copiar de nuevo la base con sus migraciones pendientes y cambiar el dominio.
 
