@@ -36,7 +36,7 @@ import { soloEnCirculacion } from "@/lib/vehiculos-circulacion";
 export const metadata = { title: "Servicios" };
 
 // Por rol a propósito: es la vista de la tripulación (médico y auxiliar ven lo que les asignaron), no un permiso.
-// El ADMIN ve la misma lista corta, pero de todos los servicios activos (ver `modoAdmin` en MisServicios).
+// El ADMIN ve todos los servicios activos, agrupados por OVEM y sin botones de paso.
 const ROLES_MIS_SERVICIOS = ["MEDICO", "AUXILIAR_ENFERMERIA", "ADMIN"];
 
 async function getVehiculosActivos() {
