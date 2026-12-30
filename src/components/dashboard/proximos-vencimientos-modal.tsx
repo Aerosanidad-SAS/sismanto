@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Calendar } from "lucide-react";
 import { KpiCard, KpiCaption, KpiValue } from "@/components/ui/kpi-card";
 import { HelpTrigger } from "@/components/ui/help-trigger";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -84,20 +83,19 @@ export function ProximosVencimientosModal({
       <KpiCard
         title="Próximos vencimientos"
         icon={Calendar}
+        className="relative"
         help={<HelpTrigger text="Cantidad de vehículos con SOAT, técnico-mecánica o pase aeroportuario que vencen en los próximos 30 días. Haz clic para ver el detalle." />}
       >
-        <Button
+        <KpiValue>{total}</KpiValue>
+        <KpiCaption>SOAT, técnico-mec. o pase en 30 días</KpiCaption>
+        {/* Toda la tarjeta abre el detalle, no solo la cifra. */}
+        <button
           type="button"
-          variant="ghost"
-          className="h-auto w-full min-w-0 justify-start whitespace-normal p-0 text-left hover:bg-transparent"
+          className="absolute inset-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           onClick={() => setOpen(true)}
           aria-haspopup="dialog"
-        >
-          <div className="min-w-0">
-            <KpiValue>{total}</KpiValue>
-            <KpiCaption>SOAT, técnico-mec. o pase en 30 días</KpiCaption>
-          </div>
-        </Button>
+          aria-label={`Ver los ${total} vehículos con vencimientos próximos`}
+        />
       </KpiCard>
 
       <Dialog open={open} onOpenChange={setOpen}>

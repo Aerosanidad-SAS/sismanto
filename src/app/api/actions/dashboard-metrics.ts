@@ -6,6 +6,8 @@ import type { CostoPorVehiculoKPI, DisponibilidadVehiculo } from "@/types";
 import { normalizePlaca } from "@/lib/fleet-reference-plates";
 import { costosPorVehiculo } from "@/lib/costos-vehiculo";
 import { diaEnBogota, limitesInstante } from "@/lib/fechas";
+import { leerTodo } from "@/lib/leer-todo";
+import { periodoMedible } from "@/lib/periodo-medible";
 import { enCirculacionEl, enCirculacionElDia, ultimoDiaEnCirculacion } from "@/lib/vehiculos-circulacion";
 
 type TipoFiltro = "AMBOS" | "PREVENTIVO" | "CORRECTIVO";
@@ -84,16 +86,23 @@ export async function getDisponibilidadPorVehiculo(
     // Período en ms — incluye el último día completo (hasta las 23:59:59)
     // Límites del periodo en hora de Colombia (las fechas de cambio son timestamptz), no en UTC.
     const lim = limitesInstante(fi, ff);
-    const periodStartMs = Date.parse(lim.desde);
-    const periodEndGlobalMs = Date.parse(lim.hastaExclusivo) - 1;
 
     // Historial de cambios de estado: fuente de verdad para TFDS
-    const { data: statusHistory } = await supabase
-      .from("vehicle_status_history")
-      .select("vehicle_id, estado_nuevo, estado_anterior, fecha_cambio")
-      .order("fecha_cambio", { ascending: true });
-
-    const history = statusHistory ?? [];
+    const history = await leerTodo((desde, hasta) =>
+      supabase
+        .from("vehicle_status_history")
+        .select("vehicle_id, estado_nuevo, estado_anterior, fecha_cambio")
+        .order("fecha_cambio", { ascending: true })
+        .order("id")
+        .range(desde, hasta),
+    );
+    // Antes del primer registro no sabemos nada y el futuro no ha pasado: ninguno cuenta como disponible.
+    const { inicio: periodStartMs, fin: periodEndGlobalMs } = periodoMedible(
+      Date.parse(lim.desde),
+      Date.parse(lim.hastaExclusivo) - 1,
+      Date.now(),
+      history.length > 0 ? Date.parse((history[0] as { fecha_cambio: string }).fecha_cambio) : undefined,
+    );
 
     return vehiclesOperativos.map((v) => {
       // Un vendido (159) solo se mide hasta el final del día anterior a su salida.
@@ -152,11 +161,14 @@ export async function getDisponibilidadPorVehiculo(
         marca: v.marca,
         estadoOperativo: estadoOp,
         horasTotales,
+        datosDesde: diaEnBogota(new Date(periodStartMs).toISOString()),
         tfdsHoras,
         disponibilidadPct,
         cumpleMeta: disponibilidadPct >= META_DISPONIBILIDAD,
       };
-    });
+    })
+      // Un período sin nada medible no es «100 % disponible».
+      .filter((d) => d.horasTotales > 0);
   } catch {
     return [];
   }
