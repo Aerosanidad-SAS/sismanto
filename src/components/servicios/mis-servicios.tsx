@@ -41,9 +41,7 @@ interface ServicioAsignado {
 
 interface MisServiciosProps {
   servicios: ServicioAsignado[];
-  /** El Administrador ve todos los servicios activos (no solo los suyos) y lo que marque queda a su nombre. */
-  modoAdmin?: boolean;
-  /** Vista del portal OVEM. Fuera de él (y sin `modoAdmin`) quien mira es Médico o Auxiliar y puede marcar FALLIDO. */
+  /** Vista del portal OVEM. Fuera de él quien mira es Médico o Auxiliar y puede marcar FALLIDO. */
   portalOvem?: boolean;
   /** Campos requeridos para finalizar, por tipo de servicio (Configuración → Campos requeridos). */
   requeridos?: Record<string, string[]>;
@@ -116,7 +114,7 @@ function EnlaceRuta({ href, parada }: { href: string | null; parada: string }) {
   );
 }
 
-export function MisServicios({ servicios, modoAdmin = false, portalOvem = false, requeridos = {} }: MisServiciosProps) {
+export function MisServicios({ servicios, portalOvem = false, requeridos = {} }: MisServiciosProps) {
   const router = useRouter();
   const [loadingId, setLoadingId] = useState<number | null>(null);
   /** El error vive pegado a la tarjeta que falló, no arriba de la lista (fuera de pantalla en el celular). */
@@ -176,7 +174,7 @@ export function MisServicios({ servicios, modoAdmin = false, portalOvem = false,
 
   /** Servicio cuyo «No se pudo atender» está abierto, con el motivo que se está escribiendo. */
   const [fallando, setFallando] = useState<{ servicioId: number; motivo: string } | null>(null);
-  const puedeMarcarFallido = !modoAdmin && !portalOvem;
+  const puedeMarcarFallido = !portalOvem;
 
   const marcarFallido = (s: ServicioAsignado, motivo: string) =>
     ejecutar(s, async () => {
@@ -195,14 +193,8 @@ export function MisServicios({ servicios, modoAdmin = false, portalOvem = false,
     return (
       <Card>
         <CardContent className="px-4 py-3 text-sm text-muted-foreground">
-          {modoAdmin ? (
-            "No hay servicios programados ni en curso en este momento."
-          ) : (
-            // Los servicios llegan por la tripulación del móvil (migración 053): si Regulación no te armó en el móvil, no aparece nada.
-            <>
-              No tienes servicios asignados. ¿Esperabas uno? Pídele a Regulación que revise la tripulación del móvil de hoy.
-            </>
-          )}
+          {/* Los servicios llegan por la tripulación del móvil (migración 053): si Regulación no te armó en el móvil, no aparece nada. */}
+          No tienes servicios asignados. ¿Esperabas uno? Pídele a Regulación que revise la tripulación del móvil de hoy.
         </CardContent>
       </Card>
     );
@@ -249,12 +241,6 @@ export function MisServicios({ servicios, modoAdmin = false, portalOvem = false,
 
   return (
     <div className="space-y-4">
-      {modoAdmin && (
-        <p className="rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">
-          Ves los servicios programados y en curso de todos los centros. Si marcas un paso aquí, queda en la bitácora a tu
-          nombre como Administrador, no a nombre de la tripulación.
-        </p>
-      )}
       {activos.map((s) => {
         const pasos = pasosPorTipo(s.tipo_servicio);
         const estado = estadoOperativo(s);
