@@ -12,6 +12,8 @@ import { OvemPortal, type EstadoHoy } from "@/components/ovem/ovem-portal";
 import { getChecklistItemsActivos } from "@/app/api/actions/ovem";
 
 import { getServiciosMedicos } from "@/app/api/actions/servicios-medicos";
+import { nombresPorUsuario } from "@/lib/servicios-por-ovem";
+import { getUsuariosPorRol } from "@/app/api/actions/regulacion";
 
 import { fechaBogota } from "@/lib/vencimientos";
 
@@ -99,6 +101,7 @@ export default async function OvemPage() {
   const checklistItems = await getChecklistItemsActivos("PREOPERACIONAL");
   // El OVEM ve los suyos (la RLS filtra); el ADMIN ve los programados y en curso de todos los centros, en modo consulta.
   const servicios = await getServiciosMedicos();
+  const nombresOvem = profile.role_codigo === "OVEM" ? {} : nombresPorUsuario(await getUsuariosPorRol("OVEM"));
 
   // Qué ya hizo hoy este conductor (el menú lo muestra): el último preoperacional enviado y el último cierre de turno.
   const placaDe = new Map((vehicles ?? []).map((v: { id: string; placa: string }) => [v.id, v.placa]));
@@ -136,6 +139,7 @@ export default async function OvemPage() {
         // Por rol a propósito: el portal se arma para el OVEM que hace su turno; el resto lo ve en modo supervisión.
         isAdmin={isAdminLike(profile.role_codigo)}
         viewerRole={profile.role_codigo === "OVEM" ? "OVEM" : "ADMIN"}
+        nombresOvem={nombresOvem}
       />
     </div>
   );

@@ -27,6 +27,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { IncidentForm } from "@/components/dashboard/incident-form";
+import { ServiciosPorOvem } from "@/components/servicios/servicios-por-ovem";
 import { MisServicios } from "@/components/servicios/mis-servicios";
 import {
   CheckCircle2,
@@ -90,6 +91,8 @@ interface OvemPortalProps {
   hoyBogota: string;
   isAdmin: boolean;
   viewerRole?: "OVEM" | "ADMIN";
+  /** Solo en supervisión: nombre de cada OVEM por su usuario. */
+  nombresOvem?: Record<string, string>;
   servicios?: Array<Record<string, unknown> & { id: number; etapa: string }>;
   /** Vehículos que Regulación le programó hoy a este conductor. Con uno solo se preselecciona. */
   vehiculosDeHoy?: string[];
@@ -178,6 +181,7 @@ export function OvemPortal({
   hoyBogota,
   isAdmin,
   viewerRole = "ADMIN",
+  nombresOvem = {},
   servicios = SIN_SERVICIOS,
   vehiculosDeHoy = SIN_VEHICULOS_DE_HOY,
   ultimoKmPorVehiculo = SIN_KM,
@@ -769,7 +773,11 @@ export function OvemPortal({
       {flow === "servicios" && (
         <>
           {barraActualizacion}
-          <MisServicios servicios={servicios as any} modoAdmin={viewerRole !== "OVEM"} portalOvem />
+          {viewerRole === "OVEM" ? (
+            <MisServicios servicios={servicios as any} portalOvem />
+          ) : (
+            <ServiciosPorOvem servicios={servicios as any} nombres={nombresOvem} />
+          )}
         </>
       )}
 
