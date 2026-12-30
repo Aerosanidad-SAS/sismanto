@@ -15,12 +15,13 @@ describe("trabajos por programar", () => {
         t(2),
         t(3, { origen: "PLAN", riesgo: true }),
         t(4, { riesgo: true, decision: aplazado("2026-02-01") }),
-        t(5, { riesgo: true }),
+        t(5, { riesgo: true, afecta: true }),
+        t(7, { riesgo: true }),
         t(6, { antiguedad: 9 }),
       ],
       "2026-01-10",
     ).map((x) => x.id);
-    assert.deepEqual(orden, [5, 3, 6, 2, 1, 4]);
+    assert.deepEqual(orden, [5, 7, 3, 6, 2, 1, 4]);
   });
 
   it("vence la decisión: «hoy» de ayer y un aplazamiento cumplido vuelven a estar sin decidir", () => {

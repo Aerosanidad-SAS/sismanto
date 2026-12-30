@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { estadoOperativo, type ServicioParaEstado } from "@/lib/estado-servicio";
-import { agruparPorOvem } from "@/lib/servicios-por-ovem";
+import { hoyBogota } from "@/lib/fechas";
+import { agruparPorOvem, type TurnoPorVehiculo } from "@/lib/servicios-por-ovem";
 
 type Servicio = ServicioParaEstado & {
   id: number;
@@ -15,8 +16,8 @@ const hora = (iso: string | null | undefined) =>
     : "Sin hora";
 
 /** Vista de supervisión: qué tiene cada OVEM. No marca pasos; eso lo hace la tripulación. */
-export function ServiciosPorOvem({ servicios, nombres }: { servicios: Servicio[]; nombres: Record<string, string> }) {
-  const grupos = agruparPorOvem(servicios, nombres);
+export function ServiciosPorOvem({ servicios, nombres, turno }: { servicios: Servicio[]; nombres: Record<string, string>; turno?: TurnoPorVehiculo }) {
+  const grupos = agruparPorOvem(servicios, nombres, turno, hoyBogota());
   if (grupos.length === 0) {
     return (
       <Card>
@@ -37,12 +38,13 @@ export function ServiciosPorOvem({ servicios, nombres }: { servicios: Servicio[]
             <ul className="divide-y">
               {g.servicios.map((s) => (
                 <li key={s.id}>
-                  <Link href={`/servicios/${s.id}`} className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 py-2 text-sm hover:bg-muted/50">
+                  <Link href={`/servicios?numero=${s.id}`} className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 py-2 text-sm hover:bg-muted/50">
                     <span>
                       <span className="font-medium tabular-nums">{hora(s.fecha_hora_programacion)}</span> · {s.tipo_servicio} · {s.nombre_completo || "Sin paciente"}
                     </span>
                     <span className="text-muted-foreground">
                       {s.vehicles?.placa ?? "Sin móvil"} · {estadoOperativo(s).etiqueta}
+                      {s.porTurno ? " · OVEM según el turno" : ""}
                     </span>
                   </Link>
                 </li>

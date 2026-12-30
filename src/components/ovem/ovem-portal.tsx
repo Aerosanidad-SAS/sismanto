@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/dialog";
 import { IncidentForm } from "@/components/dashboard/incident-form";
 import { ServiciosPorOvem } from "@/components/servicios/servicios-por-ovem";
+import type { TurnoPorVehiculo } from "@/lib/servicios-por-ovem";
 import { MisServicios } from "@/components/servicios/mis-servicios";
 import {
   CheckCircle2,
@@ -93,6 +94,7 @@ interface OvemPortalProps {
   viewerRole?: "OVEM" | "ADMIN";
   /** Solo en supervisión: nombre de cada OVEM por su usuario. */
   nombresOvem?: Record<string, string>;
+  turnoOvem?: TurnoPorVehiculo;
   servicios?: Array<Record<string, unknown> & { id: number; etapa: string }>;
   /** Vehículos que Regulación le programó hoy a este conductor. Con uno solo se preselecciona. */
   vehiculosDeHoy?: string[];
@@ -182,6 +184,7 @@ export function OvemPortal({
   isAdmin,
   viewerRole = "ADMIN",
   nombresOvem = {},
+  turnoOvem,
   servicios = SIN_SERVICIOS,
   vehiculosDeHoy = SIN_VEHICULOS_DE_HOY,
   ultimoKmPorVehiculo = SIN_KM,
@@ -776,7 +779,7 @@ export function OvemPortal({
           {viewerRole === "OVEM" ? (
             <MisServicios servicios={servicios as any} portalOvem />
           ) : (
-            <ServiciosPorOvem servicios={servicios as any} nombres={nombresOvem} />
+            <ServiciosPorOvem servicios={servicios as any} nombres={nombresOvem} turno={turnoOvem} />
           )}
         </>
       )}
