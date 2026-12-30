@@ -2,6 +2,22 @@
 
 Lo genera `npm run release` a partir de los archivos de `changelog/unreleased/`. No se edita a mano (ver `changelog/README.md`).
 
+## v0.10.0 — 2026-12-30
+
+Migraciones incluidas: 182, 183.
+
+### Funcionalidades
+
+- **mantenimiento** — Mantenimientos muestra una fila por visita y se filtra desde los encabezados de la tabla. _Roles: ADMIN, ANALISTA, MANTENIMIENTO._
+- **mantenimiento** — Nueva pantalla Trabajos por programar para decidir qué se hace hoy y qué se aplaza. _Roles: ADMIN, ANALISTA, MANTENIMIENTO. Migración: 183._
+- **mantenimiento** — Los trabajos sin factura se anotan como factura por llegar o trabajo propio y se asocian a un registro facturado; los registros ya no piden aprobación. _Roles: ADMIN, MANTENIMIENTO. Migración: 182._
+- **servicios** — El administrador ve los servicios de cada OVEM y ya no marca los pasos del servicio. _Roles: ADMIN._
+
+### Correcciones
+
+- **dashboard** — Las tarjetas del Dashboard abren su detalle, el rango de servicios se aplica a la gráfica, la disponibilidad solo cuenta tiempo con datos y el tablero abre en el mes en curso. _Roles: todos._
+- **mantenimiento** — Servicios por OVEM abre cada servicio y muestra el OVEM del turno cuando falta; Trabajos por programar ordena por gravedad y se filtra; el Dashboard ya no se sale en celular. _Roles: ADMIN._
+
 ## v0.9.0 — 2026-12-29
 
 Migraciones incluidas: 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 172, 174, 175, 180, 181.
