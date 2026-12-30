@@ -16,26 +16,33 @@ export type UserRole =
   | "FARMACIA"
   // Roles de soporte (migración 076): solo ven el soporte técnico.
   | "TECNICO"
-  | "AEROPUERTO";
+  | "AEROPUERTO"
+  // Cargos de aeropuerto (migración 184): soporte y captación, cada uno con su parte.
+  | "MEDICO_AEROPUERTO"
+  | "AUXILIAR_AEROPUERTO"
+  | "OVEM_AEROPUERTO";
 
 /**
- * Roles que SOLO pueden usar el soporte técnico (migración 076):
+ * Roles que SOLO pueden usar el soporte técnico (migración 076) y, los de captación, también la captación (184):
  *  - TECNICO gestiona los tickets (cargo Técnico de SISRES).
  *  - AEROPUERTO solo registra y consulta los suyos (cargos "Aeropuerto" de SISRES).
- * La barrera de verdad está en la base: una política RLS restrictiva les cierra todas las tablas menos las del soporte.
+ *  - MEDICO_AEROPUERTO, AUXILIAR_AEROPUERTO y OVEM_AEROPUERTO hacen lo mismo y además registran captaciones.
+ * La barrera de verdad está en la base: una política RLS restrictiva les cierra todas las tablas menos las del soporte (y las de captación a quien tiene ese permiso).
  * Esta lista solo decide qué pantallas les muestra la interfaz.
  */
-export const ROLES_RESTRINGIDOS: readonly UserRole[] = ["TECNICO", "AEROPUERTO"];
+/** Cargos 10, 11 y 12 de SISRES: su sede (`user_profiles.aeropuerto_sede`) limita qué captaciones editan y cierran. */
+export const ROLES_CAPTACION_AEROPUERTO: readonly UserRole[] = ["MEDICO_AEROPUERTO", "AUXILIAR_AEROPUERTO", "OVEM_AEROPUERTO"];
+
+export const ROLES_RESTRINGIDOS: readonly UserRole[] = ["TECNICO", "AEROPUERTO", ...ROLES_CAPTACION_AEROPUERTO];
 
 export function esRolRestringido(role: UserRole | string | undefined | null): boolean {
   return ROLES_RESTRINGIDOS.includes(role as UserRole);
 }
 
 /** Rutas que un rol restringido puede abrir. */
-export const RUTAS_ROL_RESTRINGIDO: readonly string[] = ["/soporte"];
-
-export function rutaPermitidaARolRestringido(pathname: string): boolean {
-  return RUTAS_ROL_RESTRINGIDO.some((r) => pathname === r || pathname.startsWith(`${r}/`));
+export function rutaPermitidaARolRestringido(role: UserRole, pathname: string): boolean {
+  const rutas = ROLES_CAPTACION_AEROPUERTO.includes(role) ? ["/soporte", "/captacion"] : ["/soporte"];
+  return rutas.some((r) => pathname === r || pathname.startsWith(`${r}/`));
 }
 
 export function isAdminLike(role: UserRole): boolean {
@@ -97,6 +104,9 @@ export function getDefaultRoute(role: UserRole): string {
     case "FARMACIA":       return "/farmacia";
     case "TECNICO":        return "/soporte";
     case "AEROPUERTO":     return "/soporte";
+    case "MEDICO_AEROPUERTO":
+    case "AUXILIAR_AEROPUERTO":
+    case "OVEM_AEROPUERTO": return "/captacion";
     // Rol creado en Usuarios y permisos: Soporte técnico se abre para cualquier sesión, así que no hay bucle de redirecciones.
     default:               return "/soporte";
   }

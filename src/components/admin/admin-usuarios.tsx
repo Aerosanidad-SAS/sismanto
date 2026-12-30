@@ -36,7 +36,7 @@ import {
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Plus, Pencil, Check, X, KeyRound, MoreHorizontal, UserX, UserCheck, Contact, Search, Upload, Trash2, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
 import type { UserRole } from "@/app/api/actions/auth";
-import { veSoloSuCentro } from "@/lib/auth-utils";
+import { ROLES_CAPTACION_AEROPUERTO, veSoloSuCentro } from "@/lib/auth-utils";
 import { cn } from "@/lib/utils";
 import { UsuariosCargaMasiva } from "@/components/admin/usuarios-carga-masiva";
 import { HelpTrigger } from "@/components/ui/help-trigger";
@@ -64,6 +64,7 @@ interface Usuario {
   cedula: string | null;
   ciudad: string | null;
   operational_center_id: number | null;
+  aeropuerto_sede: string | null;
   activo: boolean;
   role_codigo: string;
   role_nombre: string;
@@ -73,6 +74,8 @@ interface AdminUsuariosProps {
   users: Usuario[];
   roles: { id: number; codigo: string; nombre: string }[];
   centros: { id: number; nombre: string }[];
+  /** Aeropuertos de atención: sede de los cargos de aeropuerto. */
+  aeropuertos: string[];
   /** Datos personales de SISRES por `user_id` (solo se cargan para un ADMIN). */
   extras?: Record<string, DatosPersonalesUsuario>;
   /** Solo un ADMIN ve y edita los datos personales: RH, nacimiento y celular son sensibles. */
@@ -89,6 +92,8 @@ interface CamposPerfil {
   ciudad: string;
   departamento: string;
   centroId: string;
+  /** "" = sin sede. */
+  aeropuertoSede: string;
   roleCodigo: UserRole;
 }
 
@@ -98,11 +103,32 @@ const PERFIL_VACIO: CamposPerfil = {
   ciudad: "",
   departamento: "",
   centroId: SIN_CENTRO,
+  aeropuertoSede: "",
   roleCodigo: "OVEM",
 };
 
 function aCentroId(centroId: string): number | null {
   return centroId === SIN_CENTRO ? null : Number(centroId);
+}
+
+/** Sede de los cargos de aeropuerto: sin ella registran captaciones, pero no pueden editarlas ni cerrarlas. */
+function SelectorSede({ id, valor, aeropuertos, onChange }: { id: string; valor: string; aeropuertos: string[]; onChange: (v: string) => void }) {
+  return (
+    <select
+      id={id}
+      aria-label="Aeropuerto de la sede"
+      className="mt-1 h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      value={valor}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      <option value="">Sin sede</option>
+      {aeropuertos.map((a) => (
+        <option key={a} value={a}>
+          {a}
+        </option>
+      ))}
+    </select>
+  );
 }
 
 /** Campos comunes a "Crear usuario" y "Editar usuario". */
@@ -111,6 +137,7 @@ function CamposPerfilUsuario({
   onChange,
   roles,
   centros,
+  aeropuertos,
   onDepartamentoTrabajo,
   bloqueDocumento,
 }: {
@@ -122,6 +149,7 @@ function CamposPerfilUsuario({
   bloqueDocumento?: ReactNode;
   roles: AdminUsuariosProps["roles"];
   centros: AdminUsuariosProps["centros"];
+  aeropuertos: string[];
 }) {
   const set = <K extends keyof CamposPerfil>(campo: K, valor: CamposPerfil[K]) =>
     onChange({ ...valores, [campo]: valor });
@@ -201,11 +229,18 @@ function CamposPerfilUsuario({
           </SelectContent>
         </Select>
       </div>
+      {ROLES_CAPTACION_AEROPUERTO.includes(valores.roleCodigo) && (
+        <div>
+          <Label htmlFor="perfil-sede">Aeropuerto de la sede</Label>
+          <SelectorSede id="perfil-sede" valor={valores.aeropuertoSede} aeropuertos={aeropuertos} onChange={(v) => set("aeropuertoSede", v)} />
+          <p className="mt-1 text-xs text-muted-foreground">Solo puede editar y cerrar captaciones de este aeropuerto.</p>
+        </div>
+      )}
     </>
   );
 }
 
-export function AdminUsuarios({ users, roles, centros, extras = {}, puedeDatosPersonales = false, esAdmin = false, yoUserId }: AdminUsuariosProps) {
+export function AdminUsuarios({ users, roles, centros, aeropuertos, extras = {}, puedeDatosPersonales = false, esAdmin = false, yoUserId }: AdminUsuariosProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -328,6 +363,7 @@ export function AdminUsuarios({ users, roles, centros, extras = {}, puedeDatosPe
       cedula: nuevo.cedula,
       ciudad: nuevo.ciudad,
       operationalCenterId: aCentroId(nuevo.centroId),
+      aeropuertoSede: ROLES_CAPTACION_AEROPUERTO.includes(nuevo.roleCodigo) ? nuevo.aeropuertoSede || null : undefined,
       roleCodigo: nuevo.roleCodigo,
       datosPersonales: puedeDatosPersonales ? datosNuevo : undefined,
     });
@@ -355,6 +391,7 @@ export function AdminUsuarios({ users, roles, centros, extras = {}, puedeDatosPe
       // Departamento guardado si el ADMIN lo ve; si no, solo se muestra cuando el nombre de la ciudad es único.
       departamento: extras[u.user_id]?.departamento || departamentoUnicoDeCiudad(u.ciudad),
       centroId: u.operational_center_id ? String(u.operational_center_id) : SIN_CENTRO,
+      aeropuertoSede: u.aeropuerto_sede ?? "",
       roleCodigo: u.role_codigo as UserRole,
     });
     setEditando(u.user_id);
@@ -385,6 +422,7 @@ export function AdminUsuarios({ users, roles, centros, extras = {}, puedeDatosPe
       ciudad: edicion.ciudad,
       departamento: edicion.departamento || undefined,
       operationalCenterId: aCentroId(edicion.centroId),
+      aeropuertoSede: ROLES_CAPTACION_AEROPUERTO.includes(edicion.roleCodigo) ? edicion.aeropuertoSede || null : undefined,
       roleCodigo: edicion.roleCodigo,
     });
     if (result?.error) {
@@ -615,6 +653,9 @@ export function AdminUsuarios({ users, roles, centros, extras = {}, puedeDatosPe
                             ))}
                           </SelectContent>
                         </Select>
+                        {ROLES_CAPTACION_AEROPUERTO.includes(edicion.roleCodigo) && (
+                          <SelectorSede id="editar-sede" valor={edicion.aeropuertoSede} aeropuertos={aeropuertos} onChange={(v) => setCampo("aeropuertoSede", v)} />
+                        )}
                       </TableCell>
                       <TableCell>
                         <Badge variant={u.activo ? "success" : "secondary"}>
@@ -666,7 +707,17 @@ export function AdminUsuarios({ users, roles, centros, extras = {}, puedeDatosPe
                         <span className="text-muted-foreground">Todos</span>
                       )}
                     </TableCell>
-                    <TableCell>{u.role_nombre || u.role_codigo}</TableCell>
+                    <TableCell>
+                      {u.role_nombre || u.role_codigo}
+                      {ROLES_CAPTACION_AEROPUERTO.includes(u.role_codigo as UserRole) &&
+                        (u.aeropuerto_sede ? (
+                          <span className="block text-xs text-muted-foreground">{u.aeropuerto_sede}</span>
+                        ) : (
+                          <Badge variant="warning" title="Sin sede: no puede editar ni cerrar captaciones">
+                            Sin sede
+                          </Badge>
+                        ))}
+                    </TableCell>
                     <TableCell>
                       <Badge variant={u.activo ? "success" : "secondary"}>
                         {u.activo ? "Activo" : "Deshabilitado"}
@@ -962,6 +1013,7 @@ export function AdminUsuarios({ users, roles, centros, extras = {}, puedeDatosPe
               onChange={setNuevo}
               roles={roles}
               centros={centros}
+              aeropuertos={aeropuertos}
               onDepartamentoTrabajo={(d) => setDatosNuevo((x) => ({ ...x, departamento: d }))}
               bloqueDocumento={
                 puedeDatosPersonales ? <CamposDocumento valores={datosNuevo} onChange={setDatosNuevo} prefijoId="dp-nuevo" /> : undefined

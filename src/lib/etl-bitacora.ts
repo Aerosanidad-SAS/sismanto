@@ -14,7 +14,7 @@ import { ACCIONES_AUDITORIA, sanearTexto } from "./auditoria-lista";
  */
 const ROL_POR_CARGO: Record<string, string> = {
   "1": "ADMIN", "2": "COORDINACION", "3": "ANALISTA", "4": "REGULACION", "5": "MEDICO", "6": "AUXILIAR_ENFERMERIA",
-  "7": "OVEM", "8": "VISTA", "9": "TECNICO", "10": "AEROPUERTO", "11": "AEROPUERTO", "12": "AEROPUERTO",
+  "7": "OVEM", "8": "VISTA", "9": "TECNICO", "10": "MEDICO_AEROPUERTO", "11": "AUXILIAR_AEROPUERTO", "12": "OVEM_AEROPUERTO",
 };
 const rolParaCargoSisres = (cargo: string | undefined): string | null => ROL_POR_CARGO[(cargo ?? "").trim()] ?? null;
 

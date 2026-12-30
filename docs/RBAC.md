@@ -148,3 +148,26 @@ Bitácora de decisiones «hoy» / «aplazado» sobre novedades y trabajos del pl
 | SELECT | `mantenimiento.pantalla.mantenimientos` | ADMIN, ANALISTA, MANTENIMIENTO |
 | INSERT | `mantenimiento.gestionar.programacion` (nuevo) | ADMIN |
 | UPDATE / DELETE | nadie (REVOKE) | — |
+
+## Captación aeroportuaria: cargos de aeropuerto (migraciones 184 y 185)
+
+Tres roles nuevos, equivalentes a los cargos 10, 11 y 12 de SISRES. Siguen restringidos: además del soporte solo leen las tablas
+de captación (`tabla_de_captacion()`), y buscan un paciente únicamente por documento exacto (`buscar_paciente_captacion()`).
+
+| Rol | Registra | Edita las suyas en su sede | Cierre SISPRO (parte 3) | Agrega procedimientos o emergencia |
+|---|---|---|---|---|
+| MEDICO_AEROPUERTO | completa, solo procedimiento, solo emergencia | sí | cualquiera de su sede | de su sede, o suyas |
+| AUXILIAR_AEROPUERTO | completa sin cierre, solo procedimiento, solo emergencia | sí, sin la parte 3 | no | de su sede, o suyas |
+| OVEM_AEROPUERTO | solo procedimiento, solo emergencia | sí | no | de su sede, o suyas |
+| OVEM | completa, solo procedimiento, solo emergencia | no | al registrar | no |
+
+La sede es `user_profiles.aeropuerto_sede` y la asigna quien administra usuarios; sin sede se registra, pero no se edita ni se
+cierra. Los demás roles conservan lo que podían hacer. Eliminar sigue siendo de ADMIN.
+
+| Tabla | Lectura | Escritura |
+|---|---|---|
+| `captaciones_aeroportuarias` | `captacion.acceso` | INSERT: `captacion.crear.completa`, con autor propio; la parte 3 pide `captacion.crear.cierre`. UPDATE: `captacion.editar`, o la tabla de arriba; qué columnas cambia cada quien lo decide el trigger `captaciones_limitar_cambios` |
+| `captacion_procedimientos` | `captacion.acceso` | INSERT con autor propio. Editar lo propio de la sede: solo por `editar_procedimientos_propios()` (SECURITY DEFINER) |
+| `sispro_municipios` | cualquier usuario con perfil, salvo TECNICO y AEROPUERTO | `captacion.gestionar` |
+
+`node scripts/probar-migracion-184.mjs` comprueba lo permitido y lo rechazado por rol, en una transacción que se deshace.

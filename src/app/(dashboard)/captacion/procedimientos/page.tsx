@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getMisPermisos, requirePermiso } from "@/app/api/actions/auth";
-import { getCatalogosCaptacion } from "@/app/api/actions/captacion";
+import { getCatalogosCaptacion, getUsuarioCaptacion } from "@/app/api/actions/captacion";
 import { getProcedimientosExternos } from "@/app/api/actions/captacion-procedimientos";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ListaProcedimientos } from "@/components/captacion/lista-procedimientos";
@@ -17,7 +17,7 @@ export default async function ProcedimientosExternosPage(props: Props) {
   // Mismos roles que la captación completa: puede_captacion() en la base (migración 080).
   const profile = await requirePermiso("captacion.pantalla.captacion_informes");
 
-  const [filas, catalogos] = await Promise.all([getProcedimientosExternos(searchParams), getCatalogosCaptacion()]);
+  const [filas, catalogos, usuario] = await Promise.all([getProcedimientosExternos(searchParams), getCatalogosCaptacion(), getUsuarioCaptacion()]);
 
   return (
     <div className="space-y-8">
@@ -27,7 +27,7 @@ export default async function ProcedimientosExternosPage(props: Props) {
         </Link>
         <h1 className="mt-2 text-3xl">Procedimientos y ambulancias externas</h1>
         <p className="mt-2 text-muted-foreground">
-          Registra solo el procedimiento o la ambulancia externa, sin diligenciar la captación completa del paciente.
+          Registros de solo procedimiento, solo emergencia o ambulancia externa, sin la captación completa del paciente.
         </p>
       </div>
 
@@ -41,6 +41,7 @@ export default async function ProcedimientosExternosPage(props: Props) {
             lotes={agruparPorLote(filas)}
             aeropuertos={catalogos.aeropuertosAtencion}
             filtros={searchParams}
+            usuario={usuario}
             esAdmin={(await getMisPermisos()).includes("captacion.gestionar")}
           />
         </CardContent>
