@@ -1,8 +1,7 @@
 "use client";
 
-import { anioDe, esDia, hoyBogota, primerDiaDelMes, sumarMeses, ultimoDiaDelMesDe } from "@/lib/fechas";
-import { useState, useTransition, useEffect } from "react";
-import { useRouter, usePathname } from "next/navigation";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import {
   Card,
   CardContent,
@@ -13,39 +12,21 @@ import {
 import { Badge } from "@/components/ui/badge";
 import type { DisponibilidadVehiculo } from "@/types";
 import { Activity } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { DateField } from "@/components/forms/date-field";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { cn } from "@/lib/utils";
-import { stripDashboardGlobalParams } from "@/lib/dashboard-search-params";
+import { cn, formatDateShort } from "@/lib/utils";
 import { toggleVehicleStatus } from "@/app/api/actions/regulacion";
 import { HelpTrigger } from "@/components/ui/help-trigger";
-
-const SELECT_ALL = "__all__";
 
 const HELP_SECCION =
   "Resumen de disponibilidad por vehículo en el período elegido: compara el tiempo en disponibilidad (TFD) frente a la meta, el tiempo fuera de servicio (TFDS) y el estado operativo actual (despacho).";
 
 const HELP_TFD =
-  "TFD (tiempo en disponibilidad): porcentaje del período analizado en que la unidad estuvo disponible según las reglas de métricas del dashboard (incluye incidentes y mantenimientos que afectan operatividad).";
+  "TFD (tiempo en disponibilidad): porcentaje del período en que la unidad no estuvo fuera de servicio, según su historial de cambios de estado. Se mide desde el primer registro y hasta ahora.";
 
 const HELP_TFDS =
-  "TFDS: horas fuera de servicio en el período, estimadas a partir de mantenimientos con tiempo declarado e incidencias que afectan la operatividad.";
+  "TFDS: horas en estado fuera de servicio dentro del período, según el historial de cambios de estado.";
 
 interface DisponibilidadCardProps {
   datos: DisponibilidadVehiculo[];
-  centros: { id: number; nombre: string }[];
-  fechaInicio: string;
-  fechaFin: string;
-  centroIdFiltro?: number;
   /** ADMIN / REGULACION / MANTENIMIENTO: alternar operativo / FDS desde la cuadrícula. */
   puedeToggleEstado?: boolean;
 }
@@ -84,54 +65,17 @@ const META = 95;
 
 export function DisponibilidadCard({
   datos,
-  centros,
-  fechaInicio: initialInicio,
-  fechaFin: initialFin,
-  centroIdFiltro,
   puedeToggleEstado = false,
 }: DisponibilidadCardProps) {
   const router = useRouter();
-  const pathname = usePathname();
-  const [pending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
   const [toggleErr, setToggleErr] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
-
-  const [fi, setFi] = useState(initialInicio);
-  const [ff, setFf] = useState(initialFin);
-  const [cen, setCen] = useState(centroIdFiltro ? String(centroIdFiltro) : "");
-
-  useEffect(() => setFi(initialInicio), [initialInicio]);
-  useEffect(() => setFf(initialFin), [initialFin]);
-  useEffect(() => setCen(centroIdFiltro ? String(centroIdFiltro) : ""), [centroIdFiltro]);
 
   const cumpleMeta = datos.filter((d) => d.cumpleMeta).length;
   const noCumple = datos.length - cumpleMeta;
   const promedioFlota =
     datos.length > 0 ? datos.reduce((s, d) => s + d.disponibilidadPct, 0) / datos.length : 0;
-
-  const aplicar = () => {
-    const params = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
-    stripDashboardGlobalParams(params);
-    params.set("dispInicio", fi);
-    params.set("dispFin", ff);
-    if (cen) params.set("dispCentro", cen);
-    else params.delete("dispCentro");
-    startTransition(() => router.push(`${pathname}?${params.toString()}`));
-  };
-
-  const periodoMes = (dir: number | "now") => {
-    const hoy = hoyBogota();
-    const base = dir === "now" ? hoy : sumarMeses(primerDiaDelMes(esDia(fi) ? fi : hoy), dir);
-    setFi(primerDiaDelMes(base));
-    setFf(ultimoDiaDelMesDe(base));
-  };
-
-  const periodoAnio = (year: number) => {
-    setFi(`${year}-01-01`);
-    setFf(`${year}-12-31`);
-  };
-
-  const yearNow = anioDe(hoyBogota());
 
   const alternarEstado = (vehicleId: string, actualmenteDisponible: boolean) => {
     if (!puedeToggleEstado) return;
@@ -162,7 +106,7 @@ export function DisponibilidadCard({
               <HelpTrigger text={HELP_SECCION} />
             </div>
             <CardDescription className="text-xs leading-snug">
-              Meta {META}% · Referencia de tiempo laborable 24/7
+              Meta {META}% · Referencia 24/7{datos[0]?.datosDesde ? ` · datos desde ${formatDateShort(datos[0].datosDesde)}` : ""}
             </CardDescription>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-md border border-border/60 bg-muted/25 px-3 py-2 text-sm">
               <div>
@@ -182,58 +126,16 @@ export function DisponibilidadCard({
             </div>
           </div>
 
-          <div className="w-full space-y-2 rounded-lg border border-border/70 bg-muted/20 p-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Filtros</p>
-              <HelpTrigger text="Período y centro aplican solo a esta tarjeta salvo que use filtros globales del encabezado." />
-            </div>
-            <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
-              <div className="min-w-[13rem] flex-1">
-                <Label className="text-[10px]">Centro operativo</Label>
-                <Select value={cen || SELECT_ALL} onValueChange={(v) => setCen(v === SELECT_ALL ? "" : v)}>
-                  <SelectTrigger className="mt-0.5 h-8 text-xs">
-                    <SelectValue placeholder="Todos" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={SELECT_ALL}>Todos</SelectItem>
-                    {centros.map((c) => (
-                      <SelectItem key={c.id} value={String(c.id)}>
-                        {c.nombre}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="min-w-[18rem] flex-1">
-                <Label className="text-[10px]">Período</Label>
-                <div className="mt-0.5 grid grid-cols-2 gap-2">
-                  <DateField value={fi} onChange={setFi} inputClassName="h-8 text-xs" placeholder="dd/mm/aaaa" />
-                  <DateField value={ff} onChange={setFf} inputClassName="h-8 text-xs" placeholder="dd/mm/aaaa" />
-                </div>
-              </div>
-
-              <Button
-                type="button"
-                size="sm"
-                className="h-8 shrink-0 px-4 text-xs"
-                disabled={pending}
-                onClick={aplicar}
-              >
-                {pending ? "Aplicando…" : "Aplicar"}
-              </Button>
-            </div>
-            {puedeToggleEstado ? (
-              <p className="text-[10px] text-muted-foreground leading-tight">
-                Puede alternar OPERATIVO / FDS en cada tarjeta inferior.
-              </p>
-            ) : null}
-            {toggleErr ? (
-              <p className="text-[11px] text-destructive leading-tight" role="alert">
-                {toggleErr}
-              </p>
-            ) : null}
-          </div>
+          {puedeToggleEstado ? (
+            <p className="text-[10px] text-muted-foreground leading-tight">
+              Puede alternar OPERATIVO / FDS en cada tarjeta inferior.
+            </p>
+          ) : null}
+          {toggleErr ? (
+            <p className="text-[11px] text-destructive leading-tight" role="alert">
+              {toggleErr}
+            </p>
+          ) : null}
         </div>
       </CardHeader>
       <CardContent className="pt-0">

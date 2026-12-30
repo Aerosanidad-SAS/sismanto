@@ -73,11 +73,14 @@ export function ResumenOperativo({
   inicial,
   modoInicial = "hoy",
   ciudad = "",
+  onPeriodo,
 }: {
   inicial: ResumenOperativoConsolidado;
   modoInicial?: ModoFecha;
   /** "bogota" | "medellin": muestra solo esa ciudad. Vacío = las dos, con el consolidado. */
   ciudad?: string;
+  /** Avisa el rango aplicado; `null` al volver a «Hoy». */
+  onPeriodo?: (periodo: { desde: string; hasta: string } | null) => void;
 }) {
   const idBase = useId();
   const [modo, setModo] = useState<ModoFecha>(modoInicial);
@@ -109,9 +112,13 @@ export function ResumenOperativo({
     setDesde(hoy);
     setHasta(hoy);
     cargar(hoy, hoy);
+    onPeriodo?.(null);
   };
 
-  const filtrar = () => cargar(desde, hasta);
+  const filtrar = () => {
+    cargar(desde, hasta);
+    onPeriodo?.({ desde, hasta });
+  };
 
   const lineas = deLaCiudad
     ? [{ titulo: deLaCiudad.ciudad, bucket: deLaCiudad }]

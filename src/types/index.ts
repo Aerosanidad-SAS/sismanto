@@ -222,6 +222,8 @@ export interface DisponibilidadVehiculo {
   /** DISP = operativo, FDS = fuera de servicio */
   estadoOperativo?: "DISP" | "FDS";
   horasTotales: number;
+  /** Desde cuándo hay datos dentro del período pedido. */
+  datosDesde?: string;
   tfdsHoras: number;
   disponibilidadPct: number;
   cumpleMeta: boolean;
