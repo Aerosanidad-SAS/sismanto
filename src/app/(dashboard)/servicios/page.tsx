@@ -18,6 +18,8 @@ import { getCamposObligatoriosModulo, getCamposRequeridosServicios } from "@/app
 import { getMisPermisos, getProfile, requirePermiso } from "@/app/api/actions/auth";
 import { getFleetWithAssignments, getUsuariosPorRol } from "@/app/api/actions/regulacion";
 import { ServiciosTabla } from "@/components/servicios/servicios-tabla";
+import { ServiciosPorOvem } from "@/components/servicios/servicios-por-ovem";
+import { nombresPorUsuario, turnoPorVehiculo } from "@/lib/servicios-por-ovem";
 import { MisServicios } from "@/components/servicios/mis-servicios";
 import { ResumenOperativo } from "@/components/gerencial/resumen-operativo";
 import { centroVisible } from "@/lib/auth-utils";
@@ -34,7 +36,7 @@ import { soloEnCirculacion } from "@/lib/vehiculos-circulacion";
 export const metadata = { title: "Servicios" };
 
 // Por rol a propósito: es la vista de la tripulación (médico y auxiliar ven lo que les asignaron), no un permiso.
-// El ADMIN ve la misma lista corta, pero de todos los servicios activos (ver `modoAdmin` en MisServicios).
+// El ADMIN ve todos los servicios activos, agrupados por OVEM y sin botones de paso.
 const ROLES_MIS_SERVICIOS = ["MEDICO", "AUXILIAR_ENFERMERIA", "ADMIN"];
 
 async function getVehiculosActivos() {
@@ -133,8 +135,12 @@ export default async function ServiciosPage(
 
   const bloqueMisServicios = mostrarMisServicios && (
     <div>
-      <h2 className="text-xl mb-3">{profile?.role_codigo === "ADMIN" ? "Servicios programados y en curso" : "Mis servicios asignados"}</h2>
-      <MisServicios servicios={misServicios as any} modoAdmin={profile?.role_codigo === "ADMIN"} requeridos={requeridosFinalizar} />
+      <h2 className="text-xl mb-3">{profile?.role_codigo === "ADMIN" ? "Servicios por OVEM" : "Mis servicios asignados"}</h2>
+      {profile?.role_codigo === "ADMIN" ? (
+        <ServiciosPorOvem servicios={misServicios as any} nombres={nombresPorUsuario(ovemsDisponibles)} turno={turnoPorVehiculo(flota as any)} />
+      ) : (
+        <MisServicios servicios={misServicios as any} requeridos={requeridosFinalizar} />
+      )}
     </div>
   );
 

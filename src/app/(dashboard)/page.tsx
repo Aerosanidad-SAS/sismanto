@@ -17,8 +17,7 @@ import {
 } from "@/app/api/actions/dashboard-metrics";
 import { getEstadisticasServiciosPorCiudad, getResumenOperativoDiario } from "@/app/api/actions/estadisticas-servicios";
 import { getAlertasBiomedicos } from "@/app/api/actions/inventario-biomedico";
-import { ResumenOperativo } from "@/components/gerencial/resumen-operativo";
-import { ServiciosPorCiudadChart } from "@/components/gerencial/gerencial-charts";
+import { ServiciosDelPeriodo } from "@/components/gerencial/servicios-del-periodo";
 import { FiltroCiudadUrl } from "@/components/servicios/filtro-ciudad";
 import { prefijoCiudad } from "@/lib/servicios-lista";
 import { Activity, Ambulance, AlertTriangle, DollarSign, Truck } from "lucide-react";
@@ -343,7 +342,8 @@ export default async function DashboardPage(
     );
   }
 
-  const defaultInicio = "2024-01-01"; // inicio del historial real de combustible y mantenimientos
+  // Abre en el mes en curso; el historial completo se pide con el filtro de período.
+  const defaultInicio = primerDiaDelMes(hoyBogota());
   const defaultFin = hoyBogota();
 
   const parseDashDate = (s?: string): string | null => {
@@ -425,6 +425,7 @@ export default async function DashboardPage(
   const hideFinanceKpis = role === "REGULACION" || role === "MANTENIMIENTO";
   const puedeToggleEstadoEnTabla = (await getMisPermisos()).includes("vehiculos.editar.estado_operativo");
   const canAssignOvem = role === "ADMIN" || role === "REGULACION";
+  const puedeVerNovedades = (await getMisPermisos()).includes("menu.novedades");
 
   const puedeVerServicios = puedeVerPestanaDashboard("servicios", role);
   const puedeVerBiomedicos = puedeVerPestanaDashboard("biomedicos", role);
@@ -516,11 +517,15 @@ export default async function DashboardPage(
         <div className="grid min-w-0 flex-1 grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-3">
           <KpiCard
             title="Novedades abiertas"
+            className="relative"
             icon={AlertTriangle}
             help={<HelpTrigger text="Incidencias en estado ABIERTO que aún no se cierran en el sistema." />}
           >
             <KpiValue>{data.novedadesAbiertas}</KpiValue>
             <KpiCaption>Requieren atención</KpiCaption>
+            {puedeVerNovedades && (
+              <Link href="/novedades" className="absolute inset-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Ver la lista de novedades" />
+            )}
           </KpiCard>
 
           <ProximosVencimientosModal
@@ -535,10 +540,6 @@ export default async function DashboardPage(
 
       <DisponibilidadCard
         datos={disponibilidad}
-        centros={centrosOp}
-        fechaInicio={fechaDispInicio}
-        fechaFin={fechaDispFin}
-        centroIdFiltro={centroValidDisp}
         puedeToggleEstado={puedeToggleEstadoEnTabla}
       />
 
@@ -615,7 +616,7 @@ export default async function DashboardPage(
         </CardContent>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Novedades reportadas (abiertas/en proceso)</CardTitle>
@@ -710,8 +711,7 @@ export default async function DashboardPage(
         </div>
         <FiltroCiudadUrl />
       </div>
-      <ResumenOperativo inicial={resumenServiciosHoy} ciudad={ciudad} />
-      <ServiciosPorCiudadChart inicial={estadisticasServiciosCiudad} ciudad={ciudad} />
+      <ServiciosDelPeriodo resumen={resumenServiciosHoy} estadisticas={estadisticasServiciosCiudad} ciudad={ciudad} />
     </div>
   );
 

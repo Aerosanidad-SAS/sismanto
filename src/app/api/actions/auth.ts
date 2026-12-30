@@ -87,6 +87,15 @@ export async function getProfile(): Promise<UserProfile | null> {
   };
 }
 
+/** ¿Falló la lectura del perfil (conexión, permisos de la base) en vez de no existir? */
+export async function perfilIlegible(): Promise<boolean> {
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return false;
+  const { error } = await supabase.from("user_profiles").select("id, roles(codigo)").eq("user_id", user.id).limit(1);
+  return Boolean(error);
+}
+
 const CREDENCIALES_INVALIDAS = "Usuario o contraseña incorrectos";
 
 // Destino de los intentos con cédula inexistente. Dominio .invalid (RFC 2606):

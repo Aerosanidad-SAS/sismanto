@@ -1,10 +1,7 @@
 "use client";
 
-import { hoyBogota, sumarMeses } from "@/lib/fechas";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { DateField } from "@/components/forms/date-field";
-import { Button } from "@/components/ui/button";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { getEstadisticasServiciosPorCiudad, type EstadisticasPorCiudad } from "@/app/api/actions/estadisticas-servicios";
 import { CIUDADES_SERVICIO } from "@/lib/servicios-lista";
@@ -18,26 +15,28 @@ const ESTILOS = {
 } as const;
 const ESTILO_DEFECTO = { stroke: "hsl(var(--chart-4))", dot: CircleDot, dash: undefined };
 
-function hoyIso() {
-  return hoyBogota();
-}
 
-function seisMesesAtrasIso() {
-  return sumarMeses(hoyBogota(), -6);
-}
 
-export function ServiciosPorCiudadChart({ inicial, ciudad = "" }: { inicial: EstadisticasPorCiudad[]; ciudad?: string }) {
-  const [desde, setDesde] = useState(seisMesesAtrasIso());
-  const [hasta, setHasta] = useState(hoyIso());
+export function ServiciosPorCiudadChart({ inicial, ciudad = "", periodo }: {
+  inicial: EstadisticasPorCiudad[];
+  ciudad?: string;
+  /** El período elegido arriba. `null` = los últimos 6 meses. */
+  periodo: { desde: string; hasta: string } | null;
+}) {
   const [datos, setDatos] = useState(inicial);
   const [cargando, setCargando] = useState(false);
 
-  const filtrar = async () => {
+  useEffect(() => {
+    if (periodo === null) return setDatos(inicial);
+    let vigente = true;
     setCargando(true);
-    const r = await getEstadisticasServiciosPorCiudad({ desde, hasta });
-    setDatos(r);
-    setCargando(false);
-  };
+    getEstadisticasServiciosPorCiudad(periodo)
+      .then((r) => vigente && setDatos(r))
+      .finally(() => vigente && setCargando(false));
+    return () => {
+      vigente = false;
+    };
+  }, [periodo, inicial]);
 
   const nombreCiudad = CIUDADES_SERVICIO.find((c) => c.clave === ciudad)?.nombre;
   const visibles = nombreCiudad ? datos.filter((d) => d.ciudad === nombreCiudad) : datos;
@@ -56,20 +55,10 @@ export function ServiciosPorCiudadChart({ inicial, ciudad = "" }: { inicial: Est
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <CardTitle>{nombreCiudad ? `Servicios por mes — ${nombreCiudad}` : "Servicios por mes — Bogotá vs. Medellín"}</CardTitle>
-            <CardDescription>Por ciudad de origen del servicio.</CardDescription>
-          </div>
-          <div className="flex flex-wrap items-end gap-2">
-            <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">Desde</label>
-              <DateField value={desde} onChange={setDesde} inputClassName="h-9 w-32" />
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">Hasta</label>
-              <DateField value={hasta} onChange={setHasta} inputClassName="h-9 w-32" />
-            </div>
-            <Button size="sm" onClick={filtrar} disabled={cargando}>
-              {cargando ? "Filtrando..." : "Filtrar"}
-            </Button>
+            <CardDescription>
+              Por ciudad de origen del servicio.
+              {periodo === null ? " Últimos 6 meses; usa «Rango» arriba para cambiar el período." : ""}
+            </CardDescription>
           </div>
         </div>
       </CardHeader>

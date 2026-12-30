@@ -869,6 +869,8 @@ export async function contarVistasServicios(ciudad?: string) {
   return { hoy: deHoy, estancados };
 }
 
+const PASOS_SOLO_TRIPULACION = "Los pasos del servicio los marca la tripulación. Para corregir una hora usa «Editar servicio».";
+
 /**
  * Botón de "siguiente paso" de Mis Servicios (OVEM/médico/auxiliar): graba
  * el timestamp del paso y, si corresponde, mueve la etapa — mismo guardado
@@ -895,6 +897,7 @@ export async function marcarPasoServicio(
   // Un paso solo abre el curso o finaliza (`estado-servicio`); las demás etapas van por `cambiarEtapaServicio`.
   if (nueva && nueva !== "CURSO" && nueva !== "FINALIZADO") return { error: "Etapa inválida" };
   const rol = (await getProfile())?.role_codigo;
+  if (rol === "ADMIN") return { error: PASOS_SOLO_TRIPULACION };
   const errorEtapa = nueva && nueva !== actual ? errorDeCambioEtapa(actual, nueva, rol, undefined) : null;
   if (errorEtapa) return { error: errorEtapa };
 
@@ -955,6 +958,7 @@ export async function marcarPasoServicio(
 export async function devolverPasoServicio(id: number, etapaActual: string, motivo: string) {
   const idParsed = z.number().int().positive().safeParse(id);
   if (!idParsed.success) return { error: "ID inválido" };
+  if ((await getProfile())?.role_codigo === "ADMIN") return { error: PASOS_SOLO_TRIPULACION };
   const razon = motivo?.trim() ?? "";
   if (razon.length < 5) return { error: "Escribe el motivo (mínimo 5 letras): queda en la bitácora." };
 
