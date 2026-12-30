@@ -1,7 +1,7 @@
 "use client";
 
 import { hoyBogota, sumarMeses } from "@/lib/fechas";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DateField } from "@/components/forms/date-field";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,12 @@ function seisMesesAtrasIso() {
   return sumarMeses(hoyBogota(), -6);
 }
 
-export function ServiciosPorCiudadChart({ inicial, ciudad = "" }: { inicial: EstadisticasPorCiudad[]; ciudad?: string }) {
+export function ServiciosPorCiudadChart({ inicial, ciudad = "", periodo }: {
+  inicial: EstadisticasPorCiudad[];
+  ciudad?: string;
+  /** Si viene, manda el período de arriba y la gráfica no muestra filtro propio. `null` = los últimos 6 meses. */
+  periodo?: { desde: string; hasta: string } | null;
+}) {
   const [desde, setDesde] = useState(seisMesesAtrasIso());
   const [hasta, setHasta] = useState(hoyIso());
   const [datos, setDatos] = useState(inicial);
@@ -38,6 +43,19 @@ export function ServiciosPorCiudadChart({ inicial, ciudad = "" }: { inicial: Est
     setDatos(r);
     setCargando(false);
   };
+
+  useEffect(() => {
+    if (periodo === undefined) return;
+    if (periodo === null) return setDatos(inicial);
+    let vigente = true;
+    setCargando(true);
+    getEstadisticasServiciosPorCiudad(periodo)
+      .then((r) => vigente && setDatos(r))
+      .finally(() => vigente && setCargando(false));
+    return () => {
+      vigente = false;
+    };
+  }, [periodo, inicial]);
 
   const nombreCiudad = CIUDADES_SERVICIO.find((c) => c.clave === ciudad)?.nombre;
   const visibles = nombreCiudad ? datos.filter((d) => d.ciudad === nombreCiudad) : datos;
@@ -56,9 +74,12 @@ export function ServiciosPorCiudadChart({ inicial, ciudad = "" }: { inicial: Est
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <CardTitle>{nombreCiudad ? `Servicios por mes — ${nombreCiudad}` : "Servicios por mes — Bogotá vs. Medellín"}</CardTitle>
-            <CardDescription>Por ciudad de origen del servicio.</CardDescription>
+            <CardDescription>
+              Por ciudad de origen del servicio.
+              {periodo === null ? " Últimos 6 meses; usa «Rango» arriba para cambiar el período." : ""}
+            </CardDescription>
           </div>
-          <div className="flex flex-wrap items-end gap-2">
+          <div className={periodo === undefined ? "flex flex-wrap items-end gap-2" : "hidden"}>
             <div className="space-y-1">
               <label className="text-xs text-muted-foreground">Desde</label>
               <DateField value={desde} onChange={setDesde} inputClassName="h-9 w-32" />

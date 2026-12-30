@@ -1,9 +1,10 @@
-import { getSession, getProfile, signOut } from "@/app/api/actions/auth";
+import { getSession, getProfile, perfilIlegible, signOut } from "@/app/api/actions/auth";
 import { getCompanyBranding } from "@/app/api/actions/company-settings";
 import { redirect } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
+import Link from "next/link";
 
 export default async function PendingPage() {
   const session = await getSession();
@@ -12,6 +13,7 @@ export default async function PendingPage() {
   const profile = await getProfile();
   if (profile) redirect("/");
 
+  const ilegible = await perfilIlegible();
   const branding = await getCompanyBranding();
 
   return (
@@ -30,10 +32,11 @@ export default async function PendingPage() {
             />
           </div>
           <div>
-            <CardTitle>Cuenta pendiente</CardTitle>
+            <CardTitle>{ilegible ? "No pudimos cargar tu cuenta" : "Cuenta pendiente"}</CardTitle>
             <CardDescription>
-              Su cuenta aún no tiene un rol asignado. Contacte al administrador del sistema para que le asigne
-              permisos.
+              {ilegible
+                ? "Es un problema del sistema, no de tu usuario. Intenta de nuevo en unos minutos y, si sigue, avisa al administrador."
+                : "Tu cuenta aún no tiene un rol asignado. Pide al administrador del sistema que te asigne permisos."}
             </CardDescription>
           </div>
         </CardHeader>
@@ -41,6 +44,11 @@ export default async function PendingPage() {
           <p className="text-sm text-muted-foreground">
             <span className="font-medium text-foreground">Correo:</span> {session.user.email}
           </p>
+          {ilegible && (
+            <Button asChild className="w-full min-h-11 touch-manipulation">
+              <Link href="/">Reintentar</Link>
+            </Button>
+          )}
           <form action={signOut}>
             <Button type="submit" variant="outline" className="w-full min-h-11 touch-manipulation">
               Cerrar sesión
