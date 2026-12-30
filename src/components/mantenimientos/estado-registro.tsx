@@ -8,7 +8,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { Textarea } from "@/components/ui/textarea";
 import { TrabajosPlanCasillas } from "@/components/mantenimientos/trabajos-plan-casillas";
 import { aprobarMantenimiento, corregirCumplimiento, getCumplimientoRegistro } from "@/app/api/actions/mantenimientos";
-import { ETIQUETA_APROBACION, errorMotivoRechazo, exigeKm, sinFactura, type EstadoAprobacion, type TrabajoRegistro } from "@/lib/registro-plan";
+import { ETIQUETA_APROBACION, errorMotivoRechazo, exigeKm, type EstadoAprobacion, type TrabajoRegistro } from "@/lib/registro-plan";
 
 export interface RegistroEstado {
   id_manto: number;
@@ -23,7 +23,7 @@ export interface RegistroEstado {
 const TONO = { PENDIENTE: "warning", APROBADO: "success", RECHAZADO: "danger" } as const;
 
 /** Estado de aprobación, «sin factura», aprobar/rechazar (ADMIN) y corregir los trabajos del plan que cubrió. */
-export function EstadoRegistro({ m, esAdmin }: { m: RegistroEstado; esAdmin: boolean }) {
+export function EstadoRegistro({ m, esAdmin, enPlan = 0 }: { m: RegistroEstado; esAdmin: boolean; enPlan?: number }) {
   const router = useRouter();
   const [pendiente, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -72,10 +72,7 @@ export function EstadoRegistro({ m, esAdmin }: { m: RegistroEstado; esAdmin: boo
 
   return (
     <div className="space-y-1">
-      <div className="flex flex-wrap gap-1">
-        <StatusBadge tone={TONO[estado]}>{ETIQUETA_APROBACION[estado]}</StatusBadge>
-        {sinFactura(m) && <StatusBadge tone="neutral">Sin factura</StatusBadge>}
-      </div>
+      {estado !== "APROBADO" && <StatusBadge tone={TONO[estado]}>{ETIQUETA_APROBACION[estado]}</StatusBadge>}
       {estado === "RECHAZADO" && m.motivo_rechazo && <p className="text-xs text-muted-foreground">{m.motivo_rechazo}</p>}
       <div className="flex flex-wrap gap-1">
         {esAdmin && estado === "PENDIENTE" && !rechazando && (
@@ -85,7 +82,9 @@ export function EstadoRegistro({ m, esAdmin }: { m: RegistroEstado; esAdmin: boo
           </>
         )}
         {estado !== "RECHAZADO" && !rechazando && (
-          <Button type="button" size="sm" variant="ghost" disabled={pendiente} onClick={abrirPlan}>Trabajos del plan</Button>
+          <Button type="button" size="sm" variant="outline" disabled={pendiente} onClick={abrirPlan}>
+            {enPlan > 0 ? `Plan: ${enPlan} ${enPlan === 1 ? "trabajo" : "trabajos"}` : "Vincular al plan"}
+          </Button>
         )}
       </div>
       {rechazando && (
@@ -109,8 +108,8 @@ export function EstadoRegistro({ m, esAdmin }: { m: RegistroEstado; esAdmin: boo
       <Dialog open={plan !== null} onOpenChange={(abierto) => !abierto && setPlan(null)}>
         <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Trabajos del plan · {m.vehicles?.placa}</DialogTitle>
-            <DialogDescription>Quitar una casilla devuelve ese trabajo a su registro anterior (puede volver a «vencido»).</DialogDescription>
+            <DialogTitle>Vincular al plan · {m.vehicles?.placa}</DialogTitle>
+            <DialogDescription>Marca los trabajos del plan preventivo que este registro cumplió. Quitar una casilla devuelve ese trabajo a su registro anterior (puede volver a «vencido»).</DialogDescription>
           </DialogHeader>
           {plan && (
             <TrabajosPlanCasillas

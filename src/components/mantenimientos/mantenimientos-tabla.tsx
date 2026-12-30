@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useRef, useCallback, useId } from "react";
-import { Check, ChevronsUpDown, Loader2, Pencil } from "lucide-react";
+import { Fragment, useState, useRef, useCallback, useId } from "react";
+import Link from "next/link";
+import { Check, ChevronRight, ChevronsUpDown, Loader2, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
@@ -13,7 +14,9 @@ import { formatDateShort, formatCurrency, cn, formatNumber } from "@/lib/utils";
 import { actualizarMantenimientoCampo, urlSoporteMantenimiento } from "@/app/api/actions/mantenimientos";
 import { estadoSoporte } from "@/lib/soporte-mantenimiento";
 import { EstadoRegistro } from "@/components/mantenimientos/estado-registro";
-import type { EstadoAprobacion } from "@/lib/registro-plan";
+import { sinFactura, type EstadoAprobacion } from "@/lib/registro-plan";
+import { agruparVisitas, type Filtros } from "@/lib/visitas-mantenimiento";
+import { FiltroColumna } from "@/components/mantenimientos/mantenimiento-filtros";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -159,7 +162,7 @@ function CategoriaCell({
           aria-label={`Cambiar categoría: ${categoriaNombre || "sin categoría"}`}
         >
           <span className={cn("text-sm truncate", !categoriaNombre && "text-muted-foreground")}>
-            {categoriaNombre || "N/A"}
+            {categoriaNombre || "Sin categoría"}
           </span>
           {saving
             ? <Loader2 className="h-3 w-3 shrink-0 animate-spin text-muted-foreground" />
@@ -341,159 +344,150 @@ function SoporteCell({ m }: { m: MantenimientoRow }) {
 export function MantenimientosTabla({
   mantenimientos: initial,
   categories,
+  filtros,
   esAdmin = false,
+  planPorRegistro = {},
 }: {
   mantenimientos: MantenimientoRow[];
   categories: Category[];
+  filtros: Filtros;
   /** Solo ADMIN aprueba o rechaza (migración 175). */
   esAdmin?: boolean;
+  /** Cuántos trabajos del plan cubrió cada registro. */
+  planPorRegistro?: Record<number, number>;
 }) {
   const [rows, setRows] = useState<MantenimientoRow[]>(initial);
+  const [abiertas, setAbiertas] = useState<Record<string, boolean>>({});
 
   const updateRow = useCallback((idManto: number, patch: Partial<MantenimientoRow>) => {
     setRows((prev) => prev.map((r) => (r.id_manto === idManto ? { ...r, ...patch } : r)));
   }, []);
+  const alternar = (clave: string) => setAbiertas((a) => ({ ...a, [clave]: !a[clave] }));
 
-  if (rows.length === 0) {
-    return (
-      <p className="text-center text-sm text-muted-foreground py-8">
-        No hay resultados con estos filtros.
-      </p>
-    );
-  }
+  const visitas = agruparVisitas(rows);
+  const vacio = (
+    <div className="py-8 text-center text-sm text-muted-foreground">
+      {Object.values(filtros).some(Boolean) ? (
+        <>
+          <p>Ningún mantenimiento con estos filtros.</p>
+          <Button asChild variant="outline" size="sm" className="mt-3">
+            <Link href="/mantenimientos">Quitar filtros</Link>
+          </Button>
+        </>
+      ) : (
+        <p>Aún no hay mantenimientos registrados.</p>
+      )}
+    </div>
+  );
 
-  const categoriaCell = (m: MantenimientoRow) => (
-    <CategoriaCell
-      idManto={m.id_manto}
-      categoriaId={m.categoria_id}
-      categoriaNombre={m.maintenance_categories?.nombre ?? null}
-      categories={categories}
-      onUpdate={(id, nombre) =>
-        updateRow(m.id_manto, {
-          categoria_id: id,
-          maintenance_categories: nombre ? { nombre } : null,
-        })
-      }
-    />
+  /** Solo se marca lo que falta o falló; lo aprobado y completo no lleva etiqueta. */
+  const marcas = (rs: MantenimientoRow[]) => (
+    <span className="flex flex-wrap gap-1">
+      {rs.some((m) => m.estado_aprobacion === "PENDIENTE") && <StatusBadge tone="warning">Por aprobar</StatusBadge>}
+      {rs.some((m) => m.estado_aprobacion === "RECHAZADO") && <StatusBadge tone="danger">Rechazado</StatusBadge>}
+      {rs.some((m) => sinFactura(m)) && <StatusBadge tone="neutral">Sin factura</StatusBadge>}
+      {rs.some((m) => estadoSoporte(m) === "sin_soporte") && <StatusBadge tone="warning">Sin soporte</StatusBadge>}
+    </span>
   );
-  const descripcionCell = (m: MantenimientoRow) => (
-    <DescripcionCell
-      idManto={m.id_manto}
-      placa={m.vehicles?.placa}
-      descripcion={m.descripcion_trabajo}
-      onUpdate={(d) => updateRow(m.id_manto, { descripcion_trabajo: d })}
-    />
+
+  const trabajo = (m: MantenimientoRow) => (
+    <div className="grid gap-2 py-2 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto_auto] md:items-start md:gap-4">
+      <div className="space-y-1">
+        <DescripcionCell idManto={m.id_manto} placa={m.vehicles?.placa} descripcion={m.descripcion_trabajo} onUpdate={(d) => updateRow(m.id_manto, { descripcion_trabajo: d })} />
+        <CategoriaCell
+          idManto={m.id_manto}
+          categoriaId={m.categoria_id}
+          categoriaNombre={m.maintenance_categories?.nombre ?? null}
+          categories={categories}
+          onUpdate={(id, nombre) => updateRow(m.id_manto, { categoria_id: id, maintenance_categories: nombre ? { nombre } : null })}
+        />
+      </div>
+      <TipoCell idManto={m.id_manto} tipo={m.tipo} onUpdate={(t) => updateRow(m.id_manto, { tipo: t })} />
+      <EstadoRegistro m={m} esAdmin={esAdmin} enPlan={planPorRegistro[m.id_manto] ?? 0} />
+      <div className="space-y-1 md:text-right">
+        <p className="font-mono text-sm">{m.valor ? formatCurrency(m.valor) : "Sin valor"}</p>
+        {estadoSoporte(m) === "con_soporte" && <SoporteCell m={m} />}
+      </div>
+    </div>
   );
-  const tipoCell = (m: MantenimientoRow) => (
-    <TipoCell
-      idManto={m.id_manto}
-      tipo={m.tipo}
-      onUpdate={(t) => updateRow(m.id_manto, { tipo: t })}
-    />
-  );
+  const detalle = (rs: MantenimientoRow[]) => <div className="divide-y">{rs.map((m) => <div key={m.id_manto}>{trabajo(m)}</div>)}</div>;
+  const cuantos = (n: number) => `${n} ${n === 1 ? "trabajo" : "trabajos"}`;
 
   return (
     <>
-      {/* Móvil: tarjetas con placa, fecha y valor; los campos editables van dentro */}
       <ul className="space-y-3 md:hidden">
-        {rows.map((m) => (
-          <li key={m.id_manto} className="rounded-lg border bg-card p-3 space-y-3">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="font-semibold">{m.vehicles?.placa}</p>
-                <p className="text-sm text-muted-foreground">{formatDateShort(m.fecha)}</p>
-              </div>
-              <p className="font-mono text-sm">{m.valor ? formatCurrency(m.valor) : "N/A"}</p>
-            </div>
-            <dl className="grid grid-cols-2 gap-2 text-sm">
-              <div>
-                <dt className="text-muted-foreground">Tipo</dt>
-                <dd>{tipoCell(m)}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Kilometraje</dt>
-                <dd className="font-mono">{formatNumber(m.kilometraje_actual)} km</dd>
-              </div>
-              <div className="col-span-2">
-                <dt className="text-muted-foreground">Categoría</dt>
-                <dd>{categoriaCell(m)}</dd>
-              </div>
-              <div className="col-span-2">
-                <dt className="text-muted-foreground">Descripción</dt>
-                <dd>{descripcionCell(m)}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Proveedor</dt>
-                <dd>{m.proveedor || "N/A"}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Factura</dt>
-                <dd>{m.numero_factura || "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Soporte</dt>
-                <dd>
-                  <SoporteCell m={m} />
-                </dd>
-              </div>
-              <div className="col-span-2">
-                <dt className="text-muted-foreground">Estado</dt>
-                <dd>
-                  <EstadoRegistro m={m} esAdmin={esAdmin} />
-                </dd>
-              </div>
-            </dl>
-          </li>
-        ))}
+        {visitas.length === 0 && <li>{vacio}</li>}
+        {visitas.map((v) => {
+          const m = v.registros[0];
+          return (
+            <li key={v.clave} className="rounded-lg border bg-card p-3">
+              <button type="button" onClick={() => alternar(v.clave)} aria-expanded={!!abiertas[v.clave]} className="w-full space-y-1 text-left">
+                <span className="flex items-baseline justify-between gap-2">
+                  <span>
+                    <span className="font-semibold">{m.vehicles?.placa}</span>{" "}
+                    <span className="text-sm text-muted-foreground">{formatDateShort(m.fecha)}</span>
+                  </span>
+                  <span className="font-mono text-sm font-semibold">{formatCurrency(v.total)}</span>
+                </span>
+                <span className="block text-sm text-muted-foreground">
+                  {[m.proveedor || "Sin proveedor", cuantos(v.registros.length), `${formatNumber(m.kilometraje_actual)} km`, m.numero_factura].filter(Boolean).join(" · ")}
+                </span>
+                {marcas(v.registros)}
+              </button>
+              {abiertas[v.clave] && <div className="mt-2 border-t">{detalle(v.registros)}</div>}
+            </li>
+          );
+        })}
       </ul>
 
-      <div className="hidden md:block overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Fecha</TableHead>
-              <TableHead>Vehículo</TableHead>
-              <TableHead>Categoría</TableHead>
-              <TableHead>Descripción</TableHead>
-              <TableHead>Tipo</TableHead>
-              <TableHead className="text-right">Kilometraje</TableHead>
-              <TableHead>Proveedor</TableHead>
-              <TableHead className="text-right">Valor</TableHead>
-              <TableHead>Factura</TableHead>
-              <TableHead>Soporte</TableHead>
-              <TableHead>Estado</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((m) => (
-              <TableRow key={m.id_manto}>
-                <TableCell className="whitespace-nowrap">{formatDateShort(m.fecha)}</TableCell>
-                <TableCell className="font-medium">{m.vehicles?.placa}</TableCell>
-
-                <TableCell>{categoriaCell(m)}</TableCell>
-                <TableCell>{descripcionCell(m)}</TableCell>
-                <TableCell>{tipoCell(m)}</TableCell>
-
-                <TableCell className="text-right font-mono">
-                  {formatNumber(m.kilometraje_actual)} km
-                </TableCell>
-                <TableCell>{m.proveedor || "N/A"}</TableCell>
-                <TableCell className="text-right font-mono">
-                  {m.valor ? formatCurrency(m.valor) : "N/A"}
-                </TableCell>
-                <TableCell className="text-muted-foreground">
-                  {m.numero_factura || "—"}
-                </TableCell>
-                <TableCell>
-                  <SoporteCell m={m} />
-                </TableCell>
-                <TableCell className="min-w-[11rem]">
-                  <EstadoRegistro m={m} esAdmin={esAdmin} />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+      <div className="hidden max-h-[70vh] overflow-auto rounded-md border md:block">
+        <table className="w-full text-sm">
+          <thead className="sticky top-0 z-10 bg-muted text-xs uppercase text-muted-foreground">
+            <tr className="[&>th]:whitespace-nowrap [&>th]:px-3 [&>th]:py-1 [&>th]:text-left [&>th]:font-semibold">
+              <th><FiltroColumna columna="fecha" titulo="Fecha" filtros={filtros} /></th>
+              <th><FiltroColumna columna="vehiculo" titulo="Vehículo" filtros={filtros} /></th>
+              <th><FiltroColumna columna="proveedor" titulo="Proveedor" filtros={filtros} /></th>
+              <th><FiltroColumna columna="trabajos" titulo="Trabajos" filtros={filtros} /></th>
+              <th className="!text-right">Km</th>
+              <th><FiltroColumna columna="factura" titulo="Factura" filtros={filtros} /></th>
+              <th className="!text-right">Valor</th>
+              <th><span className="sr-only">Pendientes</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {visitas.length === 0 && (
+              <tr><td colSpan={8}>{vacio}</td></tr>
+            )}
+            {visitas.map((v) => {
+              const m = v.registros[0];
+              const abierta = !!abiertas[v.clave];
+              return (
+                <Fragment key={v.clave}>
+                  <tr onClick={() => alternar(v.clave)} className="cursor-pointer border-t hover:bg-muted/50 [&>td]:px-3 [&>td]:py-2">
+                    <td className="whitespace-nowrap">
+                      <button type="button" aria-expanded={abierta} aria-label={`Trabajos de ${m.vehicles?.placa} del ${formatDateShort(m.fecha)}`} className="inline-flex items-center gap-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        <ChevronRight className={cn("h-4 w-4 text-muted-foreground transition-transform", abierta && "rotate-90")} aria-hidden="true" />
+                        {formatDateShort(m.fecha)}
+                      </button>
+                    </td>
+                    <td className="font-semibold">{m.vehicles?.placa}</td>
+                    <td className="max-w-[14rem] truncate">{m.proveedor || "—"}</td>
+                    <td className="max-w-[18rem] truncate">{v.registros.length === 1 ? m.descripcion_trabajo || "Sin descripción" : cuantos(v.registros.length)}</td>
+                    <td className="text-right font-mono">{formatNumber(m.kilometraje_actual)}</td>
+                    <td className="whitespace-nowrap text-muted-foreground">{m.numero_factura || "—"}</td>
+                    <td className="text-right font-mono">{formatCurrency(v.total)}</td>
+                    <td>{marcas(v.registros)}</td>
+                  </tr>
+                  {abierta && (
+                    <tr className="bg-muted/30">
+                      <td colSpan={8} className="px-3 pl-10">{detalle(v.registros)}</td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
     </>
   );

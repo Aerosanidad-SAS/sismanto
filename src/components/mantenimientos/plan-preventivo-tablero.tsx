@@ -223,6 +223,11 @@ function TrabajosVehiculo({
         <Button asChild size="sm" variant="outline">
           <Link href={`/vehiculos/${v.id}`}>Ver ficha</Link>
         </Button>
+        {canLog && (
+          <Button asChild size="sm" variant="outline">
+            <Link href={`/mantenimientos?mPlaca=${encodeURIComponent(v.placa)}`}>Ver historial</Link>
+          </Button>
+        )}
       </div>
     </div>
   );
