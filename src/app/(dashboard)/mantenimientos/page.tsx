@@ -88,12 +88,11 @@ async function fetchMantenimientos(f: Filtros, pagina: number) {
 async function contarPendientes() {
   const supabase = createClient();
   const base = () => (supabase.from("maintenance_records") as any).select("id_manto", { count: "exact", head: true });
-  const [aprobar, factura, soporte] = await Promise.all([
-    base().eq("estado_aprobacion", "PENDIENTE"),
+  const [factura, soporte] = await Promise.all([
     base().is("numero_factura", null).is("invoice_job_id", null).is("soporte_path", null),
     base().eq("requiere_soporte", true).is("soporte_path", null),
   ]);
-  return { aprobar: aprobar.count ?? 0, factura: factura.count ?? 0, soporte: soporte.count ?? 0 };
+  return { factura: factura.count ?? 0, soporte: soporte.count ?? 0 };
 }
 
 async function contarPlan(ids: number[]) {
@@ -125,7 +124,6 @@ export default async function MantenimientosPage(props: { searchParams: Promise<
   const sinPestana = { ...filtros, mEstado: "", mSinFac: "", mSoporte: "" };
   const pestanas = [
     { titulo: "Todos", url: urlHistorial(sinPestana), activa: !filtros.mEstado && !filtros.mSinFac && !filtros.mSoporte, n: null },
-    { titulo: "Por aprobar", url: urlHistorial({ ...sinPestana, mEstado: "PENDIENTE" }), activa: filtros.mEstado === "PENDIENTE", n: pendientes.aprobar },
     { titulo: "Sin factura", url: urlHistorial({ ...sinPestana, mSinFac: "1" }), activa: filtros.mSinFac === "1", n: pendientes.factura },
     { titulo: "Sin soporte", url: urlHistorial({ ...sinPestana, mSoporte: "sin" }), activa: filtros.mSoporte === "sin", n: pendientes.soporte },
   ].filter((t) => t.n !== 0 || t.activa);
@@ -201,7 +199,6 @@ export default async function MantenimientosPage(props: { searchParams: Promise<
           mantenimientos={filas}
           categories={categories}
           filtros={filtros}
-          esAdmin={permisos.includes("mantenimiento.gestionar.aprobacion")}
           planPorRegistro={plan}
         />
       )}

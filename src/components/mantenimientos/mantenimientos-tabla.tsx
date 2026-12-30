@@ -345,14 +345,12 @@ export function MantenimientosTabla({
   mantenimientos: initial,
   categories,
   filtros,
-  esAdmin = false,
   planPorRegistro = {},
 }: {
   mantenimientos: MantenimientoRow[];
   categories: Category[];
   filtros: Filtros;
   /** Solo ADMIN aprueba o rechaza (migración 175). */
-  esAdmin?: boolean;
   /** Cuántos trabajos del plan cubrió cada registro. */
   planPorRegistro?: Record<number, number>;
 }) {
@@ -383,7 +381,6 @@ export function MantenimientosTabla({
   /** Solo se marca lo que falta o falló; lo aprobado y completo no lleva etiqueta. */
   const marcas = (rs: MantenimientoRow[]) => (
     <span className="flex flex-wrap gap-1">
-      {rs.some((m) => m.estado_aprobacion === "PENDIENTE") && <StatusBadge tone="warning">Por aprobar</StatusBadge>}
       {rs.some((m) => m.estado_aprobacion === "RECHAZADO") && <StatusBadge tone="danger">Rechazado</StatusBadge>}
       {rs.some((m) => sinFactura(m)) && <StatusBadge tone="neutral">Sin factura</StatusBadge>}
       {rs.some((m) => estadoSoporte(m) === "sin_soporte") && <StatusBadge tone="warning">Sin soporte</StatusBadge>}
@@ -403,7 +400,7 @@ export function MantenimientosTabla({
         />
       </div>
       <TipoCell idManto={m.id_manto} tipo={m.tipo} onUpdate={(t) => updateRow(m.id_manto, { tipo: t })} />
-      <EstadoRegistro m={m} esAdmin={esAdmin} enPlan={planPorRegistro[m.id_manto] ?? 0} />
+      <EstadoRegistro m={m} enPlan={planPorRegistro[m.id_manto] ?? 0} />
       <div className="space-y-1 md:text-right">
         <p className="font-mono text-sm">{m.valor ? formatCurrency(m.valor) : "Sin valor"}</p>
         {estadoSoporte(m) === "con_soporte" && <SoporteCell m={m} />}
