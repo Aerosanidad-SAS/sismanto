@@ -17,7 +17,7 @@ test("los valores de los filtros no van en el digest: los pone el navegador, sin
 
 test("un error de verdad no redirige, y nunca se sale de la app", () => {
   for (const d of [undefined, "", "1234567890", "NEXT_REDIRECT;replace;/x;307;"]) assert.equal(destinoDeDigest(d, ""), null);
-  for (const d of ["https://otro.example", "//otro.example", "/\\otro.example", "javascript:alert(1)", ""]) {
+  for (const d of ["https://otro.example", "//otro.example", "/\\otro.example", "/\t/otro.example", "/\n/otro.example", "javascript:alert(1)", ""]) {
     assert.equal(destinoDeDigest(digestDeRedireccion(d), ""), null, d);
   }
 });

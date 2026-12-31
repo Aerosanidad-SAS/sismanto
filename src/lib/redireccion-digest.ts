@@ -14,7 +14,7 @@ export function digestDeRedireccion(destino: string): string {
 export function destinoDeDigest(digest: string | undefined, busquedaActual: string): string | null {
   if (!digest?.startsWith(PREFIJO)) return null;
   const [ruta, nombres] = digest.slice(PREFIJO.length).split("?");
-  if (!/^\/(?![/\\])/.test(ruta)) return null;
+  if (!/^\/(?![/\\])\S*$/.test(ruta)) return null; // \S: el navegador ignora tabulaciones y «/\t/otro» saldría de la app
   const actual = new URLSearchParams(busquedaActual);
   const query = new URLSearchParams();
   for (const n of new URLSearchParams(nombres).keys()) for (const v of actual.getAll(n)) query.append(n, v);
