@@ -205,6 +205,7 @@ const MIGRATIONS: { name: string; file: string }[] = [
   { name: "184_captacion_cargos_aeropuerto.sql",             file: "scripts/migrations/184_captacion_cargos_aeropuerto.sql" },
   { name: "185_sispro_municipios.sql",                       file: "scripts/migrations/185_sispro_municipios.sql" },
   { name: "186_auxiliar_con_sede_y_centro_propio.sql",       file: "scripts/migrations/186_auxiliar_con_sede_y_centro_propio.sql" },
+  { name: "187_captacion_coordinacion_ado.sql",              file: "scripts/migrations/187_captacion_coordinacion_ado.sql" },
 ];
 
 // ─── Env loading ──────────────────────────────────────────────────────────────

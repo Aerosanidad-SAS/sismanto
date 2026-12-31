@@ -1,5 +1,5 @@
 /**
- * Prueba las migraciones 184, 185 y 186 (cargos de aeropuerto en la captación) contra la base de DATABASE_URL: qué puede y qué no
+ * Prueba las migraciones 184 a 187 (cargos de aeropuerto en la captación) contra la base de DATABASE_URL: qué puede y qué no
  * puede hacer cada cargo. Todo va en una transacción que SIEMPRE termina en ROLLBACK, con usuarios y pacientes ficticios.
  *
  * Uso: node scripts/probar-migracion-184.mjs   (DATABASE_URL en el entorno; DATABASE_SSL=off si la base no usa SSL)
@@ -12,7 +12,7 @@ if (!process.env.DATABASE_URL) {
   process.exit(1);
 }
 const sinTx = (f) => fs.readFileSync(`scripts/migrations/${f}.sql`, "utf8").replace(/^\s*(BEGIN|COMMIT);\s*$/gm, "");
-const MIGRACIONES = ["184_captacion_cargos_aeropuerto", "185_sispro_municipios", "186_auxiliar_con_sede_y_centro_propio"].map(sinTx);
+const MIGRACIONES = ["184_captacion_cargos_aeropuerto", "185_sispro_municipios", "186_auxiliar_con_sede_y_centro_propio", "187_captacion_coordinacion_ado"].map(sinTx);
 
 // t(qué se prueba, resultado esperado, SQL): 'ok' = toca filas, 'nada' = 0 filas, 'error' = rechazado, 'no' = 0 filas o rechazado.
 const PRUEBAS = String.raw`
@@ -110,7 +110,13 @@ select pg_temp.t('auxiliar sin sede NO agrega procedimientos','no',$$update capt
 select pg_temp.t('auxiliar sin sede NO se pone sede','no',$$update user_profiles set aeropuerto_sede='AEROPUERTO OLAYA HERRERA' where user_id=auth.uid()$$);
 select pg_temp.soy('00000000-0000-4000-8000-00000000000c');
 select pg_temp.t('coordinacion ADO NO ve servicios de otros centros ni sin centro','nada','select 1 from medical_services where operational_center_id is distinct from get_user_center() limit 1');
+select pg_temp.t('coordinacion ADO tiene sus seis aeropuertos','ok','select 1 where cardinality(mis_aeropuertos_de_coordinacion()) = 6');
+select pg_temp.t('coordinacion ADO ve captaciones de sus aeropuertos','ok',$$select 1 from captaciones_aeroportuarias where aeropuerto_atencion='AEROPUERTO INTERNACIONAL PALONEGRO' limit 1$$);
+select pg_temp.t('coordinacion ADO NO ve captaciones de otros','nada',$$select 1 from captaciones_aeroportuarias where aeropuerto_atencion <> all (mis_aeropuertos_de_coordinacion()) limit 1$$);
+select pg_temp.t('coordinacion ADO NO ve procedimientos de otros','nada',$$select 1 from captacion_procedimientos where aeropuerto_atencion <> all (mis_aeropuertos_de_coordinacion()) limit 1$$);
+select pg_temp.t('coordinacion ADO ve la que ella registra','ok',replace(pg_temp.ins(1,true,'Z000'),'00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-00000000000c')||' returning id');
 select pg_temp.soy('00000000-0000-4000-8000-00000000000d');
+select pg_temp.t('coordinacion Medellin sigue viendo captaciones de otros aeropuertos','ok',$$select 1 from captaciones_aeroportuarias where aeropuerto_atencion='AEROPUERTO EL CARAÑO' limit 1$$);
 select pg_temp.t('coordinacion Medellin ve los suyos','ok','select 1 from medical_services where operational_center_id = get_user_center() limit 1');
 select pg_temp.t('coordinacion Medellin NO ve los sin centro de Bogota','nada',$$select 1 from medical_services where operational_center_id is null and ciudad_registro ilike 'bogot%' limit 1$$);
 reset role;
