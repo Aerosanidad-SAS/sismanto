@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import Image from "next/image";
 import Link from "next/link";
+import { InstalarApp } from "@/components/pwa/instalar-app";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -51,13 +52,13 @@ export default function LoginPage() {
 
   return (
     <div
-      className="min-h-screen min-h-[100dvh] flex items-center justify-center bg-muted/40 px-4 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))]"
+      className="min-h-screen min-h-[100dvh] flex flex-col gap-4 items-center justify-center bg-muted/40 px-4 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))]"
     >
       <Card className="w-full max-w-md shadow-md border-border">
         <CardHeader className="space-y-4">
-          <div className="relative mx-auto h-14 w-full max-w-[16rem] overflow-hidden rounded-md bg-black px-3 py-2">
+          <div className="relative mx-auto h-24 w-full max-w-[16rem]">
             <Image
-              src={logoUrl ?? "/brand/alianza.png"}
+              src={logoUrl ?? "/brand/alianza-web.png"}
               alt="Aerosanidad e Inter Assist"
               fill
               className="object-contain"
@@ -67,7 +68,7 @@ export default function LoginPage() {
             />
           </div>
           <div>
-            <CardTitle as="h1" className="text-2xl">SISRES</CardTitle>
+            <CardTitle as="h1" className="text-2xl">SISMANTO</CardTitle>
             <CardDescription>Inicia sesión con tu cédula y contraseña</CardDescription>
           </div>
         </CardHeader>
@@ -134,6 +135,9 @@ export default function LoginPage() {
           </form>
         </CardContent>
       </Card>
+      <div className="w-full max-w-md empty:hidden">
+        <InstalarApp variante="tarjeta" />
+      </div>
     </div>
   );
 }
