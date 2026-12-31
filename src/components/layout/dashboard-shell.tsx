@@ -246,7 +246,7 @@ export function DashboardShell({
             />
           </div>
           <p className="font-[var(--font-bebas-neue)] truncate text-xl uppercase leading-none tracking-wide">
-            <span className="text-primary">SIS</span><span className="text-accent">RES</span>
+            <span className="text-primary">SIS</span><span className="text-accent">MANTO</span>
           </p>
         </div>
       </header>

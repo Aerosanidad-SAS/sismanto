@@ -5,8 +5,8 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
     lang: "es",
-    name: "SISRES",
-    short_name: "SISRES",
+    name: "SISMANTO",
+    short_name: "SISMANTO",
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",

@@ -15,7 +15,7 @@ self.addEventListener("push", (event) => {
       }
       // Safari exige mostrar una notificación por cada push.
       if (avisos.length === 0) {
-        return self.registration.showNotification("SISRES", { body: "Tienes un aviso nuevo. Abre la app.", tag: "aviso", icon: "/icons/icon-192.png" });
+        return self.registration.showNotification("SISMANTO", { body: "Tienes un aviso nuevo. Abre la app.", tag: "aviso", icon: "/icons/icon-192.png" });
       }
       await Promise.all(
         avisos.slice(0, 3).map((a) =>

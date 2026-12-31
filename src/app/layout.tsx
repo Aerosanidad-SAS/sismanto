@@ -12,11 +12,11 @@ const bebasNeue = Bebas_Neue({
 });
 
 export const metadata: Metadata = {
-  title: { default: "SISRES — Gestión de flota | Aerosanidad e Inter Assist", template: "%s · SISRES" },
+  title: { default: "SISMANTO — Gestión de flota | Aerosanidad e Inter Assist", template: "%s · SISMANTO" },
   description:
     "Sistema de gestión de flota y mantenimiento para ambulancias. Operación alineada con Aerosanidad e Inter Assist.",
   icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
-  appleWebApp: { capable: true, title: "SISRES" },
+  appleWebApp: { capable: true, title: "SISMANTO" },
 };
 
 export const viewport = {
