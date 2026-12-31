@@ -174,6 +174,14 @@ function estadoInicial(catalogos: CatalogosCaptacion, medico: string, sede: stri
   };
 }
 
+// Lo de la parte 3 que solo cambia si alguien lo escribe (tipo de usuario y motivo se sugieren solos). Si algo cambió, se exige la
+// parte 3 completa: guardarla a medias la perdería sin aviso.
+const CAMPOS_CIERRE_A_MANO = [
+  "nacionalidad", "pais_residencia", "pais_procedencia", "aeropuerto_procedencia", "ciudad", "telefono", "momento_atencion", "tipo_egreso",
+  "remision", "ips_receptora", "origen", "destino", "recibio_medicamentos", "medicamento", "evento_adverso_medicamento", "uso_dispositivo",
+  "dispositivo", "evento_adverso_dispositivo", "medico_atendio",
+] as const satisfies readonly (keyof Estado)[];
+
 const CLASE_SELECT =
   "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
@@ -225,6 +233,7 @@ function SiNo({ valor, onChange }: { valor: string; onChange: (v: string) => voi
 export function FormularioCaptacion({ catalogos, inicial, puede, sede = null, medicoPorDefecto = "", obligatorios = [] }: Props) {
   const router = useRouter();
   const [f, setF] = useState<Estado>(() => estadoInicial(catalogos, medicoPorDefecto, sede, inicial));
+  const [original] = useState(f);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -298,7 +307,7 @@ export function FormularioCaptacion({ catalogos, inicial, puede, sede = null, me
     setError(null);
     const datos = aDatos();
     // Quien puede editar y cerrar puede corregir una pendiente sin llenar todavía la parte 3.
-    const sinTocarCierre = puede.editar && !!inicial?.cierre_pendiente && !f.momento_atencion && !f.tipo_egreso;
+    const sinTocarCierre = puede.editar && !!inicial?.cierre_pendiente && CAMPOS_CIERRE_A_MANO.every((c) => f[c] === original[c]);
     const conCierre = puede.cierre && !sinTocarCierre;
     const esquema = !puede.editar ? captacionCierreSchema : conCierre ? captacionSchema : captacionSinCierreSchema;
     const validacion = esquema.safeParse(datos);

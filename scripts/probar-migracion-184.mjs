@@ -47,6 +47,7 @@ select pg_temp.t('medico no crea a nombre de otro','error',pg_temp.ins(2,true,'Z
 select pg_temp.t('medico no se cambia la sede','no',$$update user_profiles set aeropuerto_sede='AEROPUERTO OLAYA HERRERA' where user_id=auth.uid()$$);
 select pg_temp.soy('00000000-0000-4000-8000-000000000002');
 select pg_temp.t('auxiliar crea sin cierre','ok',pg_temp.ins(2,false,'Z000'));
+select pg_temp.t('auxiliar crea con un dato suelto del cierre','error',replace(replace(pg_temp.ins(2,false,'Z000'),'(aeropuerto_atencion','(telefono,aeropuerto_atencion'),'values (','values (''300'','));
 select pg_temp.t('auxiliar NO crea con cierre','error',pg_temp.ins(2,true,'Z000'));
 select pg_temp.t('auxiliar edita la suya','ok',$$update captaciones_aeroportuarias set condicion='PASAJERO' where numero_identificacion='PRUEBA2'$$);
 select pg_temp.t('auxiliar NO cierra la suya','no',$$update captaciones_aeroportuarias set nacionalidad='COLOMBIA',pais_residencia='COLOMBIA',pais_procedencia='COLOMBIA',tipo_usuario=4,momento_atencion=1,motivo_consulta=4,tipo_egreso=1 where numero_identificacion='PRUEBA2'$$);

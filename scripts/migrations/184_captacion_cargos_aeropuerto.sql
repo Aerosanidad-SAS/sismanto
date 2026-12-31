@@ -117,7 +117,7 @@ ALTER TABLE captaciones_aeroportuarias
   ADD COLUMN IF NOT EXISTS ciudad_procedencia VARCHAR(100),
   ADD COLUMN IF NOT EXISTS ciudad_procedencia_codigo VARCHAR(5),
   ADD COLUMN IF NOT EXISTS cierre_pendiente BOOLEAN GENERATED ALWAYS AS (tipo_usuario IS NULL) STORED,
-  ADD COLUMN IF NOT EXISTS cierre_por_id UUID REFERENCES auth.users(id),
+  ADD COLUMN IF NOT EXISTS cierre_por_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS cierre_at TIMESTAMPTZ;
 
 DO $$ BEGIN
@@ -245,6 +245,12 @@ BEGIN
   IF v_uid IS NULL THEN RETURN NEW; END IF; -- cargas y tareas del servidor
 
   IF TG_OP = 'INSERT' THEN
+    -- Sin el permiso del cierre no entra ningún dato de la parte 3, tampoco los sueltos (teléfono, remisión, médico…).
+    IF NOT COALESCE(tiene_permiso('captacion.crear.cierre'), false) AND EXISTS (
+      SELECT 1 FROM jsonb_each_text(to_jsonb(NEW)) c WHERE c.key = ANY (c_cierre) AND c.value IS NOT NULL AND c.value <> 'false'
+    ) THEN
+      RAISE EXCEPTION 'Tu cargo no puede llenar el cierre SISPRO' USING ERRCODE = '42501';
+    END IF;
     NEW.cierre_por_id := CASE WHEN NEW.tipo_usuario IS NULL THEN NULL ELSE v_uid END;
     NEW.cierre_at     := CASE WHEN NEW.tipo_usuario IS NULL THEN NULL ELSE now() END;
     RETURN NEW;
