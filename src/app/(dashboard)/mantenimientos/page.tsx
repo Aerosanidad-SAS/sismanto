@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { redirigir } from "@/lib/redirigir";
 import { formatCurrency, formatNumber } from "@/lib/utils";
 import { ClipboardList, Plus, Upload } from "lucide-react";
 import { FiltrosActivos, FiltrosMovil } from "@/components/mantenimientos/mantenimiento-filtros";
@@ -116,7 +116,7 @@ export default async function MantenimientosPage(props: { searchParams: Promise<
   ]);
   const paginas = Math.max(1, Math.ceil(visitas.length / POR_PAGINA));
   // Una página que ya no existe (filtros nuevos, dirección escrita a mano) vuelve a la primera.
-  if (pedida > paginas && !errorLista) redirect(urlHistorial(filtros));
+  if (pedida > paginas && !errorLista) return redirigir(urlHistorial(filtros));
   const filas = visitas.slice((pedida - 1) * POR_PAGINA, pedida * POR_PAGINA).flatMap((v) => v.registros);
   const plan = await contarPlan(filas.map((m) => m.id_manto));
 

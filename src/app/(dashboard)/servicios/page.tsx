@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { redirigir } from "@/lib/redirigir";
 import { hoyBogota } from "@/lib/fechas";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent } from "@/components/ui/card";
@@ -113,7 +113,7 @@ export default async function ServiciosPage(
       // Para que médico y auxiliar vean en su tarjeta qué les falta antes de poder finalizar.
       mostrarMisServicios ? getCamposRequeridosServicios() : Promise.resolve({} as Record<string, string[]>),
     ]);
-  if (fueraDeRango) redirect(`/servicios${filtrosAQuery(filtros)}`);
+  if (fueraDeRango) return redirigir(`/servicios${filtrosAQuery(filtros)}`);
   const puedeEditar = permisos.includes("servicios.editar.desde_lista");
   const etapasVisibles = Object.fromEntries((servicios as { id: number; etapa: string }[]).map((s) => [s.id, s.etapa]));
 

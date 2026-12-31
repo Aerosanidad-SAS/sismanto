@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import { redirigir } from "@/lib/redirigir";
 import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import {
   getTrainingWithQuestions,
@@ -21,7 +22,7 @@ export default async function CapacitacionDetailPage(
   if (!Number.isFinite(id) || id <= 0) notFound();
 
   const profile = await getProfile();
-  if (!profile) redirect("/login");
+  if (!profile) return redirigir("/login");
 
   // ── OVEM: id is an assignment ID ─────────────────────────────────────────
   // Por rol a propósito: el OVEM rinde la capacitación (su asignación), no la administra.
@@ -99,7 +100,7 @@ export default async function CapacitacionDetailPage(
 
   // ── ADMIN / COORDINACION: id is a training ID ─────────────────────────────
   if (!(await getMisPermisos()).includes("capacitaciones.ver")) {
-    redirect("/");
+    return redirigir("/");
   }
 
   const [{ data: training, error }, assignments, ovems] = await Promise.all([
