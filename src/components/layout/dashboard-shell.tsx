@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { RoleSwitcher, RoleSwitchBanner } from "@/components/dev/role-switcher";
 import { CampanaAlertas } from "@/components/layout/campana-alertas";
 import { AvisosTripulacion } from "@/components/avisos/avisos-tripulacion";
+import { InstalarApp } from "@/components/pwa/instalar-app";
 import { CHAT_IA, MENU, type NavItem } from "@/lib/navegacion";
 import { entradaDePestana, moduloDeRuta, moduloVisible, rutasVisibles } from "@/lib/permisos";
 import { ChatFlotante } from "@/components/ai/chat-flotante";
@@ -233,14 +234,13 @@ export function DashboardShell({
           {mobileNavOpen ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
         </Button>
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          {/* El logo es casi cuadrado (490×509): una caja ancha lo dejaba en ~36 px. Caja cuadrada de 48 px. */}
-          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded">
+          <div className="relative h-10 w-24 shrink-0">
             <Image
-              src={logoUrl ?? "/brand/alianza.png"}
+              src={logoUrl ?? "/brand/alianza-web.png"}
               alt="Aerosanidad e Inter Assist"
               fill
               className="object-contain"
-              sizes="48px"
+              sizes="96px"
               priority
               unoptimized={Boolean(logoUrl)}
             />
@@ -275,7 +275,7 @@ export function DashboardShell({
             {showCollapsedChrome ? (
               <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded">
                 <Image
-                  src="/brand/aerosanidad.png"
+                  src="/icons/icon-192.png"
                   alt=""
                   fill
                   className="object-contain"
@@ -283,9 +283,9 @@ export function DashboardShell({
                 />
               </div>
             ) : (
-              <div className="relative h-10 w-44 shrink-0 overflow-hidden rounded">
+              <div className="relative h-14 w-44 shrink-0">
                 <Image
-                  src={logoUrl ?? "/brand/alianza.png"}
+                  src={logoUrl ?? "/brand/alianza-web.png"}
                   alt="Aerosanidad e Inter Assist"
                   fill
                   className="object-contain object-left"
@@ -445,6 +445,9 @@ export function DashboardShell({
         >
           <CampanaAlertas colapsado={showCollapsedChrome} onNavegar={() => setMobileNavOpen(false)} />
           <RoleSwitcher collapsed={showCollapsedChrome} />
+          <div className={cn(showCollapsedChrome && "lg:hidden")}>
+            <InstalarApp variante="menu" />
+          </div>
           <form
             action={signOut}
             onSubmit={() => {

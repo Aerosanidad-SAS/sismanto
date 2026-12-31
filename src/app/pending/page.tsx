@@ -20,9 +20,9 @@ export default async function PendingPage() {
     <div className="min-h-screen min-h-[100dvh] flex flex-col items-center justify-center bg-muted/40 px-4 py-8 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))]">
       <Card className="w-full max-w-md border-border shadow-md">
         <CardHeader className="space-y-4">
-          <div className="relative mx-auto h-12 w-full max-w-[14rem] overflow-hidden rounded-md bg-black px-3 py-2">
+          <div className="relative mx-auto h-20 w-full max-w-[14rem]">
             <Image
-              src={branding.logo_url ?? "/brand/alianza.png"}
+              src={branding.logo_url ?? "/brand/alianza-web.png"}
               alt="Aerosanidad e Inter Assist"
               fill
               className="object-contain"
