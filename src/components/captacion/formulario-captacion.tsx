@@ -8,9 +8,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { captacionSchema, type CaptacionFormData } from "@/lib/validations";
+import { captacionCierreSchema, captacionSchema, captacionSinCierreSchema, type CaptacionFormData } from "@/lib/validations";
 import { aTextoLocalColombia } from "@/lib/hora-colombia";
-import { camposObligatoriosFaltantes } from "@/lib/captacion";
+import type { AccionesCaptacion } from "@/lib/captacion-acceso";
+import { aerolineaRequeridaPorVuelo, CAMPOS_CONFIGURABLES_CIERRE, camposObligatoriosFaltantes, etiquetaMunicipio, sugerenciasCierre } from "@/lib/captacion";
 import {
   ACCIDENTES_ESPECIALES,
   CONDICIONES,
@@ -36,14 +37,18 @@ import {
   buscarCie10Captacion,
   buscarPacienteCaptacion,
   crearCaptacion,
+  guardarCierreCaptacion,
   type CaptacionRow,
   type CatalogosCaptacion,
 } from "@/app/api/actions/captacion";
 
 interface Props {
   catalogos: CatalogosCaptacion;
-  /** Si viene, el formulario edita ese registro (solo ADMIN). */
+  /** Si viene, el formulario muestra ese registro; `puede` dice qué partes se pueden cambiar. */
   inicial?: CaptacionRow;
+  puede: Pick<AccionesCaptacion, "editar" | "cierre">;
+  /** Aeropuerto de la sede de quien registra. */
+  sede?: string | null;
   medicoPorDefecto?: string;
   /** Campos opcionales que un ADMIN marcó como obligatorios (Configurar captación). */
   obligatorios?: string[];
@@ -65,6 +70,8 @@ interface Estado {
   pais_residencia: string;
   pais_procedencia: string;
   aeropuerto_procedencia: string;
+  /** Texto del desplegable; a la base va el código DANE. */
+  ciudad: string;
   telefono: string;
   tipo_usuario: string;
   momento_atencion: string;
@@ -104,13 +111,16 @@ interface Estado {
 }
 
 const s = (v: string | null | undefined) => v ?? "";
+const n = (v: number | null | undefined) => (v === null || v === undefined ? "" : String(v));
 const siNo = (v: boolean | null | undefined) => (v === null || v === undefined ? "" : v ? "SI" : "NO");
 
-function estadoInicial(catalogos: CatalogosCaptacion, medico: string, c?: CaptacionRow): Estado {
+function estadoInicial(catalogos: CatalogosCaptacion, medico: string, sede: string | null, c?: CaptacionRow): Estado {
   const ahora = aTextoLocalColombia(new Date().toISOString());
+  const municipio = catalogos.municipios.find((m) => m.codigo === c?.ciudad_procedencia_codigo);
+  const sugerido = c?.cierre_pendiente ? sugerenciasCierre(s(c.condicion), s(c.tipo_atencion)) : null;
   return {
     fecha_atencion: c ? aTextoLocalColombia(c.fecha_atencion) : ahora,
-    aeropuerto_atencion: c?.aeropuerto_atencion ?? (catalogos.aeropuertosAtencion.find((a) => a === "AEROPUERTO OLAYA HERRERA") ?? ""),
+    aeropuerto_atencion: c?.aeropuerto_atencion ?? sede ?? "",
     paciente_id: c?.paciente_id ? String(c.paciente_id) : "",
     tipo_identificacion: c?.tipo_identificacion ?? "CC",
     numero_identificacion: s(c?.numero_identificacion),
@@ -123,12 +133,13 @@ function estadoInicial(catalogos: CatalogosCaptacion, medico: string, c?: Captac
     nacionalidad: c?.nacionalidad ?? "COLOMBIA",
     pais_residencia: c?.pais_residencia ?? "COLOMBIA",
     pais_procedencia: c?.pais_procedencia ?? "COLOMBIA",
-    aeropuerto_procedencia: c?.aeropuerto_procedencia ?? "MEDELLIN - OLAYA HERRERA",
+    aeropuerto_procedencia: s(c?.aeropuerto_procedencia),
+    ciudad: municipio ? etiquetaMunicipio(municipio) : "",
     telefono: s(c?.telefono),
-    tipo_usuario: c ? String(c.tipo_usuario) : "4",
-    momento_atencion: c ? String(c.momento_atencion) : "1",
-    motivo_consulta: c ? String(c.motivo_consulta) : "4",
-    tipo_egreso: c ? String(c.tipo_egreso) : "1",
+    tipo_usuario: n(c?.tipo_usuario) || (sugerido?.tipo_usuario ?? ""),
+    momento_atencion: n(c?.momento_atencion),
+    motivo_consulta: n(c?.motivo_consulta) || (sugerido?.motivo_consulta ?? ""),
+    tipo_egreso: n(c?.tipo_egreso),
     tipo_atencion: s(c?.tipo_atencion),
     resultado_autorizacion: s(c?.resultado_autorizacion),
     lugar_atencion: s(c?.lugar_atencion),
@@ -163,6 +174,14 @@ function estadoInicial(catalogos: CatalogosCaptacion, medico: string, c?: Captac
   };
 }
 
+// Lo de la parte 3 que solo cambia si alguien lo escribe (tipo de usuario y motivo se sugieren solos). Si algo cambió, se exige la
+// parte 3 completa: guardarla a medias la perdería sin aviso.
+const CAMPOS_CIERRE_A_MANO = [
+  "nacionalidad", "pais_residencia", "pais_procedencia", "aeropuerto_procedencia", "ciudad", "telefono", "momento_atencion", "tipo_egreso",
+  "remision", "ips_receptora", "origen", "destino", "recibio_medicamentos", "medicamento", "evento_adverso_medicamento", "uso_dispositivo",
+  "dispositivo", "evento_adverso_dispositivo", "medico_atendio",
+] as const satisfies readonly (keyof Estado)[];
+
 const CLASE_SELECT =
   "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
@@ -191,6 +210,7 @@ function Lista({ valores, vacio = "Selecciona…", valor, onChange, id }: { valo
 function Codigos({ opciones, valor, onChange }: { opciones: readonly { codigo: number; nombre: string }[]; valor: string; onChange: (v: string) => void }) {
   return (
     <select className={CLASE_SELECT} value={valor} onChange={(e) => onChange(e.target.value)}>
+      <option value="">Selecciona…</option>
       {opciones.map((o) => (
         <option key={o.codigo} value={o.codigo}>
           {o.codigo} — {o.nombre}
@@ -210,9 +230,10 @@ function SiNo({ valor, onChange }: { valor: string; onChange: (v: string) => voi
   );
 }
 
-export function FormularioCaptacion({ catalogos, inicial, medicoPorDefecto = "", obligatorios = [] }: Props) {
+export function FormularioCaptacion({ catalogos, inicial, puede, sede = null, medicoPorDefecto = "", obligatorios = [] }: Props) {
   const router = useRouter();
-  const [f, setF] = useState<Estado>(() => estadoInicial(catalogos, medicoPorDefecto, inicial));
+  const [f, setF] = useState<Estado>(() => estadoInicial(catalogos, medicoPorDefecto, sede, inicial));
+  const [original] = useState(f);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -220,7 +241,21 @@ export function FormularioCaptacion({ catalogos, inicial, medicoPorDefecto = "",
   const [busquedaCie, setBusquedaCie] = useState("");
 
   const set = <K extends keyof Estado>(k: K, v: Estado[K]) => setF((prev) => ({ ...prev, [k]: v }));
-  const edicion = !!inicial;
+  // Una captación cerrada antes de que existiera la ciudad se puede corregir sin llenarla (la misma regla del servidor).
+  const exigeCiudad = f.pais_procedencia === "COLOMBIA" && (!inicial || inicial.cierre_pendiente || !!inicial.ciudad_procedencia_codigo);
+
+  /** Cambia un dato de la atención y propone lo equivalente en el cierre, sin pisar lo que ya se eligió a mano. */
+  function sugerir(cambio: Partial<Pick<Estado, "condicion" | "tipo_atencion">>) {
+    setF((prev) => {
+      const antes = sugerenciasCierre(prev.condicion, prev.tipo_atencion);
+      const nuevo = { ...prev, ...cambio };
+      if (!puede.cierre) return nuevo;
+      const ahora = sugerenciasCierre(nuevo.condicion, nuevo.tipo_atencion);
+      if (prev.tipo_usuario === "" || prev.tipo_usuario === antes.tipo_usuario) nuevo.tipo_usuario = ahora.tipo_usuario;
+      if (prev.motivo_consulta === "" || prev.motivo_consulta === antes.motivo_consulta) nuevo.motivo_consulta = ahora.motivo_consulta;
+      return nuevo;
+    });
+  }
   // Etiqueta con * si el campo es obligatorio por configuración.
   const et = (campo: string, texto: string) => (obligatorios.includes(campo) ? `${texto} *` : texto);
 
@@ -258,8 +293,10 @@ export function FormularioCaptacion({ catalogos, inicial, medicoPorDefecto = "",
   // El servidor vuelve a validar todo con captacionSchema: aquí solo se ajustan los tipos.
   function aDatos(): CaptacionFormData {
     const b = (v: string) => (v === "" ? undefined : v === "SI");
+    const { ciudad, ...resto } = f;
     return {
-      ...f,
+      ...resto,
+      ciudad_procedencia_codigo: catalogos.municipios.find((m) => etiquetaMunicipio(m) === ciudad)?.codigo,
       evento_adverso_medicamento: b(f.evento_adverso_medicamento),
       evento_adverso_dispositivo: b(f.evento_adverso_dispositivo),
     } as unknown as CaptacionFormData;
@@ -269,18 +306,35 @@ export function FormularioCaptacion({ catalogos, inicial, medicoPorDefecto = "",
     e.preventDefault();
     setError(null);
     const datos = aDatos();
-    const validacion = captacionSchema.safeParse(datos);
+    // Quien puede editar y cerrar puede corregir una pendiente sin llenar todavía la parte 3.
+    const sinTocarCierre = puede.editar && !!inicial?.cierre_pendiente && CAMPOS_CIERRE_A_MANO.every((c) => f[c] === original[c]);
+    const conCierre = puede.cierre && !sinTocarCierre;
+    const esquema = !puede.editar ? captacionCierreSchema : conCierre ? captacionSchema : captacionSinCierreSchema;
+    const validacion = esquema.safeParse(datos);
     if (!validacion.success) {
       setError(validacion.error.issues[0]?.message ?? "Datos inválidos");
       return;
     }
-    const faltantes = camposObligatoriosFaltantes(datos as unknown as Record<string, unknown>, obligatorios);
+    if (conCierre && f.ciudad && !datos.ciudad_procedencia_codigo) {
+      setError("Elige la ciudad de procedencia de la lista");
+      return;
+    }
+    if (conCierre && exigeCiudad && !f.ciudad) {
+      setError("Selecciona la ciudad de procedencia");
+      return;
+    }
+    const exigidos = obligatorios.filter((c) => (CAMPOS_CONFIGURABLES_CIERRE.includes(c) ? conCierre : puede.editar));
+    const faltantes = camposObligatoriosFaltantes(datos as unknown as Record<string, unknown>, exigidos);
     if (faltantes.length > 0) {
       setError(`Campo(s) obligatorio(s) sin llenar: ${faltantes.join(", ")}`);
       return;
     }
     setGuardando(true);
-    const r = inicial ? await actualizarCaptacion(inicial.id, datos) : await crearCaptacion(datos);
+    const r = !inicial
+      ? await crearCaptacion(datos)
+      : puede.editar
+        ? await actualizarCaptacion(inicial.id, datos, conCierre)
+        : await guardarCierreCaptacion(inicial.id, datos);
     setGuardando(false);
     if ("error" in r && r.error) {
       setError(r.error);
@@ -300,55 +354,11 @@ export function FormularioCaptacion({ catalogos, inicial, medicoPorDefecto = "",
         </Alert>
       )}
 
+      <fieldset disabled={!puede.editar} className="min-w-0 space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Atención</CardTitle>
-          <CardDescription>Fecha y hora en hora de Colombia.</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Campo etiqueta="Fecha y hora de la atención *">
-            <Input type="datetime-local" value={f.fecha_atencion} onChange={(e) => set("fecha_atencion", e.target.value)} />
-          </Campo>
-          <Campo etiqueta="Aeropuerto de atención *" ancho="lg:col-span-2">
-            <Lista valores={catalogos.aeropuertosAtencion} valor={f.aeropuerto_atencion} onChange={(v) => set("aeropuerto_atencion", v)} />
-          </Campo>
-          <Campo etiqueta={et("tipo_atencion", "Tipo de atención")}>
-            <Lista valores={TIPOS_ATENCION} valor={f.tipo_atencion} onChange={(v) => set("tipo_atencion", v)} />
-          </Campo>
-          {f.tipo_atencion === "AUTORIZACION DE VUELO" && (
-            <Campo etiqueta="Resultado *">
-              <Lista valores={["APTO", "NO APTO"]} valor={f.resultado_autorizacion} onChange={(v) => set("resultado_autorizacion", v)} />
-            </Campo>
-          )}
-          <Campo etiqueta={et("lugar_atencion", "Lugar de atención")}>
-            <Lista valores={LUGARES_ATENCION} valor={f.lugar_atencion} onChange={(v) => set("lugar_atencion", v)} />
-          </Campo>
-          <Campo etiqueta={et("lado_atencion", "Lado")}>
-            <Lista
-              valores={LADOS_ATENCION}
-              valor={f.lado_atencion}
-              onChange={(v) => setF((p) => ({ ...p, lado_atencion: v, ubicacion_atencion: "" }))}
-            />
-          </Campo>
-          <Campo etiqueta={et("ubicacion_atencion", "Ubicación")}>
-            <Lista valores={ubicaciones} vacio={f.lado_atencion ? "Selecciona…" : "Elige primero el lado"} valor={f.ubicacion_atencion} onChange={(v) => set("ubicacion_atencion", v)} />
-          </Campo>
-          <Campo etiqueta={et("detalle_ubicacion", "Detalle de la ubicación")} ancho="sm:col-span-2 lg:col-span-3">
-            <Textarea rows={2} maxLength={2000} value={f.detalle_ubicacion} onChange={(e) => set("detalle_ubicacion", e.target.value)} />
-          </Campo>
-          <Campo etiqueta={et("tiempo_activacion", "Hora de activación (HH:MM:SS)")}>
-            <Input type="time" step={1} value={f.tiempo_activacion} onChange={(e) => set("tiempo_activacion", e.target.value)} />
-          </Campo>
-          <Campo etiqueta={et("tiempo_llegada", "Hora de llegada (HH:MM:SS)")}>
-            <Input type="time" step={1} value={f.tiempo_llegada} onChange={(e) => set("tiempo_llegada", e.target.value)} />
-          </Campo>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Paciente</CardTitle>
-          <CardDescription>Escribe el número y pulsa Buscar para traer los datos del maestro de pacientes; se copian a este registro.</CardDescription>
+          <CardTitle>1. Paciente</CardTitle>
+          <CardDescription>Escribe el número y pulsa Buscar para traer sus datos; se copian a este registro.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Campo etiqueta="Tipo de identificación *">
@@ -386,47 +396,55 @@ export function FormularioCaptacion({ catalogos, inicial, medicoPorDefecto = "",
           <Campo etiqueta={et("fecha_nacimiento", "Fecha de nacimiento")}>
             <Input type="date" value={f.fecha_nacimiento} onChange={(e) => set("fecha_nacimiento", e.target.value)} />
           </Campo>
-          <Campo etiqueta={et("telefono", "Teléfono")}>
-            <Input inputMode="tel" maxLength={20} value={f.telefono} onChange={(e) => set("telefono", e.target.value)} />
-          </Campo>
-          <Campo etiqueta="Nacionalidad *">
-            <Input maxLength={35} value={f.nacionalidad} onChange={(e) => set("nacionalidad", e.target.value)} />
-          </Campo>
-          <Campo etiqueta="País de residencia *">
-            <Lista valores={catalogos.paises} valor={f.pais_residencia} onChange={(v) => set("pais_residencia", v)} />
-          </Campo>
-          <Campo etiqueta="País de procedencia *">
-            <Lista valores={catalogos.paises} valor={f.pais_procedencia} onChange={(v) => set("pais_procedencia", v)} />
-          </Campo>
-          <Campo etiqueta="Aeropuerto de procedencia *" ancho="sm:col-span-2">
-            <Input list="lista-aeropuertos-procedencia" value={f.aeropuerto_procedencia} onChange={(e) => set("aeropuerto_procedencia", e.target.value)} placeholder="Escribe para buscar…" />
-            <datalist id="lista-aeropuertos-procedencia">
-              {catalogos.aeropuertosProcedencia.map((a) => (
-                <option key={a} value={a} />
-              ))}
-            </datalist>
-          </Campo>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Clasificación de la atención (SISPRO)</CardTitle>
+          <CardTitle>2. Atención</CardTitle>
+          <CardDescription>Fecha y hora en hora de Colombia.</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <Campo etiqueta="Tipo de usuario *">
-            <Codigos opciones={TIPOS_USUARIO} valor={f.tipo_usuario} onChange={(v) => set("tipo_usuario", v)} />
+        <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Campo etiqueta="Fecha y hora de la atención *">
+            <Input type="datetime-local" value={f.fecha_atencion} onChange={(e) => set("fecha_atencion", e.target.value)} />
           </Campo>
-          <Campo etiqueta="Momento de la atención *">
-            <Codigos opciones={MOMENTOS_ATENCION} valor={f.momento_atencion} onChange={(v) => set("momento_atencion", v)} />
+          <Campo etiqueta="Aeropuerto de atención *" ancho="lg:col-span-2">
+            <Lista valores={catalogos.aeropuertosAtencion} valor={f.aeropuerto_atencion} onChange={(v) => set("aeropuerto_atencion", v)} />
           </Campo>
-          <Campo etiqueta="Motivo de consulta *">
-            <Codigos opciones={MOTIVOS_CONSULTA} valor={f.motivo_consulta} onChange={(v) => set("motivo_consulta", v)} />
+          <Campo etiqueta={et("tipo_atencion", "Tipo de atención")}>
+            <Lista valores={TIPOS_ATENCION} valor={f.tipo_atencion} onChange={(v) => sugerir({ tipo_atencion: v })} />
           </Campo>
-          <Campo etiqueta="Tipo de egreso *">
-            <Codigos opciones={TIPOS_EGRESO} valor={f.tipo_egreso} onChange={(v) => set("tipo_egreso", v)} />
+          {f.tipo_atencion === "AUTORIZACION DE VUELO" && (
+            <Campo etiqueta="Resultado *">
+              <Lista valores={["APTO", "NO APTO"]} valor={f.resultado_autorizacion} onChange={(v) => set("resultado_autorizacion", v)} />
+            </Campo>
+          )}
+          <Campo etiqueta={et("lugar_atencion", "Lugar de atención")}>
+            <Lista valores={LUGARES_ATENCION} valor={f.lugar_atencion} onChange={(v) => set("lugar_atencion", v)} />
           </Campo>
-          <Campo etiqueta="Diagnóstico CIE-10 * (4 caracteres)" ancho="sm:col-span-2">
+          <Campo etiqueta={et("lado_atencion", "Lado")}>
+            <Lista
+              valores={LADOS_ATENCION}
+              valor={f.lado_atencion}
+              onChange={(v) => setF((p) => ({ ...p, lado_atencion: v, ubicacion_atencion: "" }))}
+            />
+          </Campo>
+          <Campo etiqueta={et("ubicacion_atencion", "Ubicación")}>
+            <Lista valores={ubicaciones} vacio={f.lado_atencion ? "Selecciona…" : "Elige primero el lado"} valor={f.ubicacion_atencion} onChange={(v) => set("ubicacion_atencion", v)} />
+          </Campo>
+          <Campo etiqueta={et("detalle_ubicacion", "Detalle de la ubicación")} ancho="sm:col-span-2 lg:col-span-3">
+            <Textarea rows={2} maxLength={2000} value={f.detalle_ubicacion} onChange={(e) => set("detalle_ubicacion", e.target.value)} />
+          </Campo>
+          <Campo etiqueta={et("tiempo_activacion", "Hora de activación (HH:MM:SS)")}>
+            <Input type="time" step={1} value={f.tiempo_activacion} onChange={(e) => set("tiempo_activacion", e.target.value)} />
+          </Campo>
+          <Campo etiqueta={et("tiempo_llegada", "Hora de llegada (HH:MM:SS)")}>
+            <Input type="time" step={1} value={f.tiempo_llegada} onChange={(e) => set("tiempo_llegada", e.target.value)} />
+          </Campo>
+          <Campo etiqueta={et("condicion", "Condición")}>
+            <Lista valores={CONDICIONES} valor={f.condicion} onChange={(v) => sugerir({ condicion: v })} />
+          </Campo>
+          <Campo etiqueta="Diagnóstico CIE-10 * (4 caracteres)" ancho="sm:col-span-2 lg:col-span-3">
             <div className="flex gap-2">
               <Input
                 maxLength={4}
@@ -470,17 +488,6 @@ export function FormularioCaptacion({ catalogos, inicial, medicoPorDefecto = "",
               </ul>
             )}
           </Campo>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Clasificación clínica</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Campo etiqueta={et("condicion", "Condición")}>
-            <Lista valores={CONDICIONES} valor={f.condicion} onChange={(v) => set("condicion", v)} />
-          </Campo>
           <Campo etiqueta={et("patologia_sistema", "Patología por sistema")}>
             <Lista valores={PATOLOGIAS_SISTEMA} valor={f.patologia_sistema} onChange={(v) => set("patologia_sistema", v)} />
           </Campo>
@@ -499,7 +506,7 @@ export function FormularioCaptacion({ catalogos, inicial, medicoPorDefecto = "",
           <Campo etiqueta={et("tipo_vuelo", "Tipo de vuelo")}>
             <Lista valores={TIPOS_VUELO} valor={f.tipo_vuelo} onChange={(v) => set("tipo_vuelo", v)} />
           </Campo>
-          <Campo etiqueta={et("aerolinea", "Aerolínea o entidad")}>
+          <Campo etiqueta={aerolineaRequeridaPorVuelo(f.tipo_vuelo) ? "Aerolínea o entidad *" : et("aerolinea", "Aerolínea o entidad")}>
             {catalogos.aerolineas.length > 0 ? (
               // Del catálogo de aerolíneas; si el registro trae una que ya no está (inactiva o vieja), se conserva.
               <Lista
@@ -513,19 +520,62 @@ export function FormularioCaptacion({ catalogos, inicial, medicoPorDefecto = "",
           </Campo>
         </CardContent>
       </Card>
+      </fieldset>
 
+      {puede.cierre || (inicial && !inicial.cierre_pendiente) ? (
+      <fieldset disabled={!puede.cierre} className="min-w-0">
       <Card>
         <CardHeader>
-          <CardTitle>Traslado, medicamentos y dispositivos</CardTitle>
+          <CardTitle>3. Cierre de atención (SISPRO)</CardTitle>
+          <CardDescription>{inicial?.cierre_pendiente ? "Pendiente de cierre: sin esta parte la captación no sale en el reporte SISPRO." : "Datos que pide el reporte SISPRO del mes."}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
+          <Campo etiqueta={et("telefono", "Teléfono")}>
+            <Input inputMode="tel" maxLength={20} value={f.telefono} onChange={(e) => set("telefono", e.target.value)} />
+          </Campo>
+          <Campo etiqueta="Nacionalidad *">
+            <Input maxLength={35} value={f.nacionalidad} onChange={(e) => set("nacionalidad", e.target.value)} />
+          </Campo>
+          <Campo etiqueta="País de residencia *">
+            <Lista valores={catalogos.paises} valor={f.pais_residencia} onChange={(v) => set("pais_residencia", v)} />
+          </Campo>
+          <Campo etiqueta="País de procedencia *">
+            <Lista valores={catalogos.paises} valor={f.pais_procedencia} onChange={(v) => set("pais_procedencia", v)} />
+          </Campo>
+          <Campo etiqueta="Aeropuerto de procedencia *">
+            <Input list="lista-aeropuertos-procedencia" value={f.aeropuerto_procedencia} onChange={(e) => set("aeropuerto_procedencia", e.target.value)} placeholder="Escribe para buscar…" />
+            <datalist id="lista-aeropuertos-procedencia">
+              {catalogos.aeropuertosProcedencia.map((a) => (
+                <option key={a} value={a} />
+              ))}
+            </datalist>
+          </Campo>
+          <Campo etiqueta={exigeCiudad ? "Ciudad de procedencia *" : "Ciudad de procedencia"}>
+            <Input list="lista-municipios" value={f.ciudad} onChange={(e) => set("ciudad", e.target.value)} placeholder="Escribe para buscar…" />
+            <datalist id="lista-municipios">
+              {catalogos.municipios.map((m) => (
+                <option key={m.codigo} value={etiquetaMunicipio(m)} />
+              ))}
+            </datalist>
+          </Campo>
           <Campo etiqueta={et("origen", "Origen")}>
             <Input maxLength={100} placeholder="Vacío = NO APLICA" value={f.origen} onChange={(e) => set("origen", e.target.value)} />
           </Campo>
           <Campo etiqueta={et("destino", "Destino")}>
             <Input maxLength={100} placeholder="Vacío = NO APLICA" value={f.destino} onChange={(e) => set("destino", e.target.value)} />
           </Campo>
-
+          <Campo etiqueta="Momento de la atención *">
+            <Codigos opciones={MOMENTOS_ATENCION} valor={f.momento_atencion} onChange={(v) => set("momento_atencion", v)} />
+          </Campo>
+          <Campo etiqueta="Tipo de usuario *">
+            <Codigos opciones={TIPOS_USUARIO} valor={f.tipo_usuario} onChange={(v) => set("tipo_usuario", v)} />
+          </Campo>
+          <Campo etiqueta="Motivo de consulta *">
+            <Codigos opciones={MOTIVOS_CONSULTA} valor={f.motivo_consulta} onChange={(v) => set("motivo_consulta", v)} />
+          </Campo>
+          <Campo etiqueta="Tipo de egreso *">
+            <Codigos opciones={TIPOS_EGRESO} valor={f.tipo_egreso} onChange={(v) => set("tipo_egreso", v)} />
+          </Campo>
           <label className="flex items-center gap-2 text-sm sm:col-span-2">
             <input type="checkbox" checked={f.remision} onChange={(e) => set("remision", e.target.checked)} />
             El usuario fue remitido a otra institución
@@ -571,15 +621,24 @@ export function FormularioCaptacion({ catalogos, inicial, medicoPorDefecto = "",
             </>
           )}
 
-          <Campo etiqueta="Médico que atendió *" ancho="sm:col-span-2">
+          <Campo etiqueta="Médico que atendió *">
             <Input maxLength={100} value={f.medico_atendio} onChange={(e) => set("medico_atendio", e.target.value)} />
           </Campo>
         </CardContent>
       </Card>
+      </fieldset>
+      ) : (
+        <Alert>
+          <AlertDescription>
+            La parte 3 (cierre SISPRO) la completa el médico de la sede. Mientras tanto la captación queda «Pendiente de cierre» y no sale en el reporte.
+          </AlertDescription>
+        </Alert>
+      )}
 
+      <fieldset disabled={!puede.editar} className="min-w-0">
       <Card>
         <CardHeader>
-          <CardTitle>Procedimientos y emergencia (opcional)</CardTitle>
+          <CardTitle>Opcionales: procedimientos y emergencia</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-2 sm:grid-cols-2">
@@ -600,14 +659,17 @@ export function FormularioCaptacion({ catalogos, inicial, medicoPorDefecto = "",
           </div>
         </CardContent>
       </Card>
+      </fieldset>
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <div className="flex gap-3">
-        <Button type="submit" disabled={guardando}>
-          {guardando ? "Guardando…" : edicion ? "Guardar cambios" : "Registrar captación"}
-        </Button>
+        {(puede.editar || puede.cierre) && (
+          <Button type="submit" disabled={guardando}>
+            {guardando ? "Guardando…" : !inicial ? "Registrar captación" : puede.editar ? "Guardar cambios" : "Guardar cierre"}
+          </Button>
+        )}
         <Button type="button" variant="outline" onClick={() => router.push("/captacion")}>
-          Cancelar
+          {puede.editar || puede.cierre ? "Cancelar" : "Volver"}
         </Button>
       </div>
     </form>

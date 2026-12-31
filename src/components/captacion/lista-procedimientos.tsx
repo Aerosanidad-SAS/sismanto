@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { eliminarProcedimientosExternos } from "@/app/api/actions/captacion-procedimientos";
+import { puedeEditarProcedimientos, type UsuarioCaptacion } from "@/lib/captacion-acceso";
 import type { LoteProcedimientos } from "@/lib/captacion-procedimientos";
 
 interface Props {
@@ -16,6 +17,7 @@ interface Props {
   aeropuertos: string[];
   filtros: { desde?: string; hasta?: string; aeropuerto?: string };
   esAdmin: boolean;
+  usuario: UsuarioCaptacion;
 }
 
 const CLASE_SELECT =
@@ -25,7 +27,8 @@ function fechaHora(iso: string) {
   return new Intl.DateTimeFormat("es-CO", { dateStyle: "short", timeStyle: "short", timeZone: "America/Bogota" }).format(new Date(iso));
 }
 
-export function ListaProcedimientos({ lotes, aeropuertos, filtros, esAdmin }: Props) {
+export function ListaProcedimientos({ lotes, aeropuertos, filtros, esAdmin, usuario }: Props) {
+  const conAcciones = esAdmin || usuario.permisos.includes("captacion.editar.propias");
   const router = useRouter();
   const [desde, setDesde] = useState(filtros.desde ?? "");
   const [hasta, setHasta] = useState(filtros.hasta ?? "");
@@ -58,7 +61,7 @@ export function ListaProcedimientos({ lotes, aeropuertos, filtros, esAdmin }: Pr
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
-          Estos registros no son pacientes: cuentan en el informe PME (con su cantidad), en las emergencias del ACM y en «Ambulancia» de Aerocivil.
+          Estos registros no cuentan como pacientes atendidos: suman en el informe PME (con su cantidad), en las emergencias del ACM y en «Ambulancia» de Aerocivil.
         </p>
         <Button asChild>
           <Link href="/captacion/procedimientos/nueva">Nuevo registro</Link>
@@ -121,17 +124,18 @@ export function ListaProcedimientos({ lotes, aeropuertos, filtros, esAdmin }: Pr
             <TableRow>
               <TableHead>Fecha</TableHead>
               <TableHead>Aeropuerto</TableHead>
+              <TableHead>Paciente</TableHead>
               <TableHead>Procedimientos</TableHead>
               <TableHead>Emergencia</TableHead>
               <TableHead>Notas</TableHead>
               <TableHead>Registró</TableHead>
-              {esAdmin && <TableHead>Acciones</TableHead>}
+              {conAcciones && <TableHead>Acciones</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
             {lotes.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={esAdmin ? 7 : 6} className="py-8 text-center text-muted-foreground">
+                <TableCell colSpan={conAcciones ? 8 : 7} className="py-8 text-center text-muted-foreground">
                   No hay registros con esos filtros.
                 </TableCell>
               </TableRow>
@@ -140,7 +144,9 @@ export function ListaProcedimientos({ lotes, aeropuertos, filtros, esAdmin }: Pr
                 <TableRow key={l.lote}>
                   <TableCell className="whitespace-nowrap">{fechaHora(l.fecha_atencion)}</TableCell>
                   <TableCell>{l.aeropuerto_atencion}</TableCell>
+                  <TableCell>{l.paciente ? `${l.paciente.nombre} · ${l.paciente.tipo} ${l.paciente.numero}` : "—"}</TableCell>
                   <TableCell>
+                    {l.lineas.length === 0 && "—"}
                     <ul className="space-y-0.5">
                       {l.lineas.map((x) => (
                         <li key={x.id}>
@@ -152,11 +158,20 @@ export function ListaProcedimientos({ lotes, aeropuertos, filtros, esAdmin }: Pr
                   <TableCell>{l.emergencia_tipo ?? "—"}</TableCell>
                   <TableCell className="max-w-xs whitespace-pre-line">{l.notas ?? "—"}</TableCell>
                   <TableCell>{l.nombre_registrado_por ?? "—"}</TableCell>
-                  {esAdmin && (
+                  {conAcciones && (
                     <TableCell>
-                      <Button size="sm" variant="outline" disabled={eliminando === l.lote} onClick={() => void borrar(l)}>
-                        Eliminar
-                      </Button>
+                      <div className="flex gap-2">
+                        {puedeEditarProcedimientos(l, usuario) && (
+                          <Button size="sm" variant="outline" asChild>
+                            <Link href={`/captacion/procedimientos/${l.lote}`}>Editar</Link>
+                          </Button>
+                        )}
+                        {esAdmin && (
+                          <Button size="sm" variant="outline" disabled={eliminando === l.lote} onClick={() => void borrar(l)}>
+                            Eliminar
+                          </Button>
+                        )}
+                      </div>
                     </TableCell>
                   )}
                 </TableRow>

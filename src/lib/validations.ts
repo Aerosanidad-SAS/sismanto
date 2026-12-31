@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { TIPOS_VEHICULO } from '@/lib/hoja-de-vida';
+import { aerolineaRequeridaPorVuelo } from '@/lib/captacion';
 import { ciudadDelCatalogo } from '@/lib/colombia-geo';
 import { esDia } from '@/lib/fechas';
 import { HALLAZGOS_CRITICOS } from '@/lib/hallazgos-criticos';
@@ -228,6 +229,10 @@ const userRoleEnum = z.enum([
   "TECNICO",
   "AEROPUERTO",
   "FARMACIA",
+  // Cargos de aeropuerto que registran captaciones (migración 184).
+  "MEDICO_AEROPUERTO",
+  "AUXILIAR_AEROPUERTO",
+  "OVEM_AEROPUERTO",
 ]);
 
 export const createUserAsAdminSchema = z.object({
@@ -244,6 +249,7 @@ export const createUserAsAdminSchema = z.object({
     .refine((v) => v !== null, "La ciudad no está en la lista de municipios del DANE: elígela del desplegable")
     .transform((v) => v ?? ""),
   operationalCenterId: z.number().int().positive("Centro inválido").nullable().optional(),
+  aeropuertoSede: z.string().trim().min(1).max(150).nullable().optional(),
   roleCodigo: userRoleEnum,
 });
 
@@ -260,6 +266,8 @@ export const updateUserAsAdminSchema = z.object({
     .refine((v) => v !== null, "La ciudad no está en la lista de municipios del DANE: elígela del desplegable")
     .transform((v) => v ?? ""),
   operationalCenterId: z.number().int().positive("Centro inválido").nullable(),
+  // Sin el campo, la sede guardada no se toca.
+  aeropuertoSede: z.string().trim().min(1).max(150).nullable().optional(),
   roleCodigo: userRoleEnum,
 });
 
@@ -1066,74 +1074,99 @@ const textoReq = (max: number, msg: string) => z.string().trim().min(1, msg).max
 const codigo = (min: number, max: number, msg: string) => z.coerce.number({ error: msg }).int(msg).min(min, msg).max(max, msg);
 const vacioAUndefined = z.literal("").transform(() => undefined);
 
-export const captacionSchema = z
-  .object({
-    // "yyyy-MM-ddTHH:mm" en hora de Colombia (el servidor lo convierte con aTimestamptzColombia)
-    fecha_atencion: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Fecha y hora de la atención inválidas"),
-    aeropuerto_atencion: textoReq(150, "Selecciona el aeropuerto de atención"),
-    paciente_id: z.coerce.number().int().positive().optional().or(vacioAUndefined),
-    tipo_identificacion: z.enum(["CC", "RC", "TI", "CE", "PA", "MS", "AS", "CD", "NV"], {
-      error: "Selecciona el tipo de identificación",
-    }),
-    numero_identificacion: textoReq(18, "El número de identificación es obligatorio"),
-    primer_nombre: textoReq(30, "El primer nombre es obligatorio"),
-    segundo_nombre: textoOpc(30),
-    primer_apellido: textoReq(30, "El primer apellido es obligatorio"),
-    segundo_apellido: textoOpc(30),
-    fecha_nacimiento: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha de nacimiento inválida").optional().or(vacioAUndefined),
-    sexo: z.enum(["F", "M"], { error: "Selecciona el sexo" }),
-    nacionalidad: textoReq(35, "La nacionalidad es obligatoria"),
-    pais_residencia: textoReq(80, "Selecciona el país de residencia"),
-    pais_procedencia: textoReq(80, "Selecciona el país de procedencia"),
-    aeropuerto_procedencia: textoReq(150, "Selecciona el aeropuerto de procedencia"),
-    telefono: z.string().trim().max(20).regex(/^[0-9+()\-\s]*$/, "El teléfono solo puede llevar números").optional().transform((v) => (v ? v : undefined)),
-    tipo_usuario: codigo(1, 4, "Selecciona el tipo de usuario"),
-    momento_atencion: codigo(1, 4, "Selecciona el momento de la atención"),
-    motivo_consulta: codigo(1, 6, "Selecciona el motivo de consulta"),
-    tipo_egreso: codigo(1, 3, "Selecciona el tipo de egreso"),
-    tipo_atencion: textoOpc(60),
-    resultado_autorizacion: z.enum(["APTO", "NO APTO"]).optional().or(vacioAUndefined),
-    lugar_atencion: z.enum(["SERVICIO", "EXTERNO"]).optional().or(vacioAUndefined),
-    lado_atencion: z.enum(["TIERRA", "AIRE"]).optional().or(vacioAUndefined),
-    ubicacion_atencion: textoOpc(40),
-    detalle_ubicacion: textoOpc(2000),
-    tiempo_activacion: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/, "Hora inválida").optional().or(vacioAUndefined),
-    tiempo_llegada: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/, "Hora inválida").optional().or(vacioAUndefined),
-    condicion: textoOpc(30),
-    cie10: z.string().trim().toUpperCase().regex(/^[A-Z]\d{2}[A-Z0-9]$/, "El CIE-10 debe tener 4 caracteres (ej. J449)"),
-    patologia_sistema: textoOpc(120),
-    otra_patologia: textoOpc(120),
-    post_operatorio: textoOpc(120),
-    accidente_especial: textoOpc(60),
-    notificacion_obligatoria: textoOpc(150),
-    tipo_vuelo: textoOpc(30),
-    aerolinea: textoOpc(150),
-    procedimientos: z.array(z.string().trim().min(1).max(120)).max(30).default([]),
-    emergencia_tipo: textoOpc(40),
-    emergencia_notas: textoOpc(2000),
-    remision: z.boolean(),
-    ips_receptora: textoOpc(200),
-    origen: textoOpc(100),
-    destino: textoOpc(100),
-    recibio_medicamentos: z.boolean(),
-    medicamento: textoOpc(150),
-    evento_adverso_medicamento: z.boolean().optional(),
-    uso_dispositivo: z.boolean(),
-    dispositivo: textoOpc(150),
-    evento_adverso_dispositivo: z.boolean().optional(),
-    medico_atendio: textoReq(100, "Indica el médico que atendió"),
-  })
-  .superRefine((d, ctx) => {
-    const falta = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
-    if (d.remision && !d.ips_receptora) falta("ips_receptora", "Selecciona la IPS receptora (999 si es desconocida)");
-    if (d.recibio_medicamentos && !d.medicamento) falta("medicamento", "Indica el nombre del medicamento");
-    if (d.recibio_medicamentos && d.evento_adverso_medicamento === undefined) falta("evento_adverso_medicamento", "Indica si hubo evento adverso");
-    if (d.uso_dispositivo && !d.dispositivo) falta("dispositivo", "Indica el nombre del dispositivo");
-    if (d.uso_dispositivo && d.evento_adverso_dispositivo === undefined) falta("evento_adverso_dispositivo", "Indica si hubo evento adverso");
-    if (d.tipo_atencion === "AUTORIZACION DE VUELO" && !d.resultado_autorizacion) falta("resultado_autorizacion", "Indica el resultado (APTO / NO APTO)");
-    if (d.lado_atencion && d.ubicacion_atencion) {
-      const validas = { TIERRA: ["AREA TERMINAL", "VIAS DE ACCESO"], AIRE: ["AREA MANIOBRAS", "PLATAFORMA"] }[d.lado_atencion];
-      if (!validas.includes(d.ubicacion_atencion)) falta("ubicacion_atencion", "La ubicación no corresponde al lado seleccionado");
-    }
-  });
+// Partes 1 y 2 del formulario (paciente y atención) y los opcionales: las llena quien registra.
+const captacionAtencionCampos = {
+  // "yyyy-MM-ddTHH:mm" en hora de Colombia (el servidor lo convierte con aTimestamptzColombia)
+  fecha_atencion: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Fecha y hora de la atención inválidas"),
+  aeropuerto_atencion: textoReq(150, "Selecciona el aeropuerto de atención"),
+  paciente_id: z.coerce.number().int().positive().optional().or(vacioAUndefined),
+  tipo_identificacion: z.enum(["CC", "RC", "TI", "CE", "PA", "MS", "AS", "CD", "NV"], {
+    error: "Selecciona el tipo de identificación",
+  }),
+  numero_identificacion: textoReq(18, "El número de identificación es obligatorio"),
+  primer_nombre: textoReq(30, "El primer nombre es obligatorio"),
+  segundo_nombre: textoOpc(30),
+  primer_apellido: textoReq(30, "El primer apellido es obligatorio"),
+  segundo_apellido: textoOpc(30),
+  fecha_nacimiento: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha de nacimiento inválida").optional().or(vacioAUndefined),
+  sexo: z.enum(["F", "M"], { error: "Selecciona el sexo" }),
+  tipo_atencion: textoOpc(60),
+  resultado_autorizacion: z.enum(["APTO", "NO APTO"]).optional().or(vacioAUndefined),
+  lugar_atencion: z.enum(["SERVICIO", "EXTERNO"]).optional().or(vacioAUndefined),
+  lado_atencion: z.enum(["TIERRA", "AIRE"]).optional().or(vacioAUndefined),
+  ubicacion_atencion: textoOpc(40),
+  detalle_ubicacion: textoOpc(2000),
+  tiempo_activacion: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/, "Hora inválida").optional().or(vacioAUndefined),
+  tiempo_llegada: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/, "Hora inválida").optional().or(vacioAUndefined),
+  condicion: textoOpc(30),
+  cie10: z.string().trim().toUpperCase().regex(/^[A-Z]\d{2}[A-Z0-9]$/, "El CIE-10 debe tener 4 caracteres (ej. J449)"),
+  patologia_sistema: textoOpc(120),
+  otra_patologia: textoOpc(120),
+  post_operatorio: textoOpc(120),
+  accidente_especial: textoOpc(60),
+  notificacion_obligatoria: textoOpc(150),
+  tipo_vuelo: textoOpc(30),
+  aerolinea: textoOpc(150),
+  procedimientos: z.array(z.string().trim().min(1).max(120)).max(30).default([]),
+  emergencia_tipo: textoOpc(40),
+  emergencia_notas: textoOpc(2000),
+};
+
+// Parte 3 (cierre SISPRO): el auxiliar de aeropuerto guarda sin ella y la completa el médico de la sede.
+const captacionCierreCampos = {
+  nacionalidad: textoReq(35, "La nacionalidad es obligatoria"),
+  pais_residencia: textoReq(80, "Selecciona el país de residencia"),
+  pais_procedencia: textoReq(80, "Selecciona el país de procedencia"),
+  aeropuerto_procedencia: textoReq(150, "Selecciona el aeropuerto de procedencia"),
+  ciudad_procedencia_codigo: z.string().trim().regex(/^\d{4,5}$/, "Ciudad de procedencia inválida").optional().or(vacioAUndefined),
+  telefono: z.string().trim().max(20).regex(/^[0-9+()\-\s]*$/, "El teléfono solo puede llevar números").optional().transform((v) => (v ? v : undefined)),
+  tipo_usuario: codigo(1, 4, "Selecciona el tipo de usuario"),
+  momento_atencion: codigo(1, 4, "Selecciona el momento de la atención"),
+  motivo_consulta: codigo(1, 6, "Selecciona el motivo de consulta"),
+  tipo_egreso: codigo(1, 3, "Selecciona el tipo de egreso"),
+  remision: z.boolean(),
+  ips_receptora: textoOpc(200),
+  origen: textoOpc(100),
+  destino: textoOpc(100),
+  recibio_medicamentos: z.boolean(),
+  medicamento: textoOpc(150),
+  evento_adverso_medicamento: z.boolean().optional(),
+  uso_dispositivo: z.boolean(),
+  dispositivo: textoOpc(150),
+  evento_adverso_dispositivo: z.boolean().optional(),
+  medico_atendio: textoReq(100, "Indica el médico que atendió"),
+};
+
+const captacionAtencionObjeto = z.object(captacionAtencionCampos);
+const captacionCierreObjeto = z.object(captacionCierreCampos);
+type CtxCaptacion = { addIssue: (issue: { code: "custom"; path: string[]; message: string }) => void };
+
+function reglasAtencion(d: z.output<typeof captacionAtencionObjeto>, ctx: CtxCaptacion) {
+  const falta = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
+  if (d.tipo_atencion === "AUTORIZACION DE VUELO" && !d.resultado_autorizacion) falta("resultado_autorizacion", "Indica el resultado (APTO / NO APTO)");
+  if (d.lado_atencion && d.ubicacion_atencion) {
+    const validas = { TIERRA: ["AREA TERMINAL", "VIAS DE ACCESO"], AIRE: ["AREA MANIOBRAS", "PLATAFORMA"] }[d.lado_atencion];
+    if (!validas.includes(d.ubicacion_atencion)) falta("ubicacion_atencion", "La ubicación no corresponde al lado seleccionado");
+  }
+  if (aerolineaRequeridaPorVuelo(d.tipo_vuelo) && !d.aerolinea) falta("aerolinea", `La aerolínea es obligatoria para el tipo de vuelo ${d.tipo_vuelo}`);
+}
+
+function reglasCierre(d: z.output<typeof captacionCierreObjeto>, ctx: CtxCaptacion) {
+  const falta = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
+  if (d.remision && !d.ips_receptora) falta("ips_receptora", "Selecciona la IPS receptora (999 si es desconocida)");
+  if (d.recibio_medicamentos && !d.medicamento) falta("medicamento", "Indica el nombre del medicamento");
+  if (d.recibio_medicamentos && d.evento_adverso_medicamento === undefined) falta("evento_adverso_medicamento", "Indica si hubo evento adverso");
+  if (d.uso_dispositivo && !d.dispositivo) falta("dispositivo", "Indica el nombre del dispositivo");
+  if (d.uso_dispositivo && d.evento_adverso_dispositivo === undefined) falta("evento_adverso_dispositivo", "Indica si hubo evento adverso");
+}
+
+/** Partes 1 y 2 más opcionales: captación que queda pendiente de cierre. */
+export const captacionSinCierreSchema = captacionAtencionObjeto.superRefine(reglasAtencion);
+/** Solo la parte 3. */
+export const captacionCierreSchema = captacionCierreObjeto.superRefine(reglasCierre);
+/** Captación completa: las tres partes. */
+export const captacionSchema = z.object({ ...captacionAtencionCampos, ...captacionCierreCampos }).superRefine((d, ctx) => {
+  reglasAtencion(d, ctx);
+  reglasCierre(d, ctx);
+});
 export type CaptacionFormData = z.input<typeof captacionSchema>;

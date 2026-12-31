@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -8,15 +8,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { eliminarCaptacion, generarCaptacionPdf, type CaptacionRow } from "@/app/api/actions/captacion";
+import { contarPendientesMes, eliminarCaptacion, generarCaptacionPdf, type CaptacionRow } from "@/app/api/actions/captacion";
 import { enviarWhatsappAlPaciente } from "@/app/api/actions/whatsapp-aeroportuaria";
+import { Badge } from "@/components/ui/badge";
 import { MOTIVOS_CONSULTA } from "@/lib/captacion";
+import { accionesCaptacion, type UsuarioCaptacion } from "@/lib/captacion-acceso";
 
 interface Props {
   captaciones: CaptacionRow[];
   aeropuertos: string[];
-  filtros: { buscar?: string; desde?: string; hasta?: string; aeropuerto?: string };
+  filtros: { buscar?: string; desde?: string; hasta?: string; aeropuerto?: string; pendientes?: string };
   esAdmin: boolean;
+  usuario: UsuarioCaptacion;
 }
 
 const CLASE_SELECT =
@@ -28,12 +31,16 @@ function fechaHora(iso: string) {
 
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
-export function ListaCaptaciones({ captaciones, aeropuertos, filtros, esAdmin }: Props) {
+export function ListaCaptaciones({ captaciones, aeropuertos, filtros, esAdmin, usuario }: Props) {
   const router = useRouter();
   const [buscar, setBuscar] = useState(filtros.buscar ?? "");
   const [desde, setDesde] = useState(filtros.desde ?? "");
   const [hasta, setHasta] = useState(filtros.hasta ?? "");
   const [aeropuerto, setAeropuerto] = useState(filtros.aeropuerto ?? "");
+  const [pendientes, setPendientes] = useState(filtros.pendientes === "1");
+  const [sinCierre, setSinCierre] = useState(0);
+  // El envío lee el maestro de pacientes, que los cargos de aeropuerto no ven.
+  const puedeWhatsapp = usuario.permisos.includes("acceso.modulos_operativos");
   const hoy = new Date(Date.now() - 5 * 3_600_000);
   const [mes, setMes] = useState(`${hoy.getUTCFullYear()}-${String(hoy.getUTCMonth() + 1).padStart(2, "0")}`);
   const [error, setError] = useState<string | null>(null);
@@ -42,12 +49,23 @@ export function ListaCaptaciones({ captaciones, aeropuertos, filtros, esAdmin }:
   const [whatsappId, setWhatsappId] = useState<number | null>(null);
   const [avisoWhatsapp, setAvisoWhatsapp] = useState<string | null>(null);
 
+  useEffect(() => {
+    let vigente = true;
+    contarPendientesMes(mes)
+      .then((n) => vigente && setSinCierre(n))
+      .catch(() => vigente && setSinCierre(0));
+    return () => {
+      vigente = false;
+    };
+  }, [mes, captaciones]);
+
   function aplicar() {
     const p = new URLSearchParams();
     if (buscar.trim()) p.set("buscar", buscar.trim());
     if (desde) p.set("desde", desde);
     if (hasta) p.set("hasta", hasta);
     if (aeropuerto) p.set("aeropuerto", aeropuerto);
+    if (pendientes) p.set("pendientes", "1");
     router.push(p.toString() ? `/captacion?${p}` : "/captacion");
   }
 
@@ -113,6 +131,11 @@ export function ListaCaptaciones({ captaciones, aeropuertos, filtros, esAdmin }:
           </a>
         </Button>
         <p className="text-xs text-muted-foreground">Mismas 38 columnas del libro SISPRO 2026; los códigos de país, ciudad e IPS ya van resueltos.</p>
+        {sinCierre > 0 && (
+          <p role="status" className="basis-full text-sm font-medium text-warning-foreground">
+            {sinCierre === 1 ? "1 captación de ese mes está pendiente de cierre y no saldrá" : `${sinCierre} captaciones de ese mes están pendientes de cierre y no saldrán`} en el Excel.
+          </p>
+        )}
         <div className="ml-auto flex gap-2">
           {esAdmin && (
             <Button variant="outline" asChild>
@@ -155,6 +178,10 @@ export function ListaCaptaciones({ captaciones, aeropuertos, filtros, esAdmin }:
             ))}
           </select>
         </div>
+        <label className="flex items-center gap-2 text-sm sm:col-span-2 lg:col-span-5">
+          <input type="checkbox" checked={pendientes} onChange={(e) => setPendientes(e.target.checked)} />
+          Solo pendientes de cierre
+        </label>
         <div className="flex gap-2 sm:col-span-2 lg:col-span-5">
           <Button type="submit">Filtrar</Button>
           <Button
@@ -165,6 +192,7 @@ export function ListaCaptaciones({ captaciones, aeropuertos, filtros, esAdmin }:
               setDesde("");
               setHasta("");
               setAeropuerto("");
+              setPendientes(false);
               router.push("/captacion");
             }}
           >
@@ -209,7 +237,9 @@ export function ListaCaptaciones({ captaciones, aeropuertos, filtros, esAdmin }:
                 </TableCell>
               </TableRow>
             ) : (
-              captaciones.map((c) => (
+              captaciones.map((c) => {
+                const puede = accionesCaptacion(c, usuario);
+                return (
                 <TableRow key={c.id}>
                   <TableCell>{c.id}</TableCell>
                   <TableCell className="whitespace-nowrap">{fechaHora(c.fecha_atencion)}</TableCell>
@@ -218,20 +248,24 @@ export function ListaCaptaciones({ captaciones, aeropuertos, filtros, esAdmin }:
                     {c.tipo_identificacion} {c.numero_identificacion}
                   </TableCell>
                   <TableCell>{[c.primer_nombre, c.segundo_nombre, c.primer_apellido, c.segundo_apellido].filter(Boolean).join(" ")}</TableCell>
-                  <TableCell>{MOTIVOS_CONSULTA.find((m) => m.codigo === c.motivo_consulta)?.nombre ?? c.motivo_consulta}</TableCell>
+                  <TableCell>
+                    {c.cierre_pendiente ? <Badge variant="warning">Pendiente de cierre</Badge> : (MOTIVOS_CONSULTA.find((m) => m.codigo === c.motivo_consulta)?.nombre ?? c.motivo_consulta)}
+                  </TableCell>
                   <TableCell>{c.cie10 ?? "—"}</TableCell>
                   <TableCell>{c.medico_atendio ?? "—"}</TableCell>
                   <TableCell>
                     <div className="flex gap-2">
                       <Button size="sm" variant="outline" asChild>
-                        <Link href={`/captacion/${c.id}`}>{esAdmin ? "Editar" : "Ver"}</Link>
+                        <Link href={`/captacion/${c.id}`}>{puede.cierre && c.cierre_pendiente ? "Completar cierre" : puede.editar ? "Editar" : puede.cierre ? "Editar cierre" : puede.procedimientos ? "Ver / agregar" : "Ver"}</Link>
                       </Button>
                       <Button size="sm" variant="outline" disabled={generando === c.id} onClick={() => void descargarPdf(c)}>
                         {generando === c.id ? "Generando…" : "PDF"}
                       </Button>
-                      <Button size="sm" variant="outline" disabled={whatsappId !== null} onClick={() => void enviarWhatsapp(c)}>
-                        {whatsappId === c.id ? "Enviando…" : "WhatsApp"}
-                      </Button>
+                      {puedeWhatsapp && (
+                        <Button size="sm" variant="outline" disabled={whatsappId !== null} onClick={() => void enviarWhatsapp(c)}>
+                          {whatsappId === c.id ? "Enviando…" : "WhatsApp"}
+                        </Button>
+                      )}
                       {esAdmin && (
                         <Button size="sm" variant="outline" disabled={eliminando === c.id} onClick={() => void borrar(c)}>
                           Eliminar
@@ -240,7 +274,8 @@ export function ListaCaptaciones({ captaciones, aeropuertos, filtros, esAdmin }:
                     </div>
                   </TableCell>
                 </TableRow>
-              ))
+                );
+              })
             )}
           </TableBody>
         </Table>

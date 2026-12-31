@@ -31,11 +31,14 @@ test("sin permisos menu.* no se ve nada; con todos, todo", () => {
 test("la migración 172 siembra el menú con los roles que hoy tiene cada ruta", () => {
   // Si cambias los roles de una ruta en navegacion.ts, hace falta una migración nueva que mueva el permiso menu.*.
   const foto: { href: string; codigo: string; roles: string[] }[] = JSON.parse(readFileSync("scripts/permisos/menu-172.json", "utf8"));
+  // La 184 suma el menú de captación al OVEM y el de captación y soporte a los cargos de aeropuerto.
+  const sql184 = readFileSync("scripts/migrations/184_captacion_cargos_aeropuerto.sql", "utf8");
+  const sumados = (codigo: string) => [...sql184.matchAll(/^\s+\('([a-z_.0-9]+)', '([A-Z_]+)'\)/gm)].filter((m) => m[1] === codigo).map((m) => m[2]);
   const hoy = new Map(MODULOS.map((m) => [m.href, [...m.roles].sort()]));
   assert.equal(foto.length, hoy.size);
   for (const f of foto) {
     assert.equal(f.codigo, `menu.${claveDeRuta(f.href)}`);
-    assert.deepEqual(f.roles, hoy.get(f.href), f.href);
+    assert.deepEqual([...f.roles, ...sumados(f.codigo)].sort(), hoy.get(f.href), f.href);
   }
 });
 

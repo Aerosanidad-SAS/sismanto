@@ -288,6 +288,8 @@ export async function createUserAsAdmin(data: {
   cedula?: string;
   ciudad?: string;
   operationalCenterId?: number | null;
+  /** Aeropuerto de la sede (cargos de captación). */
+  aeropuertoSede?: string | null;
   roleCodigo: UserRole;
   /** Datos personales de SISRES (migración 133). Solo los guarda un ADMIN: son sensibles (RH, nacimiento, celular). */
   datosPersonales?: DatosPersonalesUsuario;
@@ -340,6 +342,7 @@ export async function createUserAsAdmin(data: {
     cedula: parsed.data.cedula || null,
     ciudad: parsed.data.ciudad || null,
     operational_center_id: parsed.data.operationalCenterId ?? null,
+    ...(parsed.data.aeropuertoSede ? { aeropuerto_sede: parsed.data.aeropuertoSede } : {}),
     activo: true,
   });
 
@@ -374,6 +377,8 @@ export async function updateUserAsAdmin(data: {
   /** Departamento elegido en el selector de la ciudad. Solo se guarda si la ciudad cambió. */
   departamento?: string;
   operationalCenterId: number | null;
+  /** Aeropuerto de la sede (cargos de captación). Sin el campo no se toca. */
+  aeropuertoSede?: string | null;
   roleCodigo: UserRole;
 }) {
   const caller = await requirePermiso("usuarios.editar.restablecer_clave_usuario");
@@ -415,6 +420,7 @@ export async function updateUserAsAdmin(data: {
       cedula: parsed.data.cedula || null,
       ciudad: parsed.data.ciudad || null,
       operational_center_id: parsed.data.operationalCenterId,
+      ...(parsed.data.aeropuertoSede !== undefined ? { aeropuerto_sede: parsed.data.aeropuertoSede } : {}),
       role_id: role.id,
       updated_at: new Date().toISOString(),
     })
@@ -423,6 +429,7 @@ export async function updateUserAsAdmin(data: {
   if (error) {
     // Índice único parcial sobre cédula (migración 043).
     if (error.code === "23505") return { error: "Esa cédula ya está registrada en otro usuario" };
+    if (error.code === "23503") return { error: "El aeropuerto de la sede no está en el catálogo" };
     return { error: error.message };
   }
   // El departamento de trabajo sigue a la ciudad: se escribe solo cuando la ciudad cambió y se eligió en el selector.

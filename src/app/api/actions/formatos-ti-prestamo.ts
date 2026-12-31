@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { auditar } from "@/lib/auditoria";
 import { revalidatePath } from "next/cache";
-import { renderToBuffer } from "@react-pdf/renderer";
+import { renderToBuffer } from "@/lib/pdf/render";
 import { createElement } from "react";
 import { z } from "zod";
 import { getProfile } from "@/app/api/actions/auth";
