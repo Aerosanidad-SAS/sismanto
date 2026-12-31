@@ -5,7 +5,7 @@ import { diasEntre, hoyBogota, normalizarDia } from "@/lib/fechas";
 import { createClient } from "@/lib/supabase/server";
 import { leerTodo } from "@/lib/leer-todo";
 import { revalidatePath } from "next/cache";
-import { renderToBuffer } from "@react-pdf/renderer";
+import { renderToBuffer } from "@/lib/pdf/render";
 import { createElement } from "react";
 import type { BiomedicalEquipmentFormData, BiomedicalMaintenanceFormData } from "@/lib/validations";
 import { biomedicalEquipmentSchema, biomedicalMaintenanceSchema } from "@/lib/validations";

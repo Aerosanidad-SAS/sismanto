@@ -13,6 +13,15 @@ test("OVEM va a su portal desde las pantallas de gerencia", () => {
 test("roles de soporte solo salen de /soporte hacia /soporte", () => {
   assert.equal(getRoleRedirect("TECNICO", "/servicios"), "/soporte");
   assert.equal(getRoleRedirect("AEROPUERTO", "/soporte/gestion"), null);
+  assert.equal(getRoleRedirect("AEROPUERTO", "/captacion"), "/soporte");
+});
+
+test("los cargos de aeropuerto usan captación y soporte, y nada más", () => {
+  for (const rol of ["MEDICO_AEROPUERTO", "AUXILIAR_AEROPUERTO", "OVEM_AEROPUERTO"] as const) {
+    assert.equal(getRoleRedirect(rol, "/captacion/nueva"), null);
+    assert.equal(getRoleRedirect(rol, "/soporte"), null);
+    for (const p of ["/", "/pacientes", "/servicios", "/captaciones"]) assert.equal(getRoleRedirect(rol, p), "/captacion");
+  }
 });
 
 test("MANTENIMIENTO no entra a las rutas bloqueadas ni a sus subrutas", () => {

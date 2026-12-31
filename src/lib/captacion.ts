@@ -82,6 +82,27 @@ export const NOTIFICACIONES_OBLIGATORIAS = [
   "SARAMPION", "RUBEOLA", "VARICELA", "ZIKA", "TBC", "INTOXICACIONES", "EVENTO SIN ESTABLECER", "NINGUNO", "NO APLICA",
 ] as const;
 export const TIPOS_VUELO = ["AMBULANCIA", "COMERCIAL", "CHARTER", "NO APLICA"] as const;
+
+/** Tipos de vuelo que exigen aerolínea o entidad (B2.2 de SISRES). NO APLICA y vacío no la exigen. */
+export function aerolineaRequeridaPorVuelo(tipoVuelo: string | null | undefined): boolean {
+  return ["COMERCIAL", "CHARTER", "AMBULANCIA"].includes(tipoVuelo ?? "");
+}
+
+// Sugerencias del cierre SISPRO a partir de la atención, para no digitar dos veces lo mismo (atencionPrefillDesdeCaptacion
+// de SISRES). Sin equivalencia directa no se sugiere nada.
+const USUARIO_POR_CONDICION: Record<string, string> = { EMPLEADO: "1", TRIPULANTE: "2", VISITANTE: "3", PASAJERO: "4" };
+const MOTIVO_POR_TIPO: Record<string, string> = { "ACCIDENTE LABORAL": "2", "ACCIDENTE DE TRANSITO": "3", "ENFERMEDAD GENERAL": "4" };
+export function sugerenciasCierre(condicion: string, tipoAtencion: string): { tipo_usuario: string; motivo_consulta: string } {
+  return { tipo_usuario: USUARIO_POR_CONDICION[condicion] ?? "", motivo_consulta: MOTIVO_POR_TIPO[tipoAtencion] ?? "" };
+}
+
+export interface Municipio {
+  codigo: string;
+  nombre: string;
+  departamento: string;
+}
+export const etiquetaMunicipio = (m: Municipio) => `${m.nombre} (${m.departamento})`;
+
 export const PROCEDIMIENTOS = [
   "ACOMPAÑAMIENTO A PACIENTES TRASLADADOS EN AMBULANCIA", "ACTIVIDADES DE CAPACITACION PROPIAS Y A OTRO PERSONAL",
   "ATENCION DE CONSULTAS MEDICAS", "ATENCION DE LLAMADAS DE EMERGENCIAS DE AERONAVES",
@@ -140,15 +161,18 @@ export interface CaptacionParaSispro {
   segundo_apellido: string | null;
   fecha_nacimiento: string | null;
   sexo: string | null;
-  nacionalidad: string;
-  pais_residencia: string;
-  pais_procedencia: string;
+  // Parte 3: null mientras la captación está pendiente de cierre (no sale en el reporte).
+  nacionalidad: string | null;
+  pais_residencia: string | null;
+  pais_procedencia: string | null;
   aeropuerto_procedencia: string | null;
+  ciudad_procedencia?: string | null;
+  ciudad_procedencia_codigo?: string | null;
   telefono: string | null;
-  tipo_usuario: number;
-  momento_atencion: number;
-  motivo_consulta: number;
-  tipo_egreso: number;
+  tipo_usuario: number | null;
+  momento_atencion: number | null;
+  motivo_consulta: number | null;
+  tipo_egreso: number | null;
   cie10: string | null;
   remision: boolean;
   ips_receptora: string | null;
@@ -172,6 +196,8 @@ export interface CatalogosSispro {
 }
 
 const mayus = (v: string | null | undefined) => (v ?? "").replace(/\s+/g, " ").trim().toUpperCase();
+/** Como `mayus`, sin tildes: los nombres de ciudad del libro SISPRO van así. */
+const ciudadLibro = (v: string) => mayus(v).replace(/Ñ/g, "\u0001").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\u0001/g, "Ñ");
 const siNo = (v: boolean | null | undefined) => (v === null || v === undefined ? "" : v ? "SI" : "NO");
 
 /** Fecha (yyyy-MM-dd) del instante dado, en hora de Colombia (UTC-5, sin horario de verano). */
@@ -218,14 +244,15 @@ export function filaSispro(c: CaptacionParaSispro, consecutivo: number, cat: Cat
     paisProc,
     cat.paises.get(paisProc) ?? "FALTA EL PAIS",
     aeroProc,
-    aero ? aero.ciudad : "FALTA CIUDAD",
-    aero ? (aero.codigo_ciudad ?? "FALTA CIUDAD") : "FALTA CIUDAD",
-    c.tipo_usuario,
-    c.momento_atencion,
-    c.motivo_consulta,
+    // La ciudad que escribió quien cerró la atención; si no hay, la del aeropuerto (como en el libro).
+    c.ciudad_procedencia ? ciudadLibro(c.ciudad_procedencia) : aero ? aero.ciudad : "FALTA CIUDAD",
+    c.ciudad_procedencia ? (c.ciudad_procedencia_codigo ?? "FALTA CIUDAD") : aero ? (aero.codigo_ciudad ?? "FALTA CIUDAD") : "FALTA CIUDAD",
+    c.tipo_usuario ?? "",
+    c.momento_atencion ?? "",
+    c.motivo_consulta ?? "",
     cie ? (cat.cie10.get(cie) ?? "NO HAY CODIGO SELECCIONADO") : "NO HAY CODIGO SELECCIONADO",
     cie,
-    c.tipo_egreso,
+    c.tipo_egreso ?? "",
     c.remision ? 1 : 2, // 1 = SI, 2 = NO
     c.remision ? ips : "",
     c.remision ? (cat.ips.get(ips) ?? "NO HA SELECCIONADO LA IPS") : "",
@@ -258,8 +285,11 @@ export function partirNombreCompleto(completo: string): { n1: string; n2: string
 
 // ─── Permisos ───────────────────────────────────────────────────────────────
 // Deben coincidir con puede_captacion() de la migración 080 (la base es la que manda).
-const ROLES_CAPTACION = ["ADMIN", "ANALISTA", "COORDINACION", "REGULACION", "MEDICO", "AUXILIAR_ENFERMERIA"];
-export const ROLES_CAPTACION_LISTA = ROLES_CAPTACION as ("ADMIN" | "ANALISTA" | "COORDINACION" | "REGULACION" | "MEDICO" | "AUXILIAR_ENFERMERIA")[];
+export const ROLES_CAPTACION_LISTA = [
+  "ADMIN", "ANALISTA", "COORDINACION", "REGULACION", "MEDICO", "AUXILIAR_ENFERMERIA",
+  // Migración 184
+  "OVEM", "MEDICO_AEROPUERTO", "AUXILIAR_AEROPUERTO", "OVEM_AEROPUERTO",
+] as const;
 
 // ─── Campos obligatorios configurables (migración 086) ──────────────────────
 // Solo los OPCIONALES del formulario: los que exige SISPRO (identificación, nombres, país, tipo de usuario, momento,
@@ -286,6 +316,9 @@ export const CAMPOS_CONFIGURABLES = [
   { campo: "destino", etiqueta: "Destino" },
   { campo: "emergencia_tipo", etiqueta: "Tipo de emergencia" },
 ] as const;
+
+/** De los configurables, los que están en la parte 3 (cierre SISPRO). */
+export const CAMPOS_CONFIGURABLES_CIERRE: readonly string[] = ["telefono", "origen", "destino"];
 
 export type CampoConfigurable = (typeof CAMPOS_CONFIGURABLES)[number]["campo"];
 const NOMBRES_CONFIGURABLES: readonly string[] = CAMPOS_CONFIGURABLES.map((c) => c.campo);

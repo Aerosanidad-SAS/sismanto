@@ -49,6 +49,9 @@ const ROLE_DOT_COLORS: Record<UserRole, string> = {
   FARMACIA: "bg-[#DB2777]",
   TECNICO: "bg-[#0F766E]",
   AEROPUERTO: "bg-[#B45309]",
+  MEDICO_AEROPUERTO: "bg-[#B45309]",
+  AUXILIAR_AEROPUERTO: "bg-[#B45309]",
+  OVEM_AEROPUERTO: "bg-[#B45309]",
 };
 
 const SIDEBAR_COLLAPSE_KEY = "aeromanto-sidebar-collapsed";

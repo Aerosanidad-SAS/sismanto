@@ -33,7 +33,7 @@ describe("condicionServiciosDeCentro", () => {
     assert.doesNotMatch(condicion, /X\)/);
   });
 
-  it("un centro sin ciudad conserva la regla anterior", () => {
-    assert.equal(condicionServiciosDeCentro({ id: 9, codigo: "CTG" }), "operational_center_id.eq.9,operational_center_id.is.null");
+  it("un centro sin ciudad ve solo los suyos", () => {
+    assert.equal(condicionServiciosDeCentro({ id: 9, codigo: "CTG" }), "operational_center_id.eq.9");
   });
 });

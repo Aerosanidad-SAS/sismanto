@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { getMisPermisos, requirePermiso } from "@/app/api/actions/auth";
 import { Button } from "@/components/ui/button";
-import { getCaptaciones, getCatalogosCaptacion } from "@/app/api/actions/captacion";
+import { getCaptaciones, getCatalogosCaptacion, getUsuarioCaptacion } from "@/app/api/actions/captacion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ListaCaptaciones } from "@/components/captacion/lista-captaciones";
 
 export const metadata = { title: "Captación" };
 
 interface Props {
-  searchParams: Promise<{ buscar?: string; desde?: string; hasta?: string; aeropuerto?: string }>;
+  searchParams: Promise<{ buscar?: string; desde?: string; hasta?: string; aeropuerto?: string; pendientes?: string }>;
 }
 
 export default async function CaptacionPage(props: Props) {
@@ -16,7 +16,7 @@ export default async function CaptacionPage(props: Props) {
   // Mismos roles que puede_captacion() en la base (migración 080).
   const profile = await requirePermiso("captacion.pantalla.captacion_informes");
 
-  const [captaciones, catalogos] = await Promise.all([getCaptaciones(searchParams), getCatalogosCaptacion()]);
+  const [captaciones, catalogos, usuario] = await Promise.all([getCaptaciones(searchParams), getCatalogosCaptacion(), getUsuarioCaptacion()]);
 
   return (
     <div className="space-y-8">
@@ -42,6 +42,7 @@ export default async function CaptacionPage(props: Props) {
             captaciones={captaciones}
             aeropuertos={catalogos.aeropuertosAtencion}
             filtros={searchParams}
+            usuario={usuario}
             esAdmin={(await getMisPermisos()).includes("captacion.gestionar")}
           />
         </CardContent>

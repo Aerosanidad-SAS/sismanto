@@ -19,6 +19,9 @@ export const ROLES_SELECTOR: UserRole[] = [
   "FARMACIA",
   "TECNICO",
   "AEROPUERTO",
+  "MEDICO_AEROPUERTO",
+  "AUXILIAR_AEROPUERTO",
+  "OVEM_AEROPUERTO",
 ];
 
 /** Dominio inexistente: los usuarios de prueba no tienen buzón, solo se entra por el selector. */

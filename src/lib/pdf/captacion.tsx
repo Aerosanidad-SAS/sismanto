@@ -41,15 +41,16 @@ export interface CaptacionPdfDatos {
   segundo_apellido: string | null;
   fecha_nacimiento: string | null;
   sexo: string | null;
-  nacionalidad: string;
-  pais_residencia: string;
-  pais_procedencia: string;
+  nacionalidad: string | null;
+  pais_residencia: string | null;
+  pais_procedencia: string | null;
   aeropuerto_procedencia: string | null;
+  ciudad_procedencia?: string | null;
   telefono: string | null;
-  tipo_usuario: number;
-  momento_atencion: number;
-  motivo_consulta: number;
-  tipo_egreso: number;
+  tipo_usuario: number | null;
+  momento_atencion: number | null;
+  motivo_consulta: number | null;
+  tipo_egreso: number | null;
   tipo_atencion: string | null;
   resultado_autorizacion: string | null;
   lugar_atencion: string | null;
@@ -84,8 +85,11 @@ export interface CaptacionPdfDatos {
   nombre_registrado_por: string | null;
 }
 
-const nombreDe = (lista: readonly { codigo: number; nombre: string }[], codigo: number) =>
-  `${codigo} — ${lista.find((x) => x.codigo === codigo)?.nombre ?? "—"}`;
+/** Parte 3 (cierre SISPRO) sin llenar: un «NO» o un guion parecerían datos registrados. */
+const PENDIENTE = "Pendiente de cierre";
+
+const nombreDe = (lista: readonly { codigo: number; nombre: string }[], codigo: number | null) =>
+  codigo === null ? PENDIENTE : `${codigo} — ${lista.find((x) => x.codigo === codigo)?.nombre ?? "—"}`;
 const siNo = (v: boolean | null) => (v === null ? "—" : v ? "SÍ" : "NO");
 const fmtFecha = (yyyyMmDd: string | null) => {
   if (!yyyyMmDd) return "—";
@@ -107,6 +111,7 @@ function Fila({ label, valor }: { label: string; valor: string | number | null |
 export function CaptacionPdf({ captacion: c, logo, ahora = new Date() }: { captacion: CaptacionPdfDatos; logo?: Buffer; ahora?: Date }) {
   const paciente = [c.primer_nombre, c.segundo_nombre, c.primer_apellido, c.segundo_apellido].filter(Boolean).join(" ");
   const tipoId = TIPOS_IDENTIFICACION.find((t) => t.codigo === c.tipo_identificacion)?.nombre ?? c.tipo_identificacion;
+  const pendiente = c.tipo_usuario === null;
   const generado = ahora.toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short", hour12: true, timeZone: ZONA });
 
   return (
@@ -132,9 +137,10 @@ export function CaptacionPdf({ captacion: c, logo, ahora = new Date() }: { capta
         <Fila label="IDENTIFICACIÓN" valor={`${tipoId}: ${c.numero_identificacion}`} />
         <Fila label="FECHA DE NACIMIENTO" valor={fmtFecha(c.fecha_nacimiento)} />
         <Fila label="SEXO" valor={c.sexo === "F" ? "Femenino" : c.sexo === "M" ? "Masculino" : c.sexo} />
-        <Fila label="NACIONALIDAD" valor={c.nacionalidad} />
-        <Fila label="PAÍS DE RESIDENCIA" valor={c.pais_residencia} />
-        <Fila label="PAÍS / AEROPUERTO DE PROCEDENCIA" valor={`${c.pais_procedencia} / ${c.aeropuerto_procedencia ?? "—"}`} />
+        <Fila label="NACIONALIDAD" valor={c.nacionalidad ?? PENDIENTE} />
+        <Fila label="PAÍS DE RESIDENCIA" valor={c.pais_residencia ?? PENDIENTE} />
+        <Fila label="PAÍS / AEROPUERTO DE PROCEDENCIA" valor={pendiente ? PENDIENTE : [c.pais_procedencia, c.aeropuerto_procedencia ?? "—"].join(" / ")} />
+        {c.ciudad_procedencia && <Fila label="CIUDAD DE PROCEDENCIA" valor={c.ciudad_procedencia} />}
         <Fila label="TELÉFONO" valor={c.telefono} />
 
         <Text style={styles.sectionTitle}>ATENCIÓN</Text>
@@ -159,10 +165,10 @@ export function CaptacionPdf({ captacion: c, logo, ahora = new Date() }: { capta
 
         <Text style={styles.sectionTitle}>EGRESO, TRASLADO Y TRATAMIENTO</Text>
         <Fila label="TIPO DE EGRESO" valor={nombreDe(TIPOS_EGRESO, c.tipo_egreso)} />
-        <Fila label="REMISIÓN A OTRA INSTITUCIÓN" valor={c.remision ? `SÍ — ${c.ips_receptora ?? "—"}` : "NO"} />
-        <Fila label="ORIGEN / DESTINO" valor={`${c.origen ?? "NO APLICA"} / ${c.destino ?? "NO APLICA"}`} />
-        <Fila label="MEDICAMENTOS" valor={c.recibio_medicamentos ? `${c.medicamento ?? "—"} (evento adverso: ${siNo(c.evento_adverso_medicamento)})` : "NO"} />
-        <Fila label="DISPOSITIVO" valor={c.uso_dispositivo ? `${c.dispositivo ?? "—"} (evento adverso: ${siNo(c.evento_adverso_dispositivo)})` : "NO"} />
+        <Fila label="REMISIÓN A OTRA INSTITUCIÓN" valor={pendiente ? PENDIENTE : c.remision ? `SÍ — ${c.ips_receptora ?? "—"}` : "NO"} />
+        <Fila label="ORIGEN / DESTINO" valor={pendiente ? PENDIENTE : `${c.origen ?? "NO APLICA"} / ${c.destino ?? "NO APLICA"}`} />
+        <Fila label="MEDICAMENTOS" valor={pendiente ? PENDIENTE : c.recibio_medicamentos ? `${c.medicamento ?? "—"} (evento adverso: ${siNo(c.evento_adverso_medicamento)})` : "NO"} />
+        <Fila label="DISPOSITIVO" valor={pendiente ? PENDIENTE : c.uso_dispositivo ? `${c.dispositivo ?? "—"} (evento adverso: ${siNo(c.evento_adverso_dispositivo)})` : "NO"} />
 
         <Text style={styles.sectionTitle}>PROCEDIMIENTOS</Text>
         {c.procedimientos.length === 0 ? (

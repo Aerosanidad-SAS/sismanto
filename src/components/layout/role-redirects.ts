@@ -14,8 +14,8 @@ const startsWithAny = (pathname: string, bases: string[]) =>
  * this only decides which screens the UI shows.
  */
 export function getRoleRedirect(role: UserRole, pathname: string): string | null {
-  // Support roles: only the support desk (restrictive RLS from migration 076).
-  if (esRolRestringido(role) && !rutaPermitidaARolRestringido(pathname)) return "/soporte";
+  // Restricted roles: the support desk, plus captación for the airport staff (restrictive RLS, migrations 076 and 184).
+  if (esRolRestringido(role) && !rutaPermitidaARolRestringido(role, pathname)) return getDefaultRoute(role);
 
   if (role === "OVEM" && ["/", "/kpis", "/consumo", "/combustible"].includes(pathname)) return "/ovem";
 

@@ -170,14 +170,14 @@ export const MENU: { label: string | null; entries: EntradaMenu[] }[] = [
             name: "Captaciones",
             href: "/captacion",
             icon: Plane,
-            roles: ["ADMIN", "ANALISTA", "COORDINACION", "REGULACION", "MEDICO", "AUXILIAR_ENFERMERIA"],
+            roles: ["ADMIN", "ANALISTA", "COORDINACION", "REGULACION", "MEDICO", "AUXILIAR_ENFERMERIA", "OVEM", "MEDICO_AEROPUERTO", "AUXILIAR_AEROPUERTO", "OVEM_AEROPUERTO"],
             hint: "Registra las atenciones en aeropuertos y genera el reporte SISPRO del mes.",
           },
           {
             name: "Procedimientos y ambulancias externas",
             href: "/captacion/procedimientos",
             icon: Ambulance,
-            roles: ["ADMIN", "ANALISTA", "COORDINACION", "REGULACION", "MEDICO", "AUXILIAR_ENFERMERIA"],
+            roles: ["ADMIN", "ANALISTA", "COORDINACION", "REGULACION", "MEDICO", "AUXILIAR_ENFERMERIA", "OVEM", "MEDICO_AEROPUERTO", "AUXILIAR_AEROPUERTO", "OVEM_AEROPUERTO"],
             hint: "Registra solo el procedimiento o la ambulancia externa, sin diligenciar la captación completa.",
           },
           {
@@ -354,7 +354,7 @@ export const MENU: { label: string | null; entries: EntradaMenu[] }[] = [
         name: "Soporte técnico",
         href: "/soporte",
         icon: LifeBuoy,
-        roles: ["ADMIN", "OVEM", "REGULACION", "GERENCIAL", "MANTENIMIENTO", "COORDINACION", "ANALISTA", "MEDICO", "AUXILIAR_ENFERMERIA", "VISTA", "TECNICO", "AEROPUERTO", "FARMACIA"],
+        roles: ["ADMIN", "OVEM", "REGULACION", "GERENCIAL", "MANTENIMIENTO", "COORDINACION", "ANALISTA", "MEDICO", "AUXILIAR_ENFERMERIA", "VISTA", "TECNICO", "AEROPUERTO", "FARMACIA", "MEDICO_AEROPUERTO", "AUXILIAR_AEROPUERTO", "OVEM_AEROPUERTO"],
         hint: "Reporta un problema de tecnología y sigue tu ticket hasta que se resuelva.",
       },
       {

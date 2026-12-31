@@ -17,7 +17,7 @@ export default async function AdminUsuariosPage() {
   const supabase = createClient();
   const { data: users } = await supabase
     .from("user_profiles")
-    .select("id, user_id, nombre_completo, email, cedula, ciudad, operational_center_id, activo, role_id")
+    .select("id, user_id, nombre_completo, email, cedula, ciudad, operational_center_id, aeropuerto_sede, activo, role_id")
     .order("nombre_completo");
 
   const { data: roles } = await supabase.from("roles").select("id, codigo, nombre").order("codigo");
@@ -26,6 +26,7 @@ export default async function AdminUsuariosPage() {
     .select("id, nombre")
     .eq("activo", true)
     .order("nombre");
+  const { data: aeropuertos } = await supabase.from("sispro_aeropuertos_atencion").select("nombre").order("nombre");
   const roleMap = new Map((roles || []).map((r) => [r.id, r]));
 
   // Datos personales de SISRES (RH, nacimiento, celular…): solo para un ADMIN. La política de la base los deja leer
@@ -58,6 +59,7 @@ export default async function AdminUsuariosPage() {
         users={usersWithRole}
         roles={roles || []}
         centros={centros || []}
+        aeropuertos={((aeropuertos ?? []) as unknown as { nombre: string }[]).map((a) => a.nombre)}
         extras={extras}
         puedeDatosPersonales={puedeDatosPersonales}
         esAdmin={permisos.includes("usuarios.gestionar")}

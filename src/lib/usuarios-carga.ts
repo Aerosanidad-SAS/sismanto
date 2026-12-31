@@ -9,6 +9,7 @@ import { texto } from "@/lib/hoja-de-vida";
 export const ROLES_CARGA = [
   "ADMIN", "ANALISTA", "COORDINACION", "REGULACION", "OVEM", "MEDICO", "AUXILIAR_ENFERMERIA", "MANTENIMIENTO",
   "GERENCIAL", "VISTA", "TECNICO", "AEROPUERTO", "FARMACIA",
+  "MEDICO_AEROPUERTO", "AUXILIAR_AEROPUERTO", "OVEM_AEROPUERTO",
 ] as const;
 export type RolCarga = (typeof ROLES_CARGA)[number];
 
