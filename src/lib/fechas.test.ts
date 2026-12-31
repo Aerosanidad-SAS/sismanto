@@ -9,6 +9,7 @@ import {
   edadEn,
   esDia,
   formatoDia,
+  formatoInstante,
   hoyBogota,
   limitesInstante,
   mesesDelRango,
@@ -105,5 +106,14 @@ describe("limitesInstante", () => {
     // 23:30 de Colombia del 25 (= 04:30 UTC del 26) está dentro; 00:00 del 26 en Colombia, no
     assert.ok(Date.parse("2026-09-26T04:30:00Z") < Date.parse(l.hastaExclusivo));
     assert.ok(Date.parse("2026-09-26T05:00:00Z") >= Date.parse(l.hastaExclusivo));
+  });
+});
+
+describe("formatoInstante", () => {
+  const i = "2026-12-31T04:30:00Z"; // 30 de diciembre, 23:30 en Colombia
+  it("sin opciones: fecha y hora de Colombia", () => assert.match(formatoInstante(i), /30\/12\/2026.*11:30/));
+  it("acepta dateStyle y timeStyle sin lanzar (cotizaciones, documentos de equipos, seguimiento)", () => {
+    assert.match(formatoInstante(i, { dateStyle: "short", timeStyle: "short" }), /30\/12\/26.*11:30/);
+    assert.equal(formatoInstante(i, { dateStyle: "short" }), "30/12/26");
   });
 });
