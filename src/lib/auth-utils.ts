@@ -33,6 +33,9 @@ export type UserRole =
 /** Cargos 10, 11 y 12 de SISRES: su sede (`user_profiles.aeropuerto_sede`) limita qué captaciones editan y cierran. */
 export const ROLES_CAPTACION_AEROPUERTO: readonly UserRole[] = ["MEDICO_AEROPUERTO", "AUXILIAR_AEROPUERTO", "OVEM_AEROPUERTO"];
 
+/** Roles que pueden llevar sede. Un auxiliar de CRA con sede suma los permisos del auxiliar de aeropuerto (cargo 13 de SISRES, migración 186). */
+export const ROLES_CON_SEDE: readonly UserRole[] = [...ROLES_CAPTACION_AEROPUERTO, "AUXILIAR_ENFERMERIA"];
+
 export const ROLES_RESTRINGIDOS: readonly UserRole[] = ["TECNICO", "AEROPUERTO", ...ROLES_CAPTACION_AEROPUERTO];
 
 export function esRolRestringido(role: UserRole | string | undefined | null): boolean {

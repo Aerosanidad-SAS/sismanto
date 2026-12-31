@@ -1,5 +1,5 @@
 /**
- * Prueba las migraciones 184 y 185 (cargos de aeropuerto en la captación) contra la base de DATABASE_URL: qué puede y qué no
+ * Prueba las migraciones 184, 185 y 186 (cargos de aeropuerto en la captación) contra la base de DATABASE_URL: qué puede y qué no
  * puede hacer cada cargo. Todo va en una transacción que SIEMPRE termina en ROLLBACK, con usuarios y pacientes ficticios.
  *
  * Uso: node scripts/probar-migracion-184.mjs   (DATABASE_URL en el entorno; DATABASE_SSL=off si la base no usa SSL)
@@ -12,7 +12,7 @@ if (!process.env.DATABASE_URL) {
   process.exit(1);
 }
 const sinTx = (f) => fs.readFileSync(`scripts/migrations/${f}.sql`, "utf8").replace(/^\s*(BEGIN|COMMIT);\s*$/gm, "");
-const MIGRACIONES = ["184_captacion_cargos_aeropuerto", "185_sispro_municipios"].map(sinTx);
+const MIGRACIONES = ["184_captacion_cargos_aeropuerto", "185_sispro_municipios", "186_auxiliar_con_sede_y_centro_propio"].map(sinTx);
 
 // t(qué se prueba, resultado esperado, SQL): 'ok' = toca filas, 'nada' = 0 filas, 'error' = rechazado, 'no' = 0 filas o rechazado.
 const PRUEBAS = String.raw`
@@ -89,6 +89,30 @@ select pg_temp.soy('00000000-0000-4000-8000-000000000009');
 select pg_temp.t('AEROPUERTO generico sigue sin captacion','nada','select * from captaciones_aeroportuarias limit 1');
 select pg_temp.t('AEROPUERTO generico sigue sin cie10','nada','select * from cie10 limit 1');
 select pg_temp.t('AEROPUERTO generico no busca pacientes','nada',$$select * from buscar_paciente_captacion((select '1'||'000000'))$$);
+reset role;
+-- Migración 186: auxiliar de CRA con sede = suma los permisos del auxiliar de aeropuerto; coordinación de ADO = solo su centro.
+insert into auth.users(id) select ('00000000-0000-4000-8000-00000000000'||g)::uuid from unnest(array['a','b','c','d']) g;
+insert into user_profiles(user_id,role_id,nombre_completo,aeropuerto_sede,operational_center_id)
+select ('00000000-0000-4000-8000-00000000000'||x.g)::uuid,(select id from roles where codigo=x.rol),'P'||x.g,x.sede,(select id from operational_centers where codigo=x.centro) from (values
+ ('a','AUXILIAR_ENFERMERIA','AEROPUERTO EL CARAÑO',null),('b','AUXILIAR_ENFERMERIA',null,null),('c','COORDINACION',null,'ADO'),('d','COORDINACION',null,'CRA_MEDELLIN')) x(g,rol,sede,centro);
+create temp table esp as select (select array_agg(distinct permiso_codigo order by permiso_codigo) from rol_permisos where role_id in (select id from roles where codigo in ('AUXILIAR_ENFERMERIA','AUXILIAR_AEROPUERTO'))) mixto,
+ (select array_agg(permiso_codigo order by permiso_codigo) from rol_permisos where role_id=(select id from roles where codigo='AUXILIAR_ENFERMERIA')) solo; grant select on esp to public;
+set role authenticated;
+select pg_temp.soy('00000000-0000-4000-8000-00000000000a');
+select pg_temp.t('auxiliar con sede tiene exactamente los dos cargos','ok','select 1 from esp where mixto = mis_permisos()');
+select pg_temp.t('auxiliar con sede agrega procedimiento a la de otro en su sede','ok',$$update captaciones_aeroportuarias set procedimientos='["GLUCOMETRIA","CURACION"]' where numero_identificacion='PRUEBA1'$$);
+select pg_temp.t('auxiliar con sede NO edita lo ajeno','no',$$update captaciones_aeroportuarias set condicion='OTRO' where numero_identificacion='PRUEBA1'$$);
+select pg_temp.t('auxiliar con sede NO elimina','no',$$update captaciones_aeroportuarias set activo=false where numero_identificacion='PRUEBA1'$$);
+select pg_temp.t('auxiliar con sede NO se cambia la sede','no',$$update user_profiles set aeropuerto_sede='AEROPUERTO OLAYA HERRERA' where user_id=auth.uid()$$);
+select pg_temp.soy('00000000-0000-4000-8000-00000000000b');
+select pg_temp.t('auxiliar sin sede queda igual','ok','select 1 from esp where solo = mis_permisos()');
+select pg_temp.t('auxiliar sin sede NO agrega procedimientos','no',$$update captaciones_aeroportuarias set procedimientos='["GLUCOMETRIA"]' where numero_identificacion='PRUEBA1'$$);
+select pg_temp.t('auxiliar sin sede NO se pone sede','no',$$update user_profiles set aeropuerto_sede='AEROPUERTO OLAYA HERRERA' where user_id=auth.uid()$$);
+select pg_temp.soy('00000000-0000-4000-8000-00000000000c');
+select pg_temp.t('coordinacion ADO NO ve servicios de otros centros ni sin centro','nada','select 1 from medical_services where operational_center_id is distinct from get_user_center() limit 1');
+select pg_temp.soy('00000000-0000-4000-8000-00000000000d');
+select pg_temp.t('coordinacion Medellin ve los suyos','ok','select 1 from medical_services where operational_center_id = get_user_center() limit 1');
+select pg_temp.t('coordinacion Medellin NO ve los sin centro de Bogota','nada',$$select 1 from medical_services where operational_center_id is null and ciudad_registro ilike 'bogot%' limit 1$$);
 reset role;
 `;
 

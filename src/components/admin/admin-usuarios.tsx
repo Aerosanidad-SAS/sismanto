@@ -36,7 +36,7 @@ import {
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Plus, Pencil, Check, X, KeyRound, MoreHorizontal, UserX, UserCheck, Contact, Search, Upload, Trash2, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
 import type { UserRole } from "@/app/api/actions/auth";
-import { ROLES_CAPTACION_AEROPUERTO, veSoloSuCentro } from "@/lib/auth-utils";
+import { ROLES_CAPTACION_AEROPUERTO, ROLES_CON_SEDE, veSoloSuCentro } from "@/lib/auth-utils";
 import { cn } from "@/lib/utils";
 import { UsuariosCargaMasiva } from "@/components/admin/usuarios-carga-masiva";
 import { HelpTrigger } from "@/components/ui/help-trigger";
@@ -229,11 +229,13 @@ function CamposPerfilUsuario({
           </SelectContent>
         </Select>
       </div>
-      {ROLES_CAPTACION_AEROPUERTO.includes(valores.roleCodigo) && (
+      {ROLES_CON_SEDE.includes(valores.roleCodigo) && (
         <div>
           <Label htmlFor="perfil-sede">Aeropuerto de la sede</Label>
           <SelectorSede id="perfil-sede" valor={valores.aeropuertoSede} aeropuertos={aeropuertos} onChange={(v) => set("aeropuertoSede", v)} />
-          <p className="mt-1 text-xs text-muted-foreground">Solo puede editar y cerrar captaciones de este aeropuerto.</p>
+          <p className="mt-1 text-xs text-muted-foreground">{valores.roleCodigo === "AUXILIAR_ENFERMERIA"
+              ? "Solo si también es auxiliar de aeropuerto: suma los permisos de ese cargo."
+              : "Solo puede editar y cerrar captaciones de este aeropuerto."}</p>
         </div>
       )}
     </>
@@ -363,7 +365,7 @@ export function AdminUsuarios({ users, roles, centros, aeropuertos, extras = {},
       cedula: nuevo.cedula,
       ciudad: nuevo.ciudad,
       operationalCenterId: aCentroId(nuevo.centroId),
-      aeropuertoSede: ROLES_CAPTACION_AEROPUERTO.includes(nuevo.roleCodigo) ? nuevo.aeropuertoSede || null : undefined,
+      aeropuertoSede: ROLES_CON_SEDE.includes(nuevo.roleCodigo) ? nuevo.aeropuertoSede || null : undefined,
       roleCodigo: nuevo.roleCodigo,
       datosPersonales: puedeDatosPersonales ? datosNuevo : undefined,
     });
@@ -422,7 +424,7 @@ export function AdminUsuarios({ users, roles, centros, aeropuertos, extras = {},
       ciudad: edicion.ciudad,
       departamento: edicion.departamento || undefined,
       operationalCenterId: aCentroId(edicion.centroId),
-      aeropuertoSede: ROLES_CAPTACION_AEROPUERTO.includes(edicion.roleCodigo) ? edicion.aeropuertoSede || null : undefined,
+      aeropuertoSede: ROLES_CON_SEDE.includes(edicion.roleCodigo) ? edicion.aeropuertoSede || null : undefined,
       roleCodigo: edicion.roleCodigo,
     });
     if (result?.error) {
@@ -653,7 +655,7 @@ export function AdminUsuarios({ users, roles, centros, aeropuertos, extras = {},
                             ))}
                           </SelectContent>
                         </Select>
-                        {ROLES_CAPTACION_AEROPUERTO.includes(edicion.roleCodigo) && (
+                        {ROLES_CON_SEDE.includes(edicion.roleCodigo) && (
                           <SelectorSede id="editar-sede" valor={edicion.aeropuertoSede} aeropuertos={aeropuertos} onChange={(v) => setCampo("aeropuertoSede", v)} />
                         )}
                       </TableCell>
@@ -709,7 +711,7 @@ export function AdminUsuarios({ users, roles, centros, aeropuertos, extras = {},
                     </TableCell>
                     <TableCell>
                       {u.role_nombre || u.role_codigo}
-                      {ROLES_CAPTACION_AEROPUERTO.includes(u.role_codigo as UserRole) &&
+                      {(u.aeropuerto_sede || ROLES_CAPTACION_AEROPUERTO.includes(u.role_codigo as UserRole)) &&
                         (u.aeropuerto_sede ? (
                           <span className="block text-xs text-muted-foreground">{u.aeropuerto_sede}</span>
                         ) : (

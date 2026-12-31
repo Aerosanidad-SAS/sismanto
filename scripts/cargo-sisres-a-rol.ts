@@ -19,6 +19,7 @@ export const CARGO_SISRES_A_ROL: Readonly<Record<number, string>> = {
   10: "MEDICO_AEROPUERTO", // Médico Aeropuerto
   11: "AUXILIAR_AEROPUERTO", // Auxiliar de Enfermería Aeropuerto
   12: "OVEM_AEROPUERTO", // OVEM Aeropuerto
+  13: "AUXILIAR_ENFERMERIA", // Auxiliar de CRA y de aeropuerto: además lleva sede (migración 186)
 };
 
 /**
