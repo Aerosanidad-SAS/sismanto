@@ -171,3 +171,9 @@ cierra. Los demás roles conservan lo que podían hacer. Eliminar sigue siendo d
 | `sispro_municipios` | cualquier usuario con perfil, salvo TECNICO y AEROPUERTO | `captacion.gestionar` |
 
 `node scripts/probar-migracion-184.mjs` comprueba lo permitido y lo rechazado por rol, en una transacción que se deshace.
+
+### Sede y centro (migraciones 186 y 187)
+
+- `AUXILIAR_ENFERMERIA` con `aeropuerto_sede` suma los permisos de `AUXILIAR_AEROPUERTO` (cargo 13 de SISRES). Sin sede no cambia. La sede solo la asigna un administrador.
+- Quien tiene un centro que no es CRA (ADO, AIRPLAN, CTG) ve solo los servicios de su centro, no los que no tienen centro.
+- `COORDINACION` del centro ADO ve solo las captaciones de Bucaramanga, Cúcuta, Barrancabermeja, Santa Marta, Valledupar y Riohacha, y las que registre.

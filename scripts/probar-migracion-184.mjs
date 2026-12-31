@@ -95,6 +95,7 @@ insert into auth.users(id) select ('00000000-0000-4000-8000-00000000000'||g)::uu
 insert into user_profiles(user_id,role_id,nombre_completo,aeropuerto_sede,operational_center_id)
 select ('00000000-0000-4000-8000-00000000000'||x.g)::uuid,(select id from roles where codigo=x.rol),'P'||x.g,x.sede,(select id from operational_centers where codigo=x.centro) from (values
  ('a','AUXILIAR_ENFERMERIA','AEROPUERTO EL CARAÑO',null),('b','AUXILIAR_ENFERMERIA',null,null),('c','COORDINACION',null,'ADO'),('d','COORDINACION',null,'CRA_MEDELLIN')) x(g,rol,sede,centro);
+insert into captaciones_aeroportuarias(aeropuerto_atencion,tipo_identificacion,numero_identificacion,primer_nombre,primer_apellido,cie10,nacionalidad,pais_residencia,pais_procedencia) values ('AEROPUERTO YARIGUÍES','CC','PRUEBAADO','A','B','Z000',null,null,null);
 create temp table esp as select (select array_agg(distinct permiso_codigo order by permiso_codigo) from rol_permisos where role_id in (select id from roles where codigo in ('AUXILIAR_ENFERMERIA','AUXILIAR_AEROPUERTO'))) mixto,
  (select array_agg(permiso_codigo order by permiso_codigo) from rol_permisos where role_id=(select id from roles where codigo='AUXILIAR_ENFERMERIA')) solo; grant select on esp to public;
 set role authenticated;
@@ -111,7 +112,7 @@ select pg_temp.t('auxiliar sin sede NO se pone sede','no',$$update user_profiles
 select pg_temp.soy('00000000-0000-4000-8000-00000000000c');
 select pg_temp.t('coordinacion ADO NO ve servicios de otros centros ni sin centro','nada','select 1 from medical_services where operational_center_id is distinct from get_user_center() limit 1');
 select pg_temp.t('coordinacion ADO tiene sus seis aeropuertos','ok','select 1 where cardinality(mis_aeropuertos_de_coordinacion()) = 6');
-select pg_temp.t('coordinacion ADO ve captaciones de sus aeropuertos','ok',$$select 1 from captaciones_aeroportuarias where aeropuerto_atencion='AEROPUERTO INTERNACIONAL PALONEGRO' limit 1$$);
+select pg_temp.t('coordinacion ADO ve captaciones de sus aeropuertos','ok',$$select 1 from captaciones_aeroportuarias where aeropuerto_atencion='AEROPUERTO YARIGUÍES' limit 1$$);
 select pg_temp.t('coordinacion ADO NO ve captaciones de otros','nada',$$select 1 from captaciones_aeroportuarias where aeropuerto_atencion <> all (mis_aeropuertos_de_coordinacion()) limit 1$$);
 select pg_temp.t('coordinacion ADO NO ve procedimientos de otros','nada',$$select 1 from captacion_procedimientos where aeropuerto_atencion <> all (mis_aeropuertos_de_coordinacion()) limit 1$$);
 select pg_temp.t('coordinacion ADO ve la que ella registra','ok',replace(pg_temp.ins(1,true,'Z000'),'00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-00000000000c')||' returning id');
