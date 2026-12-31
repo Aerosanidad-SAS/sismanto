@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import { redirigir } from "@/lib/redirigir";
 import { getProfile } from "@/app/api/actions/auth";
 import { getAssignmentEvidence } from "@/app/api/actions/capacitaciones";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,10 +18,10 @@ export default async function EvidenciaCapacitacionPage(
   if (!Number.isFinite(assignmentId) || assignmentId <= 0) notFound();
 
   const profile = await getProfile();
-  if (!profile) redirect("/login");
+  if (!profile) return redirigir("/login");
 
   const { data, error } = await getAssignmentEvidence(assignmentId);
-  if (error === "No autorizado") redirect("/capacitaciones");
+  if (error === "No autorizado") return redirigir("/capacitaciones");
   if (error || !data) {
     return (
       <div className="space-y-4">

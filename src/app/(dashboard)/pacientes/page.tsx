@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { redirigir } from "@/lib/redirigir";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { buscarPacientes, getEpsCatalog, getResumenPacientes } from "@/app/api/actions/pacientes";
 import { formatNumber } from "@/lib/utils";
@@ -28,7 +28,7 @@ export default async function PacientesPage(
     getEpsCatalog(),
     getCamposObligatoriosModulo("pacientes"),
   ]);
-  if (fueraDeRango) redirect(`/pacientes${pacientesAQuery(q)}`);
+  if (fueraDeRango) return redirigir(`/pacientes${pacientesAQuery(q)}`);
   const permisos = await getMisPermisos();
   const puedeEditar = permisos.includes("pacientes.crear.patients");
   const puedeExportar = permisos.includes("pacientes.ver.pacientes");

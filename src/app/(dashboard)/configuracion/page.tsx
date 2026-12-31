@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { redirigir } from "@/lib/redirigir";
 
 import { createClient } from "@/lib/supabase/server";
 
@@ -49,7 +49,7 @@ async function getConfiguracionData() {
 export default async function ConfiguracionPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   await requirePermiso("menu.configuracion");
   // La pestaña Clientes duplicaba /clientes (mismo componente): los enlaces viejos siguen llegando.
-  if ((await searchParams).tab === "clientes") redirect("/clientes");
+  if ((await searchParams).tab === "clientes") return redirigir("/clientes");
 
   const [data, branding, categoriasProveedor] = await Promise.all([getConfiguracionData(), getCompanyBranding(), getCategoriasProveedor()]);
 
