@@ -59,6 +59,8 @@ Aquí se anota lo que se hace en el servidor y no queda en ningún PR. Lo que ca
 - **30 dic, base de `main` del servidor (sin publicar):** se activan las cuentas de quienes siguen vigentes en SISRES, para empezar las pruebas. Las de quienes ya no lo están siguen bloqueadas.
 - **30 dic, base de `main` del servidor (sin publicar):** se carga lo último de SISRES (pacientes, servicios, captaciones, también las pendientes de cierre, y tickets), se aplican las migraciones 182 a 185 y las cuentas de aeropuerto pasan a su cargo con su sede. 1.150 servicios que en SISRES ya estaban cerrados y aquí seguían abiertos quedan con su estado de SISRES. La copia completa de SISRES queda en un esquema aparte, sin acceso desde la app.
 - **30 dic, app de `main` (privada):** corre el código del PR 508 para las pruebas. Se probó con una cuenta temporal por cargo; las cuentas y los datos de prueba ya se borraron.
+- **31 dic, `dev` y `staging`:** publican los PR 508 y 509 con las migraciones 184 a 187. En `staging` se probó la captación completa (crear, dejar pendiente, cerrar, PDF y Excel) con tres cuentas temporales, ya borradas junto con sus datos.
+- **31 dic, base de `main` del servidor (sin publicar):** 2.145 servicios traídos de SISRES después de la migración 163 toman el centro de su vehículo, con la misma regla (1.494 CRA Bogotá y 651 CRA Medellín). Antes se guardó la lista para deshacerlo, y el paso queda en los guiones del corte. Siguen sin centro 2.719: 915 del vehículo del issue #347 y 1.804 sin vehículo registrado.
 
 **Falta para producción:** promover `dev` → `staging` → `main`, cargar los usuarios, acordar la fecha del corte, copiar de nuevo la base con sus migraciones pendientes y cambiar el dominio.
 
