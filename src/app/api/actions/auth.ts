@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { redirigir } from "@/lib/redirigir";
 import { esPrimerBloqueo, permitirLogin } from "@/lib/rate-limit-memoria";
 import { auditar } from "@/lib/auditoria";
 import { enmascararIdentificador } from "@/lib/auditoria-lista";
@@ -215,10 +216,10 @@ export async function signOut() {
 export async function requireAuth(): Promise<{ user: { id: string }; profile: UserProfile }> {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  if (!user) return redirigir("/login");
 
   const profile = await getProfile();
-  if (!profile || !profile.activo) redirect("/pending");
+  if (!profile || !profile.activo) return redirigir("/pending");
 
   return { user: { id: user.id }, profile };
 }
@@ -237,7 +238,7 @@ export const getMisPermisos = cache(async (): Promise<string[]> => {
 export async function requirePermiso(codigo: string): Promise<UserProfile> {
   const { profile } = await requireAuth();
   if (!(await getMisPermisos()).includes(codigo)) {
-    redirect(getDefaultRoute(profile.role_codigo));
+    return redirigir(getDefaultRoute(profile.role_codigo));
   }
   return profile;
 }
@@ -245,7 +246,7 @@ export async function requirePermiso(codigo: string): Promise<UserProfile> {
 export async function requireRole(allowed: UserRole[]): Promise<UserProfile> {
   const { profile } = await requireAuth();
   if (!allowed.includes(profile.role_codigo)) {
-    redirect(getDefaultRoute(profile.role_codigo));
+    return redirigir(getDefaultRoute(profile.role_codigo));
   }
   return profile;
 }

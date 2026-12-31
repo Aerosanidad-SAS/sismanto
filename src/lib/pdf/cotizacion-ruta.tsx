@@ -1,3 +1,5 @@
+/** @jsxRuntime automatic */
+// (Pragma para que las pruebas compilen el JSX igual que Next; no cambia el build.)
 import { Document, Image, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import { estadoTrafico, formatoCOP, formatoDuracion, formatoKm, type TramoRuta } from "@/lib/cotizacion-ruta";
 

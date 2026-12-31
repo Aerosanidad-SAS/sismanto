@@ -2,7 +2,7 @@ import { getMiSolicitudAsignacion } from "@/app/api/actions/solicitudes-asignaci
 
 import { createClient } from "@/lib/supabase/server";
 
-import { redirect } from "next/navigation";
+import { redirigir } from "@/lib/redirigir";
 
 import { requirePermiso } from "@/app/api/actions/auth";
 import { centroVisible, isAdminLike } from "@/lib/auth-utils";
@@ -31,7 +31,7 @@ export default async function OvemPage() {
   const supabase = createClient();
   const { data: { session } } = await supabase.auth.getSession();
   const user = session?.user;
-  if (!user) redirect("/login");
+  if (!user) return redirigir("/login");
 
   const profile = await requirePermiso("menu.ovem");
 

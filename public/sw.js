@@ -15,7 +15,7 @@ self.addEventListener("push", (event) => {
       }
       // Safari exige mostrar una notificación por cada push.
       if (avisos.length === 0) {
-        return self.registration.showNotification("SISRES", { body: "Tienes un aviso nuevo. Abre la app.", tag: "aviso" });
+        return self.registration.showNotification("SISMANTO", { body: "Tienes un aviso nuevo. Abre la app.", tag: "aviso", icon: "/icons/icon-192.png" });
       }
       await Promise.all(
         avisos.slice(0, 3).map((a) =>
@@ -23,6 +23,7 @@ self.addEventListener("push", (event) => {
             // Solo el título (sin datos del paciente): la notificación se ve en la pantalla bloqueada. El detalle está en la app.
             body: "Abre la app para ver el detalle.",
             tag: `aviso-${a.id}`,
+            icon: "/icons/icon-192.png",
             renotify: true,
             requireInteraction: a.urgente,
             vibrate: [300, 100, 300],

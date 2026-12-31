@@ -64,6 +64,8 @@ npm run e2e:informe -- --crear     # abre los issues (requiere `gh auth login`)
 - Las pruebas de `specs/smoke/` son de solo lectura. Lo que escribe datos va en otra carpeta y no corre en cada push.
 - Un solo intento de login por rol: una contraseña mala repetida bloquea la cuenta de prueba.
 
+- Las de `specs/journeys/` escriben datos `TEST-`. `traslados-regulacion-ovem` necesita que el móvil de Medellín (`E2E_VEHICULO_MDE`, por defecto KQX040) exista en ese entorno y tenga al OVEM de prueba en «Asignar tripulación»; usa el paciente ficticio 9990000001 y lo crea si falta.
+
 ## Mobile
 
 Los archivos `*@mobile.spec.ts` corren en los proyectos `mobile-390` (390×844) y `mobile-360` (360×640). El resto corre en `desktop` (1440×900).
