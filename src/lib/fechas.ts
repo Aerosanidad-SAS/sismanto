@@ -200,6 +200,8 @@ export function formatoDia(dia: Dia, estilo: "corto" | "largo" = "corto"): strin
 
 /** Fecha y hora de un instante, siempre en hora de Colombia. */
 export function formatoInstante(instante: Date | string | number, opciones?: Intl.DateTimeFormatOptions): string {
+  // `dateStyle`/`timeStyle` no se pueden combinar con año, mes u hora sueltos: Intl lanza «Invalid option».
+  if (opciones?.dateStyle || opciones?.timeStyle) return new Date(instante).toLocaleString("es-CO", { timeZone: ZONA_NEGOCIO, ...opciones });
   return new Date(instante).toLocaleString("es-CO", {
     timeZone: ZONA_NEGOCIO,
     year: "numeric",
