@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { createElement, type ReactElement } from "react";
-import { renderToBuffer, type DocumentProps } from "@react-pdf/renderer";
+import type { DocumentProps } from "@react-pdf/renderer";
+import { renderToBuffer } from "@/lib/pdf/render";
 import { NextResponse } from "next/server";
 import { getMisPermisos, getProfile } from "@/app/api/actions/auth";
 import { getDatosInformeCaptacion } from "@/app/api/actions/captacion";

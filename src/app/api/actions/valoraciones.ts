@@ -12,7 +12,7 @@ import {
   VALORACIONES_POR_PAGINA,
   palabrasBusquedaValoraciones,
 } from "@/lib/valoraciones-lista";
-import { renderToBuffer } from "@react-pdf/renderer";
+import { renderToBuffer } from "@/lib/pdf/render";
 import { createElement } from "react";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
